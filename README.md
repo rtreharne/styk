@@ -62,3 +62,9 @@ https://styk.uniwebdev.co.uk is served by a Cloudflare tunnel on the host:
 
 - Config: `~/.config/cloudflared/styk/config.yml`
 - Service: `systemctl --user status cloudflared-styk`
+
+## Licence
+
+STYK's source code is licensed under the [GNU AGPL v3.0](LICENSE). Course content is separate:
+published courses are CC BY-NC-SA 4.0. The bundled Libre Baskerville font is under the SIL Open
+Font License.
