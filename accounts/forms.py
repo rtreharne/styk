@@ -5,6 +5,13 @@ from django.utils import timezone
 from accounts.models import User
 
 
+class NameForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["name"]
+        labels = {"name": "Your name, as shown on your courses"}
+
+
 class SignupForm(SocialSignupForm):
     age_confirmed = forms.BooleanField(
         label="I am 16 or over",

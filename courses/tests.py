@@ -1,0 +1,248 @@
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import User
+from courses.blocks import add_block
+from courses.models import Course, Membership
+
+
+def make_user(email, name="Person"):
+    return User.objects.create_user(email, name=name, age_confirmed_at=timezone.now())
+
+
+class CourseTestCase(TestCase):
+    def setUp(self):
+        self.creator = make_user("creator@example.org", "Cleo Creator")
+        self.student = make_user("student@example.org", "Sam Student")
+        self.stranger = make_user("stranger@example.org")
+        self.course = Course.objects.create(creator=self.creator, title="Genetics")
+        self.block = add_block(self.course, "Lecture 1")
+
+    def publish(self):
+        self.course.published_at = timezone.now()
+        self.course.save()
+
+    def join_url(self):
+        self.course.refresh_from_db()
+        return reverse("join", args=[self.course.share_token])
+
+    def page(self, name="course", *args):
+        return reverse(name, args=[self.course.pk, *args])
+
+
+class CreatingTests(CourseTestCase):
+    def test_any_signed_in_user_can_create_a_course(self):
+        self.client.force_login(self.stranger)
+        response = self.client.post(reverse("course_new"), {"title": "New", "description": ""})
+        course = Course.objects.get(title="New")
+        self.assertRedirects(response, reverse("course", args=[course.pk]))
+        self.assertEqual((course.creator, course.is_published), (self.stranger, False))
+        self.assertEqual(course.licence, "CC-BY-NC-SA-4.0")
+
+    def test_creator_and_licence_cannot_be_posted(self):
+        self.client.force_login(self.creator)
+        self.client.post(
+            self.page("course_edit"),
+            {"title": "Renamed", "licence": "mine", "creator": self.stranger.pk, "share_token": "x"},
+        )
+        token = self.course.share_token
+        self.course.refresh_from_db()
+        self.assertEqual(
+            (self.course.title, self.course.licence, self.course.creator, self.course.share_token),
+            ("Renamed", "CC-BY-NC-SA-4.0", self.creator, token),
+        )
+
+    def test_blocks_are_added_renamed_reordered_and_deleted(self):
+        self.client.force_login(self.creator)
+        self.client.post(self.page("block_new"), {"title": "Lecture 2"})
+        second = self.course.blocks.get(title="Lecture 2")
+        titles = lambda: list(self.course.blocks.values_list("title", flat=True))
+        self.client.post(self.page("block_move", second.pk), {"direction": "up"})
+        self.assertEqual(titles(), ["Lecture 2", "Lecture 1"])
+        self.client.post(self.page("block_move", second.pk), {"direction": "up"})
+        self.assertEqual(titles(), ["Lecture 2", "Lecture 1"])
+        self.client.post(self.page("block_edit", second.pk), {"title": "Workshop"})
+        self.assertEqual(titles(), ["Workshop", "Lecture 1"])
+        self.client.get(self.page("block_delete", second.pk))
+        self.assertEqual(len(titles()), 2)
+        self.client.post(self.page("block_delete", second.pk))
+        self.assertEqual(titles(), ["Lecture 1"])
+
+    def test_text_is_escaped(self):
+        self.client.force_login(self.creator)
+        self.client.post(self.page("block_new"), {"title": "<script>alert(1)</script>"})
+        response = self.client.get(self.page())
+        self.assertNotContains(response, "<script>alert")
+        self.assertContains(response, "&lt;script&gt;alert")
+
+
+class PermissionTests(CourseTestCase):
+    def creator_urls(self):
+        for name in ("course_edit", "course_delete", "course_publish", "course_unpublish",
+                     "course_replace_link", "block_new"):
+            yield self.page(name)
+        for name in ("block_edit", "block_delete", "block_move"):
+            yield self.page(name, self.block.pk)
+
+    def snapshot(self):
+        self.course.refresh_from_db()
+        return (
+            self.course.title, self.course.published_at, self.course.share_token,
+            list(self.course.blocks.values_list("title", "position")),
+        )
+
+    def test_only_the_creator_can_change_a_course(self):
+        self.publish()
+        Membership.objects.create(course=self.course, user=self.student)
+        before = self.snapshot()
+        data = {"title": "Hijacked", "agree": "on", "direction": "down"}
+        for user in (self.student, self.stranger):
+            self.client.force_login(user)
+            for url in self.creator_urls():
+                self.assertEqual(self.client.post(url, data).status_code, 404, url)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_signed_out_visitors_are_sent_to_sign_in(self):
+        urls = [*self.creator_urls(), self.page(), reverse("dashboard"), reverse("course_new"),
+                self.join_url()]
+        for url in urls:
+            response = self.client.post(url, {"title": "x"})
+            if response.status_code != 405:
+                self.assertRedirects(response, f"/accounts/login/?next={url}", msg_prefix=url,
+                                     fetch_redirect_response=False)
+        self.assertEqual(Membership.objects.count(), 0)
+
+    def test_a_block_cannot_be_reached_through_someone_elses_course(self):
+        theirs = Course.objects.create(creator=self.stranger, title="Mine")
+        self.client.force_login(self.stranger)
+        url = reverse("block_delete", args=[theirs.pk, self.block.pk])
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertTrue(self.course.blocks.exists())
+
+    def test_only_members_see_a_published_course(self):
+        self.publish()
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(self.page()).status_code, 404)
+        Membership.objects.create(course=self.course, user=self.student)
+        self.client.force_login(self.student)
+        response = self.client.get(self.page())
+        self.assertContains(response, "Lecture 1")
+        self.assertContains(response, "Cleo Creator")
+        self.assertNotContains(response, "creator@example.org")
+        self.assertNotContains(response, self.course.share_token)
+
+
+class SharingTests(CourseTestCase):
+    def test_publishing_needs_the_licence_tick_a_block_and_a_name(self):
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.post(self.page("course_publish")), "Tick the box")
+        self.block.delete()
+        response = self.client.post(self.page("course_publish"), {"agree": "on"})
+        self.assertContains(response, "at least one block")
+        add_block(self.course, "Back")
+        User.objects.filter(pk=self.creator.pk).update(name="")
+        response = self.client.post(self.page("course_publish"), {"agree": "on"})
+        self.assertContains(response, "Add your name")
+        self.course.refresh_from_db()
+        self.assertFalse(self.course.is_published)
+        User.objects.filter(pk=self.creator.pk).update(name="Cleo")
+        self.client.post(self.page("course_publish"), {"agree": "on"})
+        self.course.refresh_from_db()
+        self.assertTrue(self.course.is_published)
+
+    def test_joining(self):
+        self.publish()
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.join_url()), "Join course")
+        self.assertEqual(Membership.objects.count(), 0)  # Looking is not joining.
+        self.assertRedirects(self.client.post(self.join_url()), self.page())
+        self.assertRedirects(self.client.post(self.join_url()), self.page())
+        self.assertEqual(Membership.objects.count(), 1)
+        self.assertContains(self.client.get(reverse("dashboard")), "Genetics")
+
+    def test_a_draft_cannot_be_joined(self):
+        self.client.force_login(self.student)
+        self.assertContains(self.client.post(self.join_url()), "does not work", status_code=404)
+        self.assertEqual(Membership.objects.count(), 0)
+
+    def test_unpublishing_stops_access_until_published_again(self):
+        self.publish()
+        Membership.objects.create(course=self.course, user=self.student)
+        self.client.force_login(self.creator)
+        self.client.post(self.page("course_unpublish"))
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(self.page()).status_code, 404)
+        self.assertContains(self.client.get(reverse("dashboard")), "not available")
+        self.publish()
+        self.assertEqual(self.client.get(self.page()).status_code, 200)
+
+    def test_replacing_the_link(self):
+        self.publish()
+        Membership.objects.create(course=self.course, user=self.student)
+        old = self.join_url()
+        self.client.force_login(self.creator)
+        self.client.post(self.page("course_replace_link"))
+        self.assertNotEqual(self.join_url(), old)
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.post(old).status_code, 404)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(self.page()).status_code, 200)
+
+    def test_creator_does_not_join_their_own_course(self):
+        self.publish()
+        self.client.force_login(self.creator)
+        self.assertRedirects(self.client.post(self.join_url()), self.page())
+        self.assertEqual(Membership.objects.count(), 0)
+
+    def test_leaving(self):
+        self.publish()
+        Membership.objects.create(course=self.course, user=self.student)
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.post(self.page("course_leave")).status_code, 404)
+        self.client.force_login(self.student)
+        self.client.post(self.page("course_leave"))
+        self.assertEqual(Membership.objects.count(), 0)
+
+    def test_creator_sees_no_names_and_no_small_counts(self):
+        self.publish()
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.get(self.page()), "No students yet")
+        Membership.objects.create(course=self.course, user=self.student)
+        response = self.client.get(self.page())
+        self.assertContains(response, "Fewer than 5 students")
+        self.assertNotContains(response, "Sam Student")
+        self.assertNotContains(response, "student@example.org")
+        for number in range(4):
+            Membership.objects.create(course=self.course, user=make_user(f"s{number}@example.org"))
+        self.assertContains(self.client.get(self.page()), "5 students")
+
+
+class DeletionTests(CourseTestCase):
+    def test_deleting_a_course(self):
+        Membership.objects.create(course=self.course, user=self.student)
+        self.client.force_login(self.creator)
+        self.client.get(self.page("course_delete"))
+        self.assertTrue(Course.objects.exists())
+        self.client.post(self.page("course_delete"))
+        self.assertFalse(Course.objects.exists())
+        self.assertFalse(Membership.objects.exists())
+
+    def test_deleting_an_account_deletes_its_courses_after_saying_so(self):
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.get(reverse("account_delete")), "Your 1 course will be deleted")
+        self.client.post(reverse("account_delete"))
+        self.assertFalse(Course.objects.exists())
+
+    def test_deleting_a_student_keeps_the_course(self):
+        Membership.objects.create(course=self.course, user=self.student)
+        self.client.force_login(self.student)
+        self.client.post(reverse("account_delete"))
+        self.assertTrue(Course.objects.exists())
+        self.assertFalse(Membership.objects.exists())
+
+    def test_name_can_be_changed(self):
+        self.client.force_login(self.creator)
+        self.client.post(reverse("account"), {"name": "Dr Cleo"})
+        self.creator.refresh_from_db()
+        self.assertEqual(self.creator.name, "Dr Cleo")

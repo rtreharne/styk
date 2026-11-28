@@ -7,7 +7,7 @@ from web import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("health/", views.health, name="health"),
-    path("courses/", views.dashboard, name="dashboard"),
+    path("", include("courses.urls")),
     path("account/", account_views.account, name="account"),
     path("account/delete/", account_views.delete_account, name="account_delete"),
     # allauth's page for linking providers is not offered.

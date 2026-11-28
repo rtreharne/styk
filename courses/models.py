@@ -1,0 +1,75 @@
+import secrets
+
+from django.conf import settings
+from django.db import models
+
+LICENCE_NAME = "CC BY-NC-SA 4.0"
+LICENCE_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+# Below this size a group's numbers could point to individuals.
+SMALLEST_REPORTED_GROUP = 5
+
+
+def new_share_token():
+    return secrets.token_urlsafe(16)
+
+
+class Course(models.Model):
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="courses")
+    title = models.CharField(max_length=200)
+    description = models.TextField(max_length=1000, blank=True)
+    # Every course is shared on these terms; the creator cannot change them.
+    licence = models.CharField(max_length=20, default="CC-BY-NC-SA-4.0", editable=False)
+    published_at = models.DateTimeField(null=True, blank=True)
+    share_token = models.CharField(max_length=32, unique=True, default=new_share_token)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_published(self):
+        return self.published_at is not None
+
+    @property
+    def creator_name(self):
+        # Never fall back to the email address: students see this.
+        return self.creator.name or "A STYK creator"
+
+    def replace_share_link(self):
+        self.share_token = new_share_token()
+        self.save(update_fields=["share_token"])
+
+    def student_count_label(self):
+        """A count only, never names; small groups are not counted exactly."""
+        count = self.memberships.count()
+        if count == 0:
+            return "No students yet"
+        if count < SMALLEST_REPORTED_GROUP:
+            return f"Fewer than {SMALLEST_REPORTED_GROUP} students"
+        return f"{count} students"
+
+
+class Block(models.Model):
+    course = models.ForeignKey(Course, models.CASCADE, related_name="blocks")
+    title = models.CharField(max_length=200)
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return self.title
+
+
+class Membership(models.Model):
+    """A student who joined a course by its link."""
+
+    course = models.ForeignKey(Course, models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="memberships")
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["course", "user"], name="one_membership")]

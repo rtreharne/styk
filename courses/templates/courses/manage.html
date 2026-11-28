@@ -1,0 +1,67 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+{% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
+<p class="small">{% if course.is_published %}Published{% else %}Draft: only you can see it{% endif %} · {{ course.student_count_label }}</p>
+<p><a href="{% url 'course_edit' course.pk %}">Edit title and description</a></p>
+
+<h2>Blocks</h2>
+<p class="small">A block is a unit of teaching, such as a lecture or workshop.</p>
+{% if blocks %}
+<ol class="blocks">
+  {% for block in blocks %}
+  <li>
+    <span>{{ block.title }}</span>
+    <span class="actions">
+      <form method="post" action="{% url 'block_move' course.pk block.pk %}">
+        {% csrf_token %}
+        <button class="linklike" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ block.title }} up">Up</button>
+        <button class="linklike" name="direction" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ block.title }} down">Down</button>
+      </form>
+      <a href="{% url 'block_edit' course.pk block.pk %}" aria-label="Rename {{ block.title }}">Rename</a>
+      <a href="{% url 'block_delete' course.pk block.pk %}" aria-label="Delete {{ block.title }}">Delete</a>
+    </span>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+<form method="post" action="{% url 'block_new' course.pk %}" class="stack">
+  {% csrf_token %}
+  {{ block_form.as_p }}
+  <button class="button" type="submit">Add block</button>
+</form>
+
+<h2>Sharing</h2>
+{% if course.is_published %}
+  <p><label for="share">Anyone with this link can sign in and join. The course is not listed anywhere.</label></p>
+  <p class="share">
+    <input id="share" type="text" readonly value="{{ share_url }}">
+    <button type="button" class="button" data-copy="share" hidden>Copy</button>
+    <span class="small" role="status" data-copied></span>
+  </p>
+  <form method="post" action="{% url 'course_replace_link' course.pk %}">
+    {% csrf_token %}
+    <p class="small">If the link has spread too far, replace it. People who have already joined stay.</p>
+    <button class="linklike" type="submit">Replace the link</button>
+  </form>
+  <form method="post" action="{% url 'course_unpublish' course.pk %}">
+    {% csrf_token %}
+    <button class="linklike" type="submit">Unpublish</button>
+  </form>
+{% else %}
+  <p>Publishing makes the share link work. The course is free and licensed
+    <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a>: others may copy and adapt it with credit to you,
+    not sell it, and must share on the same terms.</p>
+  <form method="post" action="{% url 'course_publish' course.pk %}">
+    {% csrf_token %}
+    {{ publish_form.non_field_errors }}{{ publish_form.agree.errors }}
+    <p class="check">{{ publish_form.agree }} <label for="{{ publish_form.agree.id_for_label }}">{{ publish_form.agree.label }}</label></p>
+    <button class="button" type="submit">Publish</button>
+  </form>
+{% endif %}
+
+<p><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
+<script src="{% static 'courses/copy.js' %}" defer></script>
+{% endblock %}

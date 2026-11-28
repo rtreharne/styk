@@ -1,0 +1,9 @@
+{% extends "web/base.html" %}
+{% block title %}Join {{ course.title }}{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+<p class="small">by {{ course.creator_name }} · <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a></p>
+{% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
+<p>The creator can see how many people have joined, not who they are.</p>
+<form method="post">{% csrf_token %}<button class="button" type="submit">Join course</button></form>
+{% endblock %}

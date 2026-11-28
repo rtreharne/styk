@@ -11,6 +11,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").sp
 # "accounts" and "web" come first so their templates override allauth's.
 INSTALLED_APPS = [
     "accounts",
+    "courses",
     "web",
     "django.contrib.auth",
     "django.contrib.contenttypes",

@@ -1,0 +1,8 @@
+{% extends "web/base.html" %}
+{% block title %}Delete {{ what }}{% endblock %}
+{% block content %}
+<h1>Delete this {{ what }}?</h1>
+<p><strong>{{ title }}</strong> will be removed. It cannot be undone.</p>
+<form method="post">{% csrf_token %}<button class="button danger" type="submit">Delete {{ what }}</button></form>
+<p><a href="{% url 'course' back %}">Keep it</a></p>
+{% endblock %}

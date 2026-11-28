@@ -3,6 +3,9 @@
 {% block content %}
 <h1>Delete your account</h1>
 <p>This removes your name, email address and sign-in details from STYK. It cannot be undone.</p>
+{% if course_count %}
+<p><strong>Your {{ course_count }} course{{ course_count|pluralize }} will be deleted too</strong>, and students who joined will lose access.</p>
+{% endif %}
 <form method="post">
   {% csrf_token %}
   <button class="button danger" type="submit">Delete my account</button>

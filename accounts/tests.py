@@ -46,8 +46,9 @@ def github_email(email, verified=True, primary=True):
 class SignInTestCase(TestCase):
     """Drives the real callback views; only the provider's HTTP replies are faked."""
 
-    def provider_sign_in(self, provider, replies, process="login"):
-        start = self.client.post(f"/accounts/{provider}/login/?process={process}")
+    def provider_sign_in(self, provider, replies, process="login", next_url=""):
+        suffix = f"&next={next_url}" if next_url else ""
+        start = self.client.post(f"/accounts/{provider}/login/?process={process}{suffix}")
         state = parse_qs(urlparse(start["Location"]).query)["state"][0]
 
         def request(session, method, url, *args, **kwargs):
@@ -121,6 +122,17 @@ class SignUpTests(SignInTestCase):
         self.assertEqual(User.objects.count(), 0)
         self.assertEqual(SocialAccount.objects.count(), 0)
         self.assertFalse(self.signed_in())
+
+    def test_new_user_following_a_share_link_returns_to_it(self):
+        login = self.client.get(reverse("account_login"), {"next": "/join/abc123/"})
+        self.assertContains(login, "next=%2Fjoin%2Fabc123%2F")
+        self.github(next_url="/join/abc123/")
+        response = self.confirm(age_confirmed="on")
+        self.assertEqual(response["Location"], "/join/abc123/")
+
+    def test_cannot_be_sent_to_another_site_after_signing_in(self):
+        self.github(next_url="https://elsewhere.example/")
+        self.assertEqual(self.confirm(age_confirmed="on")["Location"], reverse("dashboard"))
 
     def test_email_cannot_be_changed_on_the_form(self):
         self.github()

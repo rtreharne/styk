@@ -1,0 +1,28 @@
+{% extends "web/base.html" %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+<h1>Your courses</h1>
+{% if own %}
+<ul class="list">
+  {% for course in own %}
+  <li><a href="{% url 'course' course.pk %}">{{ course.title }}</a>
+    <span class="small">{% if course.is_published %}Published{% else %}Draft{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>You have not made a course yet.</p>
+{% endif %}
+<p><a class="button" href="{% url 'course_new' %}">New course</a></p>
+
+<h2>Joined</h2>
+{% if joined %}
+<ul class="list">
+  {% for course in joined %}
+  <li>{% if course.is_published %}<a href="{% url 'course' course.pk %}">{{ course.title }}</a>{% else %}<span>{{ course.title }}</span>{% endif %}
+    <span class="small">by {{ course.creator_name }}{% if not course.is_published %} · not available at the moment{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>To join a course, open the link its creator gave you.</p>
+{% endif %}
+{% endblock %}

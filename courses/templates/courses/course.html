@@ -1,0 +1,14 @@
+{% extends "web/base.html" %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+<p class="small">by {{ course.creator_name }} · <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a></p>
+{% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
+<h2>Blocks</h2>
+<ol>{% for block in course.blocks.all %}<li>{{ block.title }}</li>{% empty %}<li>No blocks yet.</li>{% endfor %}</ol>
+<p>Practice questions are not available yet.</p>
+<form method="post" action="{% url 'course_leave' course.pk %}">
+  {% csrf_token %}
+  <button class="linklike" type="submit">Leave this course</button>
+</form>
+{% endblock %}

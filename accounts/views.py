@@ -1,18 +1,28 @@
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
+
+from accounts.forms import NameForm
 
 PROVIDER_NAMES = {"google": "Google", "github": "GitHub"}
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def account(request):
+    # A separate copy, so a rejected value never shows up as the current name.
+    user = get_user_model().objects.get(pk=request.user.pk)
+    form = NameForm(request.POST or None, instance=user)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Name saved.")
+        return redirect("account")
     providers = [
         PROVIDER_NAMES.get(a.provider, a.provider) for a in request.user.socialaccount_set.all()
     ]
-    return render(request, "accounts/account.html", {"providers": providers})
+    return render(request, "accounts/account.html", {"providers": providers, "form": form})
 
 
 @login_required
@@ -24,4 +34,4 @@ def delete_account(request):
         user.delete()
         messages.success(request, "Your account has been deleted.")
         return redirect("account_login")
-    return render(request, "accounts/delete.html")
+    return render(request, "accounts/delete.html", {"course_count": request.user.courses.count()})

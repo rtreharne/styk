@@ -1,6 +1,6 @@
 # STYK
 
-Show that you know. Currently the landing page, sign-in and accounts; see `CLAUDE.md` for the
+Show that you know. Currently sign-in, courses, blocks and share links; see `CLAUDE.md` for the
 specification.
 
 ## Set up

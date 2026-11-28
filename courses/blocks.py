@@ -1,0 +1,32 @@
+"""Keeping a course's blocks in order."""
+
+from django.db import transaction
+from django.db.models import Max
+
+from courses.models import Course
+
+
+def _lock(course):
+    Course.objects.select_for_update().get(pk=course.pk)
+
+
+@transaction.atomic
+def add_block(course, title):
+    _lock(course)
+    last = course.blocks.aggregate(last=Max("position"))["last"] or 0
+    return course.blocks.create(title=title, position=last + 1)
+
+
+@transaction.atomic
+def move_block(course, block, step):
+    """Swap a block with its neighbour; step is -1 (up) or 1 (down)."""
+    _lock(course)
+    ordered = list(course.blocks.all())
+    index = next(i for i, b in enumerate(ordered) if b.pk == block.pk)
+    other = index + step
+    if not 0 <= other < len(ordered):
+        return
+    ordered[index], ordered[other] = ordered[other], ordered[index]
+    for position, item in enumerate(ordered, start=1):
+        item.position = position
+    course.blocks.bulk_update(ordered, ["position"])

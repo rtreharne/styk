@@ -1,0 +1,28 @@
+from django.urls import path
+
+from courses import views, views_creator
+
+urlpatterns = [
+    path("courses/", views.dashboard, name="dashboard"),
+    path("courses/new/", views_creator.new_course, name="course_new"),
+    path("courses/<int:pk>/", views.course_detail, name="course"),
+    path("courses/<int:pk>/edit/", views_creator.edit_course, name="course_edit"),
+    path("courses/<int:pk>/delete/", views_creator.delete_course, name="course_delete"),
+    path("courses/<int:pk>/publish/", views_creator.publish, name="course_publish"),
+    path("courses/<int:pk>/unpublish/", views_creator.unpublish, name="course_unpublish"),
+    path("courses/<int:pk>/link/", views_creator.replace_link, name="course_replace_link"),
+    path("courses/<int:pk>/leave/", views.leave, name="course_leave"),
+    path("courses/<int:pk>/blocks/", views_creator.create_block, name="block_new"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/", views_creator.edit_block, name="block_edit"),
+    path(
+        "courses/<int:pk>/blocks/<int:block_pk>/delete/",
+        views_creator.delete_block,
+        name="block_delete",
+    ),
+    path(
+        "courses/<int:pk>/blocks/<int:block_pk>/move/",
+        views_creator.reorder_block,
+        name="block_move",
+    ),
+    path("join/<slug:token>/", views.join, name="join"),
+]

@@ -8,12 +8,12 @@ answering questions generated against those objectives.
 
 The first creators STYK is designed for are **lecturers**. Any signed-in user can create a course.
 
-**Status:** build step 1 is done: PostgreSQL, Google and GitHub sign-in with the over-16
-confirmation, and account deletion. There are no courses or other product features yet. Build one
+**Status:** build steps 1 and 2 are done: sign-in and accounts, then courses, blocks, publishing
+and share links. Blocks hold only a title: there is no upload, content or practice yet. Build one
 step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
-2. Courses, blocks and share links
+2. Courses, blocks and share links (done)
 3. Spend cap, then upload, drafting, deletion, review and publish
 4. MCQ and MAQ practice, scoring, decay and integrity
 5. WAQ and the alignment bar
@@ -24,7 +24,7 @@ step at a time, and only when asked.
 
 ## Running it
 
-- Django project in `config/`; apps `accounts/` (sign-in) and `web/` (pages); PostgreSQL.
+- Django project in `config/`; apps `accounts/` (sign-in), `courses/` and `web/` (landing page, shared layout); PostgreSQL.
 - Develop on a separate copy at http://localhost:8021:
   `STYK_PORT=8021 docker compose -p styk-dev up -d --build`
 - Test: `docker compose -p styk-dev build web && docker compose -p styk-dev run --rm web python manage.py test`
@@ -73,7 +73,8 @@ Out for now:
 - Users must be 16 or over, and confirm this at sign-up. Under-18s bring extra duties (the ICO
   Children's Code): use high-privacy defaults, plain-language notices and no profiling or nudges
   to share data. Check the model provider's usage policy on minors before launch.
-- Collect only what is needed to identify a returning user. Users can delete their account.
+- Collect only what is needed to identify a returning user. Users can delete their account, which also deletes
+  the courses they created.
 - A published course is joined through its share link, after signing in. It is not listed publicly.
   The creator can revoke and replace the link.
 
@@ -244,6 +245,7 @@ do not copy that.
 ### Who sees what
 
 - Students see their own scores.
+- Creators see how many students have joined, never who; under 5 is shown as "fewer than 5".
 - Creators see **anonymous totals only**: cohort progress by LO, with no names or per-student rows.
 - Hide totals for very small groups (suggested: fewer than 5 students), so individuals cannot be
   picked out.
