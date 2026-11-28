@@ -12,6 +12,8 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").sp
 INSTALLED_APPS = [
     "accounts",
     "courses",
+    "drafting",
+    "llm",
     "web",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -130,3 +132,28 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
+
+# Uploads are never stored. They stay in memory in the web process (no temporary files on
+# disk), then wait for the worker in UPLOAD_DIR, which is a memory-only volume.
+UPLOAD_MAX_BYTES = 15 * 1024 * 1024
+FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.MemoryFileUploadHandler"]
+FILE_UPLOAD_MAX_MEMORY_SIZE = UPLOAD_MAX_BYTES + 64 * 1024
+UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/uploads")
+
+# Background work. The queue carries job numbers only, and keeps no results.
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/0")
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_SOFT_TIME_LIMIT = 8 * 60
+CELERY_TASK_TIME_LIMIT = 9 * 60
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_PUBLISH_RETRY_POLICY = {"max_retries": 1}
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
+# Model use. STYK pays, within these monthly limits.
+LLM_MODELS = {
+    "draft": os.environ.get("LLM_MODEL_DRAFT", "claude-haiku-5-5"),
+    "rewrite": os.environ.get("LLM_MODEL_REWRITE", "claude-haiku-5-5"),
+}
+LLM_MONTHLY_LIMITS_GBP = {"total": 10, "course": 2, "creator": 2, "student": 0.25}
+# Prices are in dollars. Set low on purpose, so the limits err on the strict side.
+LLM_USD_PER_GBP = 1.2

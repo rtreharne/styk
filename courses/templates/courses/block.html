@@ -1,0 +1,63 @@
+{% extends "web/base.html" %}
+{% load static richtext %}
+{% block title %}{{ unit.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
+<h1>{{ unit.title }}</h1>
+<p class="small">{% if unit.published_at %}Ready for students{% else %}Not ready: students cannot see its objectives{% endif %}</p>
+
+{% if drafting %}
+  <div data-drafting="{% url 'block_status' course.pk unit.pk %}">
+    <p role="status">Drafting objectives and notes. This usually takes under a minute.</p>
+    <p class="small">Your file is deleted as soon as drafting ends. <a href="{% url 'block' course.pk unit.pk %}">Refresh</a></p>
+  </div>
+{% elif job.status == "failed" or job.is_lost %}
+  <p class="warning" role="alert">{{ job.message|default:"Drafting stopped unexpectedly. Please upload the file again." }}</p>
+{% elif job.status == "done" and job.message %}
+  <div class="warning">{{ job.message|linebreaks }}</div>
+{% endif %}
+
+<h2>Learning objectives</h2>
+{% if objectives %}
+  <p class="small">Check each one and its notes. Questions will be written from the notes, so correct anything wrong.</p>
+  {% for objective in objectives %}
+  <section class="objective">
+    <h3>{{ objective.text|inline_code }}</h3>
+    <details>
+      <summary>Notes</summary>
+      {{ objective.notes|rich }}
+    </details>
+    <p class="actions">
+      <a href="{% url 'objective_edit' course.pk unit.pk objective.pk %}" aria-label="Edit objective {{ forloop.counter }}">Edit</a>
+      <a href="{% url 'objective_delete' course.pk unit.pk objective.pk %}" aria-label="Delete objective {{ forloop.counter }}">Delete</a>
+    </p>
+  </section>
+  {% endfor %}
+{% else %}
+  <p>None yet. Upload your material below, or write them yourself.</p>
+{% endif %}
+<p><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a></p>
+
+{% if objectives and not drafting %}
+  <form method="post" action="{% if unit.published_at %}{% url 'block_unpublish' course.pk unit.pk %}{% else %}{% url 'block_publish' course.pk unit.pk %}{% endif %}">
+    {% csrf_token %}
+    {% if unit.published_at %}<button class="linklike" type="submit">Hide from students</button>
+    {% else %}<button class="button" type="submit">I have checked these: publish block</button>{% endif %}
+  </form>
+{% endif %}
+
+{% if not drafting %}
+<h2>{% if objectives %}Draft again from a file{% else %}Draft from a file{% endif %}</h2>
+{% if objectives %}<p class="warning">A new draft <strong>replaces</strong> every objective and note above, including your edits.</p>{% endif %}
+<p class="small">STYK does not keep your file. Its text is sent to Anthropic's Claude to draft the objectives and notes, so remove names and other personal details first. Pictures are not read.</p>
+<form method="post" action="{% url 'block_upload' course.pk unit.pk %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ upload_form.material.errors }}
+  <p><label for="{{ upload_form.material.id_for_label }}">{{ upload_form.material.label }}</label><br>{{ upload_form.material }}</p>
+  {{ upload_form.rights.errors }}
+  <p class="check">{{ upload_form.rights }} <label for="{{ upload_form.rights.id_for_label }}">{{ upload_form.rights.label }}</label></p>
+  <button class="button" type="submit">Upload and draft</button>
+</form>
+{% endif %}
+<script src="{% static 'drafting/status.js' %}" defer></script>
+{% endblock %}

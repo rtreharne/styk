@@ -94,3 +94,16 @@ a.button { display: inline-block; text-decoration: none; }
   border: 1px solid #8a8a8a; border-radius: 2px; background: var(--paper); color: var(--ink);
 }
 .check label { display: inline; }
+
+/* Block material. Code keeps its spacing and scrolls rather than wrapping. */
+code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; font-size: 0.85em; }
+:not(pre) > code { background: #f2f2f2; border-radius: 3px; padding: 0.05em 0.3em; }
+pre { background: #f6f6f6; border: 1px solid var(--line); border-radius: 3px; padding: 0.75rem 0.9rem; overflow-x: auto; line-height: 1.55; overflow-wrap: normal; }
+pre code { font-size: 1em; }
+.objective { border-bottom: 1px solid var(--line); padding: 0.3rem 0; }
+.objective h3 { font-weight: 400; font-size: 1.02rem; margin: 0.8rem 0 0.4rem; }
+summary { cursor: pointer; font-size: 0.9rem; }
+.warning { border-left: 3px solid #8a6100; padding: 0.4rem 0.9rem; background: #fdf8ec; }
+.stack textarea { line-height: 1.5; }
+input[type="file"] { max-width: 100%; font: inherit; font-size: 0.9rem; margin-top: 0.4rem; }
+.blocks .small { display: block; }

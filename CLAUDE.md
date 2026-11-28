@@ -8,13 +8,13 @@ answering questions generated against those objectives.
 
 The first creators STYK is designed for are **lecturers**. Any signed-in user can create a course.
 
-**Status:** build steps 1 and 2 are done: sign-in and accounts, then courses, blocks, publishing
-and share links. Blocks hold only a title: there is no upload, content or practice yet. Build one
-step at a time, and only when asked.
+**Status:** build steps 1 to 3 are done: sign-in and accounts; courses, blocks and share links; and
+uploading material to draft learning objectives and notes within the spending limits. There are no
+questions, practice or scores yet. Build one step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
-3. Spend cap, then upload, drafting, deletion, review and publish
+3. Spend cap, then upload, drafting, deletion, review and publish (done)
 4. MCQ and MAQ practice, scoring, decay and integrity
 5. WAQ and the alignment bar
 6. Pilot readiness: flags, anonymous totals, takedown, terms and privacy, backups, security and
@@ -24,7 +24,8 @@ step at a time, and only when asked.
 
 ## Running it
 
-- Django project in `config/`; apps `accounts/` (sign-in), `courses/` and `web/` (landing page, shared layout); PostgreSQL.
+- Django project in `config/`; apps `accounts/` (sign-in), `courses/`, `drafting/` (upload to objectives), `llm/` (all model
+  calls and spending limits) and `web/`; PostgreSQL, Celery and Redis.
 - Develop on a separate copy at http://localhost:8021:
   `STYK_PORT=8021 docker compose -p styk-dev up -d --build`
 - Test: `docker compose -p styk-dev build web && docker compose -p styk-dev run --rm web python manage.py test`
@@ -84,7 +85,8 @@ Out for now:
 2. Add a block and upload material (PDF, DOCX, PPTX, TXT or Markdown).
 3. Confirm they have the right to use the material and to share the results openly.
 4. STYK drafts learning objectives and notes, then **deletes the upload**.
-5. The creator reviews and edits the objectives and notes, then publishes.
+5. The creator reviews and edits the objectives and notes, then publishes the block. Students see
+   its objectives, not its notes. Uploading again replaces the block's objectives and notes.
 6. Share the course link.
 
 Good objectives are specific, assessable by MCQ, MAQ or WAQ, grounded in the material,
@@ -94,6 +96,8 @@ non-overlapping, and few enough for a student to cover (aim for about 4 to 8 per
 
 **STYK must not store uploaded material.** Only objectives, notes and questions are kept.
 
+- Uploads are held in memory and a memory-only volume, and the queue carries job numbers only.
+  Never log exception messages from extraction or drafting: they can quote the upload.
 - Delete the file and its extracted text as soon as drafting succeeds or fails. This includes temp
   files, task queue payloads, logs, error reports and backups. Do not use a model provider's file
   storage.
@@ -271,6 +275,8 @@ do not copy that.
 - **STYK pays** for model use on free courses. The first version has a **hard cap of £10 a month**
   in total, usage recording, and limits per course and per student so that no one can use up the
   cap alone.
+- Agreed monthly limits: **£2 per course**, **£2 per creator** across all their courses and
+  **£0.25 per student** across all the courses they have joined.
 - Reaching a limit must degrade gently: keep serving questions already in the bank.
 - **Use the cheapest model that does the job.** Default to `claude-haiku-5-5` for every task
   ($0.10 / $0.50 per million input / output tokens for prompts up to 100K tokens; $0.50 / $2.50
@@ -340,8 +346,7 @@ STYK's source code is **AGPL-3.0**. This is separate from the CC licence on cour
 
 Ask before assuming any of these.
 
-1. The per-course and per-student limits within the £10 cap.
-2. Whether any task needs more than Haiku, after testing.
-3. Email sending service for verifying work addresses.
-4. Wording for terms, privacy notice and takedown.
-5. Long-term hosting (the landing page runs on this machine for now).
+1. Whether any task needs more than Haiku, after testing.
+2. Email sending service for verifying work addresses.
+3. Wording for terms, privacy notice and takedown.
+4. Long-term hosting (the landing page runs on this machine for now).

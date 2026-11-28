@@ -1,0 +1,119 @@
+"""A block's material: uploading, reviewing, editing and publishing. Creator only."""
+
+from django.conf import settings
+from django.contrib import messages
+from django.db.models import Max
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
+
+from courses.forms import ObjectiveForm
+from courses.views_creator import creator_only
+from drafting.forms import UploadForm
+from drafting.start import CannotStart, start
+
+
+def _render_block(request, course, block, upload_form=None):
+    job = block.jobs.first()
+    return render(
+        request,
+        "courses/block.html",
+        {
+            "course": course,
+            "unit": block,
+            "objectives": list(block.objectives.all()),
+            "job": job,
+            "drafting": bool(job and job.is_active),
+            "upload_form": upload_form or UploadForm(),
+        },
+    )
+
+
+def _block(course, block_pk):
+    return get_object_or_404(course.blocks, pk=block_pk)
+
+
+@creator_only
+def block_page(request, course, block_pk):
+    return _render_block(request, course, _block(course, block_pk))
+
+
+@creator_only
+@require_POST
+def upload(request, course, block_pk):
+    block = _block(course, block_pk)
+    form = UploadForm(request.POST, request.FILES)
+    # An oversized file is discarded as it arrives, so say why it is missing.
+    if int(request.META.get("CONTENT_LENGTH") or 0) > settings.FILE_UPLOAD_MAX_MEMORY_SIZE:
+        messages.error(request, "The file is larger than 15 MB.")
+        return redirect("block", pk=course.pk, block_pk=block.pk)
+    if not form.is_valid():
+        return _render_block(request, course, block, upload_form=form)
+    try:
+        start(block, form.kind, form.cleaned_data["material"].read())
+    except CannotStart as error:
+        messages.error(request, str(error))
+    return redirect("block", pk=course.pk, block_pk=block.pk)
+
+
+@creator_only
+def status(request, course, block_pk):
+    job = _block(course, block_pk).jobs.first()
+    return JsonResponse({"drafting": bool(job and job.is_active)})
+
+
+@creator_only
+@require_http_methods(["GET", "POST"])
+def edit_objective(request, course, block_pk, objective_pk=None):
+    block = _block(course, block_pk)
+    objective = get_object_or_404(block.objectives, pk=objective_pk) if objective_pk else None
+    form = ObjectiveForm(request.POST or None, instance=objective)
+    if form.is_valid():
+        if objective is None:
+            form.instance.block = block
+            form.instance.position = (block.objectives.aggregate(last=Max("position"))["last"] or 0) + 1
+        form.save()
+        return redirect("block", pk=course.pk, block_pk=block.pk)
+    heading = "Edit objective" if objective else "New objective"
+    return render(request, "courses/objective_form.html",
+                  {"form": form, "heading": heading, "course": course, "unit": block})
+
+
+@creator_only
+@require_http_methods(["GET", "POST"])
+def delete_objective(request, course, block_pk, objective_pk):
+    block = _block(course, block_pk)
+    objective = get_object_or_404(block.objectives, pk=objective_pk)
+    if request.method == "POST":
+        objective.delete()
+        if not block.objectives.exists():
+            block.published_at = None
+            block.save(update_fields=["published_at"])
+        return redirect("block", pk=course.pk, block_pk=block.pk)
+    return render(request, "courses/objective_delete.html",
+                  {"objective": objective, "course": course, "unit": block})
+
+
+@creator_only
+@require_POST
+def publish(request, course, block_pk):
+    block = _block(course, block_pk)
+    if not block.objectives.exists():
+        messages.error(request, "Add at least one objective first.")
+    else:
+        block.published_at = timezone.now()
+        block.save(update_fields=["published_at"])
+        messages.success(request, "Block published." if course.is_published
+                         else "Block ready. Students will see it once the course is published.")
+    return redirect("block", pk=course.pk, block_pk=block.pk)
+
+
+@creator_only
+@require_POST
+def unpublish(request, course, block_pk):
+    block = _block(course, block_pk)
+    block.published_at = None
+    block.save(update_fields=["published_at"])
+    messages.success(request, "Students no longer see this block's objectives.")
+    return redirect("block", pk=course.pk, block_pk=block.pk)

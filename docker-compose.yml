@@ -5,9 +5,36 @@ services:
     env_file: .env
     # Local only; the Cloudflare tunnel on this machine reaches the live one on 8020.
     ports: ["127.0.0.1:${STYK_PORT:-8020}:8000"]
+    volumes: ["uploads:/uploads"]
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["celery", "-A", "config", "worker", "--concurrency=1", "--loglevel=INFO"]
+    volumes: ["uploads:/uploads"]
+    mem_limit: 1g
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_started
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Nothing is saved to disk.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   db:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -24,3 +51,10 @@ services:
 
 volumes:
   pgdata:
+  # Uploads awaiting the worker. In memory, so they never reach disk or a backup.
+  uploads:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=100m,uid=65534,gid=65534,mode=0700"

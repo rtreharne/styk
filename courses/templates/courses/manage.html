@@ -8,12 +8,13 @@
 <p><a href="{% url 'course_edit' course.pk %}">Edit title and description</a></p>
 
 <h2>Blocks</h2>
-<p class="small">A block is a unit of teaching, such as a lecture or workshop.</p>
+<p class="small">A block is a unit of teaching, such as a lecture or workshop. Open one to upload its material.</p>
 {% if blocks %}
 <ol class="blocks">
   {% for block in blocks %}
   <li>
-    <span>{{ block.title }}</span>
+    <a href="{% url 'block' course.pk block.pk %}">{{ block.title }}</a>
+    <span class="small">{% if block.published_at %}Ready for students{% else %}Not ready{% endif %}</span>
     <span class="actions">
       <form method="post" action="{% url 'block_move' course.pk block.pk %}">
         {% csrf_token %}

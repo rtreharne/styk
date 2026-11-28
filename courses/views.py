@@ -34,7 +34,12 @@ def course_detail(request, pk):
     return render(
         request,
         "courses/course.html",
-        {"course": course, "licence_name": LICENCE_NAME, "licence_url": LICENCE_URL},
+        {
+            "course": course,
+            "blocks": course.blocks.prefetch_related("objectives"),
+            "licence_name": LICENCE_NAME,
+            "licence_url": LICENCE_URL,
+        },
     )
 
 

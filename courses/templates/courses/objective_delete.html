@@ -1,0 +1,10 @@
+{% extends "web/base.html" %}
+{% load richtext %}
+{% block title %}Delete objective{% endblock %}
+{% block content %}
+<h1>Delete this objective?</h1>
+<p>{{ objective.text|inline_code }}</p>
+<p>Its notes go with it. It cannot be undone.</p>
+<form method="post">{% csrf_token %}<button class="button danger" type="submit">Delete objective</button></form>
+<p><a href="{% url 'block' course.pk unit.pk %}">Keep it</a></p>
+{% endblock %}

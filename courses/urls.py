@@ -1,6 +1,6 @@
 from django.urls import path
 
-from courses import views, views_creator
+from courses import views, views_content, views_creator
 
 urlpatterns = [
     path("courses/", views.dashboard, name="dashboard"),
@@ -13,7 +13,27 @@ urlpatterns = [
     path("courses/<int:pk>/link/", views_creator.replace_link, name="course_replace_link"),
     path("courses/<int:pk>/leave/", views.leave, name="course_leave"),
     path("courses/<int:pk>/blocks/", views_creator.create_block, name="block_new"),
-    path("courses/<int:pk>/blocks/<int:block_pk>/", views_creator.edit_block, name="block_edit"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/", views_content.block_page, name="block"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/rename/", views_creator.edit_block, name="block_edit"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/upload/", views_content.upload, name="block_upload"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/status/", views_content.status, name="block_status"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/publish/", views_content.publish, name="block_publish"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/unpublish/", views_content.unpublish, name="block_unpublish"),
+    path(
+        "courses/<int:pk>/blocks/<int:block_pk>/objectives/new/",
+        views_content.edit_objective,
+        name="objective_new",
+    ),
+    path(
+        "courses/<int:pk>/blocks/<int:block_pk>/objectives/<int:objective_pk>/",
+        views_content.edit_objective,
+        name="objective_edit",
+    ),
+    path(
+        "courses/<int:pk>/blocks/<int:block_pk>/objectives/<int:objective_pk>/delete/",
+        views_content.delete_objective,
+        name="objective_delete",
+    ),
     path(
         "courses/<int:pk>/blocks/<int:block_pk>/delete/",
         views_creator.delete_block,

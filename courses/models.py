@@ -56,12 +56,30 @@ class Block(models.Model):
     course = models.ForeignKey(Course, models.CASCADE, related_name="blocks")
     title = models.CharField(max_length=200)
     position = models.PositiveIntegerField()
+    # Set by the creator after reviewing the objectives; students see them only then.
+    published_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["position", "pk"]
 
     def __str__(self):
         return self.title
+
+
+class Objective(models.Model):
+    """What a student should be able to do after a block, with notes in new words."""
+
+    block = models.ForeignKey(Block, models.CASCADE, related_name="objectives")
+    text = models.CharField(max_length=500)
+    # Markdown paragraphs and fenced code. Questions will be written from these.
+    notes = models.TextField(max_length=20_000)
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return self.text
 
 
 class Membership(models.Model):

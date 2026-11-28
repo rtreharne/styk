@@ -1,6 +1,6 @@
 # STYK
 
-Show that you know. Currently sign-in, courses, blocks and share links; see `CLAUDE.md` for the
+Show that you know. Currently sign-in, courses, share links and drafting objectives from uploads; see `CLAUDE.md` for the
 specification.
 
 ## Set up
@@ -44,6 +44,17 @@ application" with these authorised redirect URIs, then set `GOOGLE_CLIENT_ID` an
 second app.
 
 - `https://styk.uniwebdev.co.uk/accounts/github/login/callback/`
+
+## Model spending
+
+Drafting uses `ANTHROPIC_API_KEY`. Monthly limits are in `config/settings.py`. This month's total:
+
+```bash
+docker compose exec web python manage.py llm_spend
+```
+
+Each database counts its own spending, so the development copy is not included in the live total.
+Also set a spend limit on the key in the Anthropic Console.
 
 ## Public address
 

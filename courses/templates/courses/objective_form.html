@@ -1,0 +1,12 @@
+{% extends "web/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<p class="small">{{ unit.title }}</p>
+<h1>{{ heading }}</h1>
+<form method="post" class="stack">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="button" type="submit">Save</button>
+</form>
+<p><a href="{% url 'block' course.pk unit.pk %}">Cancel</a></p>
+{% endblock %}
