@@ -63,6 +63,8 @@ def next_question(request, pk, block_pk):
             return overview(request, pk, block_pk, writing=True)
         if choice.state == selection.NOTHING:
             return overview(request, pk, block_pk, nothing=True)
+        if choice.top_up:
+            selection.request_questions(request.user, choice.top_up)
         serving = selection.serve(request.user, block, choice.question)
         selection.prepare_next(request.user, block, serving.objective_id)
     return redirect("question", serving_pk=serving.pk)

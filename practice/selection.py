@@ -20,6 +20,8 @@ REUSE_BELOW = 0.9
 MOST_PER_OBJECTIVE = 24
 GIVE_UP_AFTER = timedelta(minutes=5)
 RETRY_AFTER = timedelta(minutes=2)
+# Longer, as there is an old question to serve in the meantime.
+WRITTEN_RETRY_AFTER = timedelta(hours=1)
 
 READY, WRITING, NOTHING = "ready", "writing", "nothing"
 
@@ -29,6 +31,7 @@ class Choice:
     state: str
     question: object = None
     objective: object = None
+    top_up: object = None  # An objective to write for while an old question is served.
 
 
 def choose(student, block, now=None, skip=None):
@@ -42,7 +45,8 @@ def choose(student, block, now=None, skip=None):
     kinds = [h[1] for h in history]
     banks = {}
     questions = Question.objects.filter(objective__block=block, retired_at=None)
-    if not (block.written_on and _affordable(student, block, now)):
+    written_on = block.written_on and _affordable(student, block, now)
+    if not written_on:
         questions = questions.exclude(kind=Question.Kind.WAQ)
     for question in questions:
         banks.setdefault(question.objective_id, []).append(question)
@@ -67,7 +71,11 @@ def choose(student, block, now=None, skip=None):
         if item.coverage < REUSE_BELOW:
             again = [q for q in bank if q.pk in correct_before]
             if again:
-                return Choice(READY, _longest_ago(again, history), item.objective)
+                # A bank filled without a written question would otherwise never gain one.
+                lacking = written_on and len(bank) < MOST_PER_OBJECTIVE and not any(
+                    q.kind == Question.Kind.WAQ for q in bank)
+                top_up = item.objective if lacking and _may_top_up(item.objective, now) else None
+                return Choice(READY, _longest_ago(again, history), item.objective, top_up)
         if len(bank) < MOST_PER_OBJECTIVE and _may_write(student, block, item.objective, now):
             return Choice(WRITING, objective=item.objective)
         if bank:
@@ -91,6 +99,11 @@ def _may_write(student, block, objective, now):
         elif now - generation.started_at < GIVE_UP_AFTER:
             return True  # Someone is already writing: wait for it.
     return _affordable(student, block, now)
+
+
+def _may_top_up(objective, now):
+    generation = Generation.objects.filter(objective=objective).first()
+    return not (generation and generation.failed_at and now - generation.failed_at < WRITTEN_RETRY_AFTER)
 
 
 def _affordable(student, block, now):
@@ -121,8 +134,9 @@ def request_questions(student, objective, now=None):
 def prepare_next(student, block, current_objective_id, now=None):
     """While a question is being answered, write the one likely to be needed after it."""
     following = choose(student, block, now, skip=current_objective_id)
-    if following.state == WRITING:
-        request_questions(student, following.objective, now)
+    wanted = following.objective if following.state == WRITING else following.top_up
+    if wanted:
+        request_questions(student, wanted, now)
 
 
 def serve(student, block, question, now=None):

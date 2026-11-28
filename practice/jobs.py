@@ -27,7 +27,10 @@ def run(objective_id, student_id):
         current = Objective.objects.filter(pk=objective_id, text=objective.text, notes=objective.notes)
         if made and current.exists():
             Question.objects.bulk_create(Question(objective=objective, **q) for q in made)
-            Generation.objects.filter(objective_id=objective_id).delete()
+            if written and not any(q["kind"] == "waq" for q in made):
+                _failed(objective_id)  # So that an old question is not topped up on every visit.
+            else:
+                Generation.objects.filter(objective_id=objective_id).delete()
         else:
             _failed(objective_id)
     except (budget.BudgetExceeded, client.ModelError) as error:

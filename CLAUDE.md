@@ -163,7 +163,8 @@ Creators can brand a course, in the same way as Aletheia's themes. Use
   first, and generate only when none is available for that student and LO.
 - Prefer questions the student has not seen. Once an LO's coverage has decayed, a question they
   answered correctly before may be served again if no unseen one is available, rather than
-  generating more.
+  generating more. The exception: if written answers are on and the LO's bank has no WAQ, one is
+  written in the background while the old question is served.
 - Concurrent requests must not each trigger generation for the same gap.
 - Check every generated question before it enters the bank: valid structure, answerable without
   seeing the original material, no duplicate, and the correct option not given away by its length

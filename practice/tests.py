@@ -170,6 +170,32 @@ class SelectionTests(PracticeTestCase):
         self.assertEqual(self.choose(NOW).state, selection.WRITING)
         self.assertEqual(self.choose(NOW + 14 * DAY).state, selection.READY)
 
+    def test_a_bank_without_a_written_question_gains_one_while_an_old_one_repeats(self):
+        old = self.attempt(self.first).question
+        self.attempt(self.second)
+        later = NOW + 14 * DAY
+        choice = self.choose(later)
+        self.assertEqual((choice.state, choice.question, choice.top_up), (selection.READY, old, self.first))
+        Generation.objects.create(objective=self.first, started_at=later, failed_at=later)
+        self.assertIsNone(self.choose(later + selection.RETRY_AFTER).top_up)
+        self.assertEqual(self.choose(later + selection.WRITTEN_RETRY_AFTER).top_up, self.first)
+
+    def test_no_top_up_when_written_answers_are_off_or_one_exists(self):
+        self.attempt(self.first)
+        self.attempt(self.second)
+        self.block.written_answers = False
+        self.assertIsNone(self.choose(NOW + 14 * DAY).top_up)
+        self.block.written_answers = None
+        item = Question.objects.create(objective=self.first, kind="waq", stem="Why?", rubric=RUBRIC)
+        self.attempt(question=item)
+        self.assertIsNone(self.choose(NOW + 14 * DAY).top_up)
+
+    def test_starting_on_a_repeat_asks_for_the_written_question(self):
+        for objective in (self.first, self.second):
+            self.attempt(objective, ago=14 * DAY)
+        self.start()
+        self.assertEqual({c.args[0] for c in self.delay.call_args_list}, {self.first.pk, self.second.pk})
+
     def test_with_no_budget_the_bank_is_still_served(self):
         LlmCall.objects.create(created_at=NOW, task="questions", model="m", cost_microusd=300_000, student=self.student)
         self.assertEqual(self.choose().state, selection.NOTHING)
@@ -655,6 +681,14 @@ class WrittenGenerationTests(PracticeTestCase):
         self.assertEqual(self.run_with(self.trio(), BAD), ["mcq", "maq"])
         self.assertEqual(self.run_with(self.trio(), GOOD, GOOD), ["mcq", "maq"])
         self.assertEqual(self.run_with(self.trio(core_ideas=[])), ["mcq", "maq"])
+
+    def test_a_run_with_no_written_question_is_noted(self):
+        for kind, noted in (("mcq", True), ("waq", False)):
+            Generation.objects.update_or_create(objective=self.first, defaults={"started_at": NOW})
+            made = [{"kind": kind, "stem": f"{kind}?", "options": [], "explanation": ""}]
+            with mock.patch.object(jobs, "generate", return_value=made):
+                jobs.run(self.first.pk, self.student.pk)
+            self.assertEqual(Generation.objects.filter(failed_at__isnull=False).exists(), noted)
 
     def test_creator_edits_the_marking_guide(self):
         item = Question.objects.create(objective=self.first, kind="waq", stem="Why?", rubric=RUBRIC)
