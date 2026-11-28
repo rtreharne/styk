@@ -14,6 +14,10 @@ def new_share_token():
     return secrets.token_urlsafe(16)
 
 
+# How often a written question is asked. It starts at 2 so that two never come in a row.
+WRITTEN_EVERY = [(2, "Every other question")] + [(n, f"1 in {n} questions") for n in (3, 4, 5, 6, 8, 10)]
+
+
 class Course(models.Model):
     creator = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="courses")
     title = models.CharField(max_length=200)
@@ -27,6 +31,7 @@ class Course(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(365)],
     )
     written_answers = models.BooleanField(default=True)
+    written_every = models.PositiveSmallIntegerField(choices=WRITTEN_EVERY, default=3)
     share_token = models.CharField(max_length=32, unique=True, default=new_share_token)
     created_at = models.DateTimeField(auto_now_add=True)
 

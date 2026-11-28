@@ -202,6 +202,9 @@ STYK must read code in uploads and render it properly.
 - The creator can turn written-answer questions on or off for the **course** and for each **block**.
 - The course setting is the default (**on**). A block follows it unless the creator sets that block
   to on or off, which then wins.
+- The creator sets, per course, how often WAQ is asked: 1 in N questions, N from 2 to 10, default 3.
+  A student is never given two WAQs in a row within a block, nor any closer together than 1 in N,
+  even if that means generating another question. Fewer are asked when none is ready.
 - When off, no WAQ is generated, served or marked in that block, and MCQ and MAQ fill its share.
 - Turning it off keeps existing WAQ questions and past attempts, which still count towards mastery
   and coverage. A WAQ already open can still be submitted.
@@ -232,8 +235,9 @@ Per student, per block:
 - **Overall score** = mastery × coverage (both as fractions, shown as a percentage).
 - With no attempts, all three are 0.
 - A course score is the unweighted mean of its block scores.
-- One correct, eligible answer fully covers an LO. That target and the MCQ / MAQ / WAQ mix are
-  **fixed** in the first version; creators cannot change them, apart from turning WAQ on or off.
+- One correct, eligible answer fully covers an LO. That target and the MCQ / MAQ balance are
+  **fixed** in the first version. For WAQ, creators can turn it on or off and set how often it is
+  asked (see "Turning WAQ on and off").
 - When a creator changes objectives, **scores are recalculated** against the current ones.
   Attempts on removed objectives drop out of mastery and coverage; new objectives start
   uncovered. Tell students when their score changed for this reason.

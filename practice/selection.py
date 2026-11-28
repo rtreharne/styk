@@ -2,6 +2,7 @@
 
 import logging
 import random
+from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -40,15 +41,23 @@ def choose(student, block, now=None, skip=None):
     score = scoring.block_score(student, block, now)
     never = now - timedelta(days=36_500)
     history = list(Serving.objects.filter(student=student, block=block).values_list(
-        "question_id", "question__kind", "correct", "opened_at"))
+        "question_id", "question__kind", "correct", "opened_at").order_by("opened_at", "pk"))
     seen = {h[0] for h in history}
     kinds = [h[1] for h in history]
-    banks = {}
+    # Questions since the last written one, or since the start.
+    since = next((i for i, kind in enumerate(reversed(kinds)) if kind == Question.Kind.WAQ), None)
+    gap = block.course.written_every - 1
+    too_soon = since is not None and since < gap
+    due = (len(kinds) if since is None else since) >= gap
+    banks, sizes, with_written = {}, Counter(), set()
     questions = Question.objects.filter(objective__block=block, retired_at=None)
     written_on = block.written_on and _affordable(student, block, now)
-    if not written_on:
-        questions = questions.exclude(kind=Question.Kind.WAQ)
     for question in questions:
+        sizes[question.objective_id] += 1
+        if question.kind == Question.Kind.WAQ:
+            with_written.add(question.objective_id)
+            if too_soon or not written_on:
+                continue
         banks.setdefault(question.objective_id, []).append(question)
 
     def priority(item):
@@ -64,19 +73,20 @@ def choose(student, block, now=None, skip=None):
         bank = banks.get(item.objective.pk, [])
         unseen = [q for q in bank if q.pk not in seen]
         if unseen:
-            # Keep the two kinds roughly level.
-            question = min(unseen, key=lambda q: (kinds.count(q.kind), random.random()))
+            # A written one when it is due; otherwise keep the other two kinds roughly level.
+            question = min(unseen, key=lambda q: (
+                (q.kind == Question.Kind.WAQ) != due, kinds.count(q.kind), random.random()))
             return Choice(READY, question, item.objective)
         correct_before = {h[0] for h in history if h[2]}
         if item.coverage < REUSE_BELOW:
             again = [q for q in bank if q.pk in correct_before]
             if again:
                 # A bank filled without a written question would otherwise never gain one.
-                lacking = written_on and len(bank) < MOST_PER_OBJECTIVE and not any(
-                    q.kind == Question.Kind.WAQ for q in bank)
+                lacking = (written_on and sizes[item.objective.pk] < MOST_PER_OBJECTIVE
+                           and item.objective.pk not in with_written)
                 top_up = item.objective if lacking and _may_top_up(item.objective, now) else None
                 return Choice(READY, _longest_ago(again, history), item.objective, top_up)
-        if len(bank) < MOST_PER_OBJECTIVE and _may_write(student, block, item.objective, now):
+        if sizes[item.objective.pk] < MOST_PER_OBJECTIVE and _may_write(student, block, item.objective, now):
             return Choice(WRITING, objective=item.objective)
         if bank:
             return Choice(READY, _longest_ago(bank, history), item.objective)

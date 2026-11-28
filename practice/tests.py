@@ -663,6 +663,56 @@ class SwitchTests(PracticeTestCase):
         self.assertEqual(self.client.post(url, {"written": "off"}).status_code, 404)
 
 
+class FrequencyTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.second.delete()
+
+    def written(self, n):
+        return [Question.objects.create(objective=self.first, kind="waq", stem=f"Why {i}?", rubric=RUBRIC)
+                for i in range(n)]
+
+    def kinds(self, every, count):
+        Course.objects.filter(pk=self.course.pk).update(written_every=every)
+        self.block.refresh_from_db()
+        asked = []
+        for i in range(count):
+            question = selection.choose(self.student, self.block).question
+            self.attempt(question=question, ago=(count - i) * timedelta(minutes=1))
+            asked.append("w" if question.kind == "waq" else "c")
+        return "".join(asked)
+
+    def test_one_in_every_so_many(self):
+        for every, expected in ((2, "cwcwcwcw"), (3, "ccwccwcc"), (4, "cccwcccw")):
+            Serving.objects.all().delete()
+            Question.objects.all().delete()
+            self.written(8)
+            for i in range(8):
+                self.question(stem=f"Which {i}?")
+            self.assertEqual(self.kinds(every, 8), expected)
+
+    def test_never_two_in_a_row_even_with_nothing_else_unseen(self):
+        self.written(3)
+        self.question()
+        self.assertEqual(self.kinds(2, 2), "cw")
+        # Two unseen written ones remain, but the next must be something else.
+        self.assertNotEqual(getattr(selection.choose(self.student, self.block).question, "kind", ""), "waq")
+
+    def test_a_new_question_is_written_rather_than_two_in_a_row(self):
+        first, _ = self.written(2)
+        self.attempt(question=first, correct=False)
+        self.assertEqual(selection.choose(self.student, self.block).state, selection.WRITING)
+
+    def test_the_creator_sets_it_and_cannot_choose_every_question(self):
+        self.client.force_login(self.creator)
+        url = reverse("course_edit", args=[self.course.pk])
+        data = {"title": "G", "written_answers": "on", "half_life_days": 14}
+        for value, expected in (("5", 5), ("1", 5)):
+            self.client.post(url, {**data, "written_every": value})
+            self.course.refresh_from_db()
+            self.assertEqual(self.course.written_every, expected)
+
+
 class WrittenGenerationTests(PracticeTestCase):
     def trio(self, **changes):
         item = dict(stem="Why do loops help?", code_language="", code="", model_answer="They repeat work.",

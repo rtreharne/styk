@@ -6,13 +6,22 @@ from courses.models import LICENCE_NAME, Block, Course, Objective
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ["title", "description", "half_life_days", "written_answers"]
+        fields = ["title", "description", "half_life_days", "written_answers", "written_every"]
         labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life in days",
-                  "written_answers": "Ask written-answer questions (each block can override this)"}
+                  "written_answers": "Ask written-answer questions (each block can override this)",
+                  "written_every": "How often to ask a written-answer question"}
         help_texts = {
             "half_life_days": "How long until a right answer is worth half as much coverage. Leave empty to turn fading off.",
+            "written_every": "At most this often, and never two in a row. It applies where written answers are on.",
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["written_every"].required = False
+
+    def clean_written_every(self):
+        return self.cleaned_data["written_every"] or self.instance.written_every
 
 
 class BlockForm(forms.ModelForm):

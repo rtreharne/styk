@@ -6,6 +6,7 @@
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
 <p class="small">{% if course.is_published %}Published{% else %}Draft: only you can see it{% endif %} · {{ course.student_count_label }}</p>
 <p class="small">{% if course.half_life_days %}Coverage half-life: {{ course.half_life_days }} day{{ course.half_life_days|pluralize }}{% else %}Coverage does not fade{% endif %}</p>
+<p class="small">{% if course.written_answers %}Written answers: {{ course.get_written_every_display|lower }}{% else %}Written answers are off for the course{% endif %}</p>
 <p><a href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
 
 <h2>Blocks</h2>
