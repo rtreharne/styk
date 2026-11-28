@@ -8,17 +8,17 @@ answering questions generated against those objectives.
 
 The first creators STYK is designed for are **lecturers**. Any signed-in user can create a course.
 
-**Status:** build steps 1 to 4 are done: sign-in; courses and share links; drafting objectives from
-uploads within the spending limits; and multiple-choice and multiple-answer practice with scoring,
-coverage decay and the integrity rules. Step 5 (written-answer questions, the alignment bar and the
-on/off switches) is built and still being tried out. Build one step
+**Status:** build steps 1 to 5 are done: sign-in; courses and share links; drafting objectives from
+uploads within the spending limits; multiple-choice and multiple-answer practice with scoring,
+coverage decay and the integrity rules; and written-answer questions with the alignment bar and
+their on/off switches. Build one step
 at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
 3. Spend cap, then upload, drafting, deletion, review and publish (done)
 4. MCQ and MAQ practice, scoring, decay and integrity (done)
-5. WAQ and the alignment bar (built, in testing)
+5. WAQ and the alignment bar (done)
 6. Pilot readiness: flags, anonymous totals, takedown, terms and privacy, backups, security and
    accessibility
 7. Branding
