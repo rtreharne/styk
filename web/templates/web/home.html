@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STYK · Show that you know</title>
+<meta name="description" content="STYK: formative practice from your own teaching material. An LTI 1.3 tool, in development.">
+<link rel="icon" href="{% static 'web/icon.svg' %}" type="image/svg+xml">
+<link rel="preload" href="{% static 'web/fonts/libre-baskerville-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'web/burr.webp' %}" as="image">
+<link rel="stylesheet" href="{% static 'web/styk.css' %}">
+</head>
+<body>
+
+<main class="hero">
+  <img class="sketch" src="{% static 'web/burr.webp' %}" width="780" height="1200" alt="A black and white drawing of three burdock burrs, bristling with hooked spines, on their stems.">
+  <h1 class="wordmark" aria-label="STYK"><span aria-hidden="true"><span style="--i: 0">S</span><span style="--i: 1">T</span><span style="--i: 2">Y</span><span style="--i: 3">K</span></span></h1>
+  <hr class="rule">
+  <p class="lede">Show that you know.</p>
+  <p class="sublede">Practice questions built from your own course material, inside your LMS.</p>
+</main>
+
+<footer class="foot">
+  <span class="mark">STYK</span>
+  <span>&copy; 2026</span>
+</footer>
+
+</body>
+</html>
