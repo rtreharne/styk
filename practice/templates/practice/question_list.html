@@ -1,0 +1,25 @@
+{% extends "web/base.html" %}
+{% load richtext %}
+{% block title %}Questions: {{ unit.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
+<h1>Questions</h1>
+<p class="small">Questions are written as students practise, and shared between them. Reports are anonymous.</p>
+{% for question in questions %}
+<section class="objective">
+  <p class="small">{{ question.objective.text|inline_code }} · {{ question.get_kind_display }}</p>
+  {% for label, count in question.report_summary %}<p class="warning">Reported: {{ label }} ({{ count }})</p>{% endfor %}
+  {{ question.stem|rich }}
+  <ul>{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ul>
+  {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}
+  <div class="actions">
+    <a href="{% url 'question_edit' course.pk unit.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>
+    <form method="post" action="{% url 'question_retire' course.pk unit.pk question.pk %}">
+      {% csrf_token %}<button class="linklike" type="submit" aria-label="Retire question {{ forloop.counter }}">Retire</button>
+    </form>
+  </div>
+</section>
+{% empty %}
+<p>No questions yet. They appear once students start practising.</p>
+{% endfor %}
+{% endblock %}

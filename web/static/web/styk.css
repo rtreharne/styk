@@ -89,7 +89,7 @@ a.button { display: inline-block; text-decoration: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1rem; font-size: 0.85rem; }
 .actions form { display: flex; gap: 1rem; margin: 0; }
 .linklike:disabled { color: var(--muted); cursor: default; text-decoration: none; }
-.stack input[type="text"], .stack textarea, .share input {
+.stack input[type="text"], .stack input[type="number"], .stack textarea, .share input {
   display: block; width: 100%; font: inherit; font-size: 1rem; padding: 0.55rem 0.7rem;
   border: 1px solid #8a8a8a; border-radius: 2px; background: var(--paper); color: var(--ink);
 }
@@ -107,3 +107,13 @@ summary { cursor: pointer; font-size: 0.9rem; }
 .stack textarea { line-height: 1.5; }
 input[type="file"] { max-width: 100%; font: inherit; font-size: 0.9rem; margin-top: 0.4rem; }
 .blocks .small { display: block; }
+
+/* Practice */
+.scores { display: flex; gap: 2rem; margin: 1rem 0; }
+.scores dd { margin: 0; font-size: 1.5rem; }
+fieldset { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
+legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
+.option { display: flex; gap: 0.7rem; align-items: flex-start; margin: 0.4rem 0; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 3px; }
+.option input { width: 1.15rem; height: 1.15rem; margin: 0.25rem 0 0; flex: none; }
+.option label { flex: 1; min-width: 0; cursor: pointer; }
+.stem { min-width: 0; }

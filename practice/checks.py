@@ -1,0 +1,69 @@
+"""What a question must satisfy before it is allowed into the bank."""
+
+import re
+
+SHAPES = {"mcq": (4, range(1, 2)), "maq": (5, range(2, 4))}  # options, how many correct
+MAX_OPTION_CHARS = 300
+# The student has only the question: it must not lean on something they cannot see.
+UNSEEN = re.compile(r"\b(the (notes|material|lecture|passage|slides?|chapter)|mentioned (above|earlier))\b", re.I)
+REFERS_TO_CODE = re.compile(
+    r"\b(following (code|function|snippet|loop|script)|(code|function|snippet|loop|script) (below|above|shown))\b",
+    re.I,
+)
+CATCH_ALL = re.compile(r"\b(all|none|both|neither) of (the )?(above|these)\b", re.I)
+
+
+def normalise(text):
+    return " ".join(re.findall(r"[a-z0-9_]+|[<>=!+\-*/%]+", text.lower()))
+
+
+def structure_problem(kind, stem, options):
+    """The rules that hold for every question, whoever wrote it. None means fine."""
+    count, correct = SHAPES[kind]
+    if not stem.strip():
+        return "The question is empty."
+    if len(options) != count:
+        return f"There must be {count} options."
+    texts = [o["text"].strip() for o in options]
+    if not all(texts) or any("\n" in t or len(t) > MAX_OPTION_CHARS for t in texts):
+        return "Every option needs a single line of text."
+    if len({normalise(t) or t for t in texts}) != count:
+        return "Two options say the same thing."
+    right = sum(bool(o["correct"]) for o in options)
+    if right not in correct:
+        return "Mark exactly one option correct." if kind == "mcq" else "Mark two or three options correct."
+    return None
+
+
+def generated_problem(kind, stem, options, existing_stems):
+    """Further rules for questions written by the model."""
+    if problem := structure_problem(kind, stem, options):
+        return problem
+    if UNSEEN.search(stem):
+        return "refers to material the student cannot see"
+    if REFERS_TO_CODE.search(stem) and "```" not in stem:
+        return "refers to code it does not show"
+    if any(CATCH_ALL.search(o["text"]) for o in options):
+        return "has a catch-all option"
+    if _length_gives_it_away(options):
+        return "the correct answer stands out by length"
+    if _is_duplicate(stem, existing_stems):
+        return "duplicate"
+    return None
+
+
+def _length_gives_it_away(options):
+    right = [len(o["text"]) for o in options if o["correct"]]
+    wrong = [len(o["text"]) for o in options if not o["correct"]]
+    mean_right, mean_wrong = sum(right) / len(right), sum(wrong) / len(wrong)
+    # Short answers such as numbers vary by a few characters without meaning anything.
+    return abs(mean_right - mean_wrong) > 20 and mean_right > 1.6 * mean_wrong
+
+
+def _is_duplicate(stem, existing_stems):
+    words = set(normalise(stem).split())
+    for other in existing_stems:
+        theirs = set(normalise(other).split())
+        if words and len(words & theirs) / len(words | theirs) > 0.85:
+            return True
+    return False

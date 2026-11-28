@@ -1,0 +1,17 @@
+from django.urls import path
+
+from practice import views_creator, views_student
+
+BLOCK = "courses/<int:pk>/blocks/<int:block_pk>/"
+
+urlpatterns = [
+    path(BLOCK + "practise/", views_student.overview, name="practise"),
+    path(BLOCK + "practise/next/", views_student.next_question, name="practise_next"),
+    path(BLOCK + "practise/status/", views_student.status, name="practise_status"),
+    path("practise/<int:serving_pk>/", views_student.question, name="question"),
+    path("practise/<int:serving_pk>/left/", views_student.leave, name="question_left"),
+    path("practise/<int:serving_pk>/report/", views_student.report, name="question_report"),
+    path(BLOCK + "questions/", views_creator.question_list, name="questions"),
+    path(BLOCK + "questions/<int:question_pk>/", views_creator.edit_question, name="question_edit"),
+    path(BLOCK + "questions/<int:question_pk>/retire/", views_creator.retire_question, name="question_retire"),
+]

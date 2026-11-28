@@ -1,6 +1,6 @@
 # STYK
 
-Show that you know. Currently sign-in, courses, share links and drafting objectives from uploads; see `CLAUDE.md` for the
+Show that you know. Currently sign-in, courses, share links, drafting objectives from uploads and practice questions; see `CLAUDE.md` for the
 specification.
 
 ## Set up

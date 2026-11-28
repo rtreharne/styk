@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -73,7 +74,13 @@ def edit_objective(request, course, block_pk, objective_pk=None):
         if objective is None:
             form.instance.block = block
             form.instance.position = (block.objectives.aggregate(last=Max("position"))["last"] or 0) + 1
-        form.save()
+        with transaction.atomic():
+            form.save()
+            if objective is None:
+                block.objectives_changed()
+            elif {"text", "notes"} & set(form.changed_data):
+                # Questions written from the old wording are no longer trusted.
+                form.instance.questions.filter(retired_at=None).update(retired_at=timezone.now())
         return redirect("block", pk=course.pk, block_pk=block.pk)
     heading = "Edit objective" if objective else "New objective"
     return render(request, "courses/objective_form.html",
@@ -87,6 +94,7 @@ def delete_objective(request, course, block_pk, objective_pk):
     objective = get_object_or_404(block.objectives, pk=objective_pk)
     if request.method == "POST":
         objective.delete()
+        block.objectives_changed()
         if not block.objectives.exists():
             block.published_at = None
             block.save(update_fields=["published_at"])

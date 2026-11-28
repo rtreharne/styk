@@ -8,14 +8,15 @@ answering questions generated against those objectives.
 
 The first creators STYK is designed for are **lecturers**. Any signed-in user can create a course.
 
-**Status:** build steps 1 to 3 are done: sign-in and accounts; courses, blocks and share links; and
-uploading material to draft learning objectives and notes within the spending limits. There are no
-questions, practice or scores yet. Build one step at a time, and only when asked.
+**Status:** build steps 1 to 4 are done: sign-in; courses and share links; drafting objectives from
+uploads within the spending limits; and multiple-choice and multiple-answer practice with scoring,
+coverage decay and the integrity rules. There are no written-answer questions yet. Build one step
+at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
 3. Spend cap, then upload, drafting, deletion, review and publish (done)
-4. MCQ and MAQ practice, scoring, decay and integrity
+4. MCQ and MAQ practice, scoring, decay and integrity (done)
 5. WAQ and the alignment bar
 6. Pilot readiness: flags, anonymous totals, takedown, terms and privacy, backups, security and
    accessibility
@@ -24,8 +25,8 @@ questions, practice or scores yet. Build one step at a time, and only when asked
 
 ## Running it
 
-- Django project in `config/`; apps `accounts/` (sign-in), `courses/`, `drafting/` (upload to objectives), `llm/` (all model
-  calls and spending limits) and `web/`; PostgreSQL, Celery and Redis.
+- Django project in `config/`; apps `accounts/` (sign-in), `courses/`, `drafting/` (upload to objectives), `practice/` (question
+  bank, scoring, eligibility), `llm/` (all model calls and spending limits) and `web/`; PostgreSQL, Celery and Redis.
 - Develop on a separate copy at http://localhost:8021:
   `STYK_PORT=8021 docker compose -p styk-dev up -d --build`
 - Test: `docker compose -p styk-dev build web && docker compose -p styk-dev run --rm web python manage.py test`
@@ -170,7 +171,12 @@ Creators can brand a course, in the same way as Aletheia's themes. Use
   options** when serving: the model tends to list the correct one first.
 - Questions that pass go live without waiting for approval. Students can **flag** them, and the
   creator can edit or retire any question.
-- Choose the next question to favour LOs with the lowest coverage.
+- Choose the next question to favour LOs with the lowest coverage. Break ties in a fixed order,
+  never at random, preferring an LO that has a question ready. Write the next one in advance.
+- Each generated question is answered again by the model, options shuffled, and dropped unless it
+  agrees with the key.
+- Questions are never changed in place: an edit retires and replaces. Changing an objective's text
+  or notes retires its questions.
 
 ## Code snippets
 

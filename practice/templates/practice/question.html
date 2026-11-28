@@ -1,0 +1,59 @@
+{% extends "web/base.html" %}
+{% load static richtext %}
+{% block title %}Question{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
+<p class="small">{{ serving.objective.text|inline_code }}</p>
+
+{% if serving.submitted_at %}
+  <h1 role="status">{% if serving.correct %}Correct{% else %}Not correct{% endif %}</h1>
+  <div class="stem">{{ question.stem|rich }}</div>
+  <ul class="list">
+    {% for option in options %}
+    <li>{{ option.text|inline_code }}
+      <span class="small">{% if option.correct %}Correct answer{% else %}Not correct{% endif %}{% if option.chosen %} · you chose this{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {{ question.explanation|rich }}
+  {% if serving.ineligible %}
+    <p class="warning">This answer counts towards mastery but not coverage, because {{ serving.get_ineligible_display }}. Answer another question on this objective to build coverage.</p>
+  {% endif %}
+  <form method="post" action="{% url 'practise_next' course.pk unit.pk %}">
+    {% csrf_token %}<button class="button" type="submit">Next question</button>
+  </form>
+  <p><a href="{% url 'practise' course.pk unit.pk %}">See your score</a></p>
+  {% if reported %}
+    <p class="small">You have reported this question.</p>
+  {% else %}
+    <details>
+      <summary>Report this question</summary>
+      <form method="post" action="{% url 'question_report' serving.pk %}">
+        {% csrf_token %}
+        {% for value, label in reasons %}<p class="check"><input type="radio" name="reason" value="{{ value }}" id="r{{ value }}" required> <label for="r{{ value }}">{{ label }}</label></p>{% endfor %}
+        <button class="linklike" type="submit">Send report</button>
+      </form>
+    </details>
+  {% endif %}
+{% else %}
+  <p class="warning" role="status" data-notice {% if not serving.ineligible %}hidden{% endif %}>
+    This answer can no longer raise coverage, because <span data-why>{{ serving.get_ineligible_display }}</span>. It still counts towards mastery, and another question on this objective can build coverage.
+  </p>
+  {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" data-question="{% url 'question_left' serving.pk %}">
+    {% csrf_token %}
+    <div class="stem" id="stem">{{ question.stem|rich }}</div>
+    <fieldset aria-describedby="stem">
+      <legend>{{ question.get_kind_display }}</legend>
+      {% for option in options %}
+      <p class="option">
+        <input type="{% if question.kind == 'mcq' %}radio{% else %}checkbox{% endif %}" name="option" value="{{ option.position }}" id="o{{ option.position }}"
+          {% if option.position in picked %}checked{% endif %} {% if question.kind == 'mcq' %}required{% endif %}>
+        <label for="o{{ option.position }}">{{ option.text|inline_code }}</label>
+      </p>
+      {% endfor %}
+    </fieldset>
+    <button class="button" type="submit">Submit answer</button>
+  </form>
+  <script src="{% static 'practice/question.js' %}" defer></script>
+{% endif %}
+{% endblock %}

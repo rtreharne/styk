@@ -1,0 +1,47 @@
+{% extends "web/base.html" %}
+{% load static richtext %}
+{% block title %}Practise {{ unit.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
+<h1>{{ unit.title }}</h1>
+{% if changed %}<p class="warning" role="status">The creator has changed this block's objectives, so your score has been recalculated.</p>{% endif %}
+
+{% with p=score.percents %}
+<dl class="scores">
+  <div><dt>Score</dt><dd>{{ p.overall }}%</dd></div>
+  <div><dt>Mastery</dt><dd>{{ p.mastery }}%</dd></div>
+  <div><dt>Coverage</dt><dd>{{ p.coverage }}%</dd></div>
+</dl>
+{% endwith %}
+
+{% if writing %}
+  <p role="status" data-waiting="{% url 'practise_status' course.pk unit.pk %}">Writing a new question for you. This can take up to half a minute.</p>
+{% elif nothing %}
+  <p class="warning" role="alert">There is no question to give you just now. Please try again in a few minutes.</p>
+{% endif %}
+{% if not score.attempts %}
+<p>{% if course.half_life_days %}Scores here fall over time, so come back to top them up. {% endif %}Answer without leaving the page or using copy and paste, or the answer cannot raise your coverage. <a href="#how">How scores work</a></p>
+{% endif %}
+<form method="post" action="{% url 'practise_next' course.pk unit.pk %}" data-next>
+  {% csrf_token %}
+  <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Start practising{% endif %}</button>
+</form>
+
+<h2>Your objectives</h2>
+<ul class="list">
+  {% for item in score.objectives %}
+  <li>{{ item.objective.text|inline_code }}
+    <span class="small">Coverage {{ item.percent }}%{% if item.fading %} · fading: answer another to top it up{% elif not item.coverage %} · not yet shown{% endif %}</span></li>
+  {% endfor %}
+</ul>
+
+<h2 id="how">How scores work</h2>
+<p class="small"><strong>Mastery</strong> is the share of your answers that were right. <strong>Coverage</strong> is how recently you have shown you know each objective. Your <strong>score</strong> is the two multiplied together.</p>
+{% if course.half_life_days %}
+<p class="small"><strong>Scores fall over time.</strong> After {{ course.half_life_days }} day{{ course.half_life_days|pluralize }}, coverage from a right answer is down to half. Another right answer restores it.</p>
+{% else %}
+<p class="small">In this course, coverage does not fade once earned.</p>
+{% endif %}
+<p class="small">If you leave an open question (another tab or window, or reloading), or copy, cut, paste or drop on it, that answer still counts towards mastery but cannot raise coverage.</p>
+<script src="{% static 'practice/waiting.js' %}" defer></script>
+{% endblock %}

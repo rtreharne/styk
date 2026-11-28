@@ -19,7 +19,7 @@
 
 <h2>Learning objectives</h2>
 {% if objectives %}
-  <p class="small">Check each one and its notes. Questions will be written from the notes, so correct anything wrong.</p>
+  <p class="small">Check each one and its notes. Questions are written from the notes, so correct anything wrong. Changing an objective retires its questions.</p>
   {% for objective in objectives %}
   <section class="objective">
     <h3>{{ objective.text|inline_code }}</h3>
@@ -36,7 +36,7 @@
 {% else %}
   <p>None yet. Upload your material below, or write them yourself.</p>
 {% endif %}
-<p><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a></p>
+<p><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a> · <a href="{% url 'questions' course.pk unit.pk %}">Review questions</a></p>
 
 {% if objectives and not drafting %}
   <form method="post" action="{% if unit.published_at %}{% url 'block_unpublish' course.pk unit.pk %}{% else %}{% url 'block_publish' course.pk unit.pk %}{% endif %}">
@@ -48,7 +48,7 @@
 
 {% if not drafting %}
 <h2>{% if objectives %}Draft again from a file{% else %}Draft from a file{% endif %}</h2>
-{% if objectives %}<p class="warning">A new draft <strong>replaces</strong> every objective and note above, including your edits.</p>{% endif %}
+{% if objectives %}<p class="warning">A new draft <strong>replaces</strong> every objective and note above, including your edits. Questions and students' answers for this block are removed too.</p>{% endif %}
 <p class="small">STYK does not keep your file. Its text is sent to Anthropic's Claude to draft the objectives and notes, so remove names and other personal details first. Pictures are not read.</p>
 <form method="post" action="{% url 'block_upload' course.pk unit.pk %}" enctype="multipart/form-data">
   {% csrf_token %}

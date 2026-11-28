@@ -68,6 +68,7 @@ def _replace_objectives(block_id, objectives):
     block = Block.objects.select_for_update().get(pk=block_id)
     block.published_at = None
     block.save(update_fields=["published_at"])
+    block.objectives_changed()
     block.objectives.all().delete()
     Objective.objects.bulk_create(
         Objective(block=block, text=text, notes="\n\n".join(notes), position=position)

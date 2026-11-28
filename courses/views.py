@@ -8,6 +8,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.models import LICENCE_NAME, LICENCE_URL, Course, Membership
 from courses.views_creator import manage_page
+from practice.scoring import block_score, course_score
 
 
 @login_required
@@ -31,12 +32,20 @@ def course_detail(request, pk):
         return manage_page(request, course)
     if not course.is_published or not course.memberships.filter(user=request.user).exists():
         raise Http404
+    blocks = list(course.blocks.prefetch_related("objectives"))
+    scores = []
+    for block in blocks:
+        block.course = course
+        block.score = block_score(request.user, block) if block.published_at else None
+        if block.score:
+            scores.append(block.score)
     return render(
         request,
         "courses/course.html",
         {
             "course": course,
-            "blocks": course.blocks.prefetch_related("objectives"),
+            "blocks": blocks,
+            "course_percent": round(course_score(scores) * 100) if scores else None,
             "licence_name": LICENCE_NAME,
             "licence_url": LICENCE_URL,
         },

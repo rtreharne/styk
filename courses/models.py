@@ -1,6 +1,7 @@
 import secrets
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 LICENCE_NAME = "CC BY-NC-SA 4.0"
@@ -20,6 +21,11 @@ class Course(models.Model):
     # Every course is shared on these terms; the creator cannot change them.
     licence = models.CharField(max_length=20, default="CC-BY-NC-SA-4.0", editable=False)
     published_at = models.DateTimeField(null=True, blank=True)
+    # Days for coverage to halve. Empty turns fading off.
+    half_life_days = models.PositiveSmallIntegerField(
+        null=True, blank=True, default=14,
+        validators=[MinValueValidator(1), MaxValueValidator(365)],
+    )
     share_token = models.CharField(max_length=32, unique=True, default=new_share_token)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -58,9 +64,14 @@ class Block(models.Model):
     position = models.PositiveIntegerField()
     # Set by the creator after reviewing the objectives; students see them only then.
     published_at = models.DateTimeField(null=True, blank=True)
+    # Raised when objectives are added or removed, which changes students' scores.
+    objectives_version = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["position", "pk"]
+
+    def objectives_changed(self):
+        Block.objects.filter(pk=self.pk).update(objectives_version=models.F("objectives_version") + 1)
 
     def __str__(self):
         return self.title
