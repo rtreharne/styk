@@ -52,6 +52,16 @@ def generated_problem(kind, stem, options, existing_stems):
     return None
 
 
+def open_problem(stem, existing_stems):
+    if UNSEEN.search(stem):
+        return "refers to material the student cannot see"
+    if REFERS_TO_CODE.search(stem) and "```" not in stem:
+        return "refers to code it does not show"
+    if _is_duplicate(stem, existing_stems):
+        return "duplicate"
+    return None
+
+
 def _length_gives_it_away(options):
     right = [len(o["text"]) for o in options if o["correct"]]
     wrong = [len(o["text"]) for o in options if not o["correct"]]

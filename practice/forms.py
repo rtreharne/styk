@@ -33,3 +33,42 @@ class QuestionForm(forms.Form):
         if problem := checks.structure_problem(self.kind, data["stem"], data["options"]):
             raise forms.ValidationError(problem)
         return data
+
+
+def _lines(text):
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+class WrittenQuestionForm(forms.Form):
+    stem = forms.CharField(
+        label="Question", max_length=6_000, strip=False, widget=forms.Textarea(attrs={"rows": 8}),
+        help_text="Put code between lines of three backticks.",
+    )
+    model_answer = forms.CharField(max_length=2_000, widget=forms.Textarea(attrs={"rows": 3}))
+    core = forms.CharField(
+        label="Ideas an answer must contain, one per line", max_length=1_500,
+        widget=forms.Textarea(attrs={"rows": 3}), help_text="All of these are needed. Keep them to the minimum.",
+    )
+    supporting = forms.CharField(label="Ideas that are a bonus, one per line", required=False, max_length=1_500,
+                                 widget=forms.Textarea(attrs={"rows": 3}))
+    misconceptions = forms.CharField(label="Mistakes that rule an answer out, one per line", required=False,
+                                     max_length=1_500, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, question, **kwargs):
+        rubric = question.rubric
+        initial = {"stem": question.stem, "model_answer": rubric["model_answer"]}
+        for name in ("core", "supporting", "misconceptions"):
+            initial[name] = "\n".join(rubric.get(name, []))
+        super().__init__(*args, initial=initial, **kwargs)
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        data["stem"] = data["stem"].replace("\r\n", "\n").strip("\n")
+        data["rubric"] = {name: _lines(data[name]) for name in ("core", "supporting", "misconceptions")}
+        data["rubric"]["model_answer"] = data["model_answer"]
+        if not data["rubric"]["core"]:
+            raise forms.ValidationError("Give at least one essential idea.")
+        data["options"], data["explanation"] = [], ""
+        return data

@@ -6,8 +6,9 @@ from courses.models import LICENCE_NAME, Block, Course, Objective
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ["title", "description", "half_life_days"]
-        labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life in days"}
+        fields = ["title", "description", "half_life_days", "written_answers"]
+        labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life in days",
+                  "written_answers": "Ask written-answer questions (each block can override this)"}
         help_texts = {
             "half_life_days": "How long until a right answer is worth half as much coverage. Leave empty to turn fading off.",
         }

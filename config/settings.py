@@ -156,6 +156,7 @@ LLM_MODELS = {
     "rewrite": os.environ.get("LLM_MODEL_REWRITE", "claude-haiku-5-5"),
     "questions": os.environ.get("LLM_MODEL_QUESTIONS", "claude-haiku-5-5"),
     "verify": os.environ.get("LLM_MODEL_VERIFY", "claude-haiku-5-5"),
+    "mark": os.environ.get("LLM_MODEL_MARK", "claude-haiku-5-5"),
 }
 LLM_MONTHLY_LIMITS_GBP = {"total": 10, "course": 2, "creator": 2, "student": 0.25}
 # Prices are in dollars. Set low on purpose, so the limits err on the strict side.

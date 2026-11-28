@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.models import Block
-from practice import answers, scoring, selection
+from practice import answers, marking, scoring, selection, written
 from practice.models import Progress, Report, Serving
 
 
@@ -78,14 +78,26 @@ def status(request, pk, block_pk):
 @require_http_methods(["GET", "POST"])
 def question(request, serving_pk):
     serving, block = _own_serving(request.user, serving_pk)
-    error, picked = None, []
+    if serving.set_aside_at:
+        return redirect("practise", pk=block.course_id, block_pk=block.pk)
+    is_written = serving.question.kind == "waq"
+    error, picked, typed = None, [], serving.response
     if request.method == "POST" and not serving.submitted_at:
         picked = request.POST.getlist("option")
         try:
-            answers.submit(serving, picked)
+            if is_written:
+                typed = marking.tidy(request.POST.get("answer", ""))
+                if not typed:
+                    raise answers.BadAnswer("Write an answer first.")
+                written.submit(serving, typed)
+            else:
+                answers.submit(serving, picked)
             return redirect("question", serving_pk=serving.pk)
         except answers.BadAnswer as problem:
             error = str(problem)
+        except written.CannotMark:
+            error = "Your answer could not be marked just now. It has not been marked wrong: it is still here, so try again."
+        serving.refresh_from_db()
     elif request.method == "GET" and not serving.submitted_at:
         # Opening it a second time means it was left, whatever the browser reported.
         if serving.viewed_at:
@@ -97,13 +109,42 @@ def question(request, serving_pk):
         "course": block.course,
         "unit": block,
         "serving": serving,
-        "question": serving.question,
-        "options": answers.shown_options(serving),
+        "question": {
+            "stem": serving.question.stem,
+            "kind": serving.question.kind,
+            "get_kind_display": serving.question.get_kind_display(),
+            "explanation": serving.question.explanation if serving.submitted_at else "",
+        },
+        "options": [] if is_written else answers.shown_options(serving),
+        "is_written": is_written,
+        "typed": typed,
+        "max_chars": marking.MAX_ANSWER_CHARS,
+        # The rubric reaches the page only once the answer is in.
+        "model_answer": serving.question.rubric["model_answer"] if is_written and serving.submitted_at else "",
         "picked": [int(p) for p in picked if p.isdigit()],
         "error": error,
         "reasons": Report.Reason.choices,
         "reported": Report.objects.filter(question=serving.question, student=request.user).exists(),
     })
+
+
+@login_required
+@require_POST
+def check(request, serving_pk):
+    serving, _ = _own_serving(request.user, serving_pk)
+    if serving.question.kind != "waq":
+        raise Http404
+    return JsonResponse(written.check(serving, request.POST.get("answer", "")))
+
+
+@login_required
+@require_POST
+def set_aside(request, serving_pk):
+    serving, block = _own_serving(request.user, serving_pk)
+    if not written.set_aside(serving):
+        raise Http404
+    messages.success(request, "Question set aside. It does not count as an attempt.")
+    return redirect("practise", pk=block.course_id, block_pk=block.pk)
 
 
 @login_required

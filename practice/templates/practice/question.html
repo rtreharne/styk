@@ -8,6 +8,12 @@
 {% if serving.submitted_at %}
   <h1 role="status">{% if serving.correct %}Correct{% else %}Not correct{% endif %}</h1>
   <div class="stem">{{ question.stem|rich }}</div>
+  {% if is_written %}
+    <h2>Your answer</h2>
+    <p class="answer">{{ serving.response }}</p>
+    <h2>A good answer</h2>
+    {{ model_answer|rich }}
+  {% endif %}
   <ul class="list">
     {% for option in options %}
     <li>{{ option.text|inline_code }}
@@ -42,6 +48,15 @@
   <form method="post" data-question="{% url 'question_left' serving.pk %}">
     {% csrf_token %}
     <div class="stem" id="stem">{{ question.stem|rich }}</div>
+    {% if is_written %}
+    <p><label for="answer">Your answer, in a sentence or three</label></p>
+    <textarea id="answer" name="answer" rows="6" maxlength="{{ max_chars }}" required aria-describedby="stem"
+      data-check="{% url 'question_check' serving.pk %}">{{ typed }}</textarea>
+    <div class="alignment" data-alignment hidden>
+      <progress max="3" value="0" aria-label="How close your answer is"></progress>
+      <p class="small" role="status" data-alignment-text>Keep writing.</p>
+    </div>
+    {% else %}
     <fieldset aria-describedby="stem">
       <legend>{{ question.get_kind_display }}</legend>
       {% for option in options %}
@@ -52,8 +67,15 @@
       </p>
       {% endfor %}
     </fieldset>
-    <button class="button" type="submit">Submit answer</button>
+    {% endif %}
+    <button class="button" type="submit" data-submit>Submit answer</button>
   </form>
+  {% if serving.marking_failed %}
+    <form method="post" action="{% url 'question_set_aside' serving.pk %}">
+      {% csrf_token %}<button class="linklike" type="submit">Set this question aside and carry on</button>
+    </form>
+  {% endif %}
+  {% if is_written %}<script src="{% static 'practice/alignment.js' %}" defer></script>{% endif %}
   <script src="{% static 'practice/question.js' %}" defer></script>
 {% endif %}
 {% endblock %}

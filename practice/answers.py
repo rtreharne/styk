@@ -11,7 +11,9 @@ class BadAnswer(Exception):
 
 def mark_ineligible(serving, reason):
     """One-way: only an open, still-eligible question changes, and the first reason stands."""
-    Serving.objects.filter(pk=serving.pk, submitted_at=None, ineligible="").update(ineligible=reason)
+    Serving.objects.filter(pk=serving.pk, submitted_at=None, set_aside_at=None, ineligible="").update(
+        ineligible=reason
+    )
 
 
 def submit(serving, positions, now=None):

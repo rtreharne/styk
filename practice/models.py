@@ -12,12 +12,16 @@ class Question(models.Model):
     class Kind(models.TextChoices):
         MCQ = "mcq", "Choose one"
         MAQ = "maq", "Choose all that apply"
+        WAQ = "waq", "Write your answer"
 
     objective = models.ForeignKey("courses.Objective", models.CASCADE, related_name="questions")
     kind = models.CharField(max_length=3, choices=Kind)
     stem = models.TextField(max_length=6_000)
     # [{"text": str, "correct": bool}, ...] in the order written; shuffled when served.
-    options = models.JSONField()
+    options = models.JSONField(default=list, blank=True)
+    # Written questions only: {"core": [], "supporting": [], "misconceptions": [], "model_answer": ""}.
+    # Never sent to a student before they submit.
+    rubric = models.JSONField(null=True, blank=True)
     explanation = models.TextField(max_length=4_000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     retired_at = models.DateTimeField(null=True, blank=True)
@@ -38,7 +42,7 @@ class Serving(models.Model):
     # Removing an objective removes its attempts, so they drop out of the scores.
     objective = models.ForeignKey("courses.Objective", models.CASCADE, related_name="servings")
     question = models.ForeignKey(Question, models.CASCADE, related_name="servings")
-    option_order = models.JSONField()
+    option_order = models.JSONField(default=list, blank=True)
     opened_at = models.DateTimeField()
     viewed_at = models.DateTimeField(null=True, blank=True)
     # Set once, never cleared. Blank means the answer can still raise coverage.
@@ -46,13 +50,34 @@ class Serving(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     chosen = models.JSONField(null=True, blank=True)
     correct = models.BooleanField(null=True, blank=True)
+    # Written answers: the latest text, and the limits on live checking.
+    response = models.TextField(blank=True, max_length=2_000)
+    checks = models.PositiveSmallIntegerField(default=0)
+    last_check_at = models.DateTimeField(null=True, blank=True)
+    marking_failed = models.BooleanField(default=False)
+    # Set when it could not be marked and the student moved on. Not an attempt.
+    set_aside_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["student", "block"], condition=models.Q(submitted_at=None), name="one_open_question"
+                fields=["student", "block"],
+                condition=models.Q(submitted_at=None, set_aside_at=None),
+                name="one_open_question",
             )
         ]
+
+
+class Grade(models.Model):
+    """The judgement of one exact text on one open question."""
+
+    serving = models.ForeignKey(Serving, models.CASCADE, related_name="grades")
+    fingerprint = models.CharField(max_length=64)
+    level = models.PositiveSmallIntegerField()
+    aligned = models.BooleanField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["serving", "fingerprint"], name="one_grade_per_text")]
 
 
 class Generation(models.Model):

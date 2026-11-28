@@ -117,3 +117,10 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 .option input { width: 1.15rem; height: 1.15rem; margin: 0.25rem 0 0; flex: none; }
 .option label { flex: 1; min-width: 0; cursor: pointer; }
 .stem { min-width: 0; }
+
+/* Written answers */
+textarea#answer { display: block; width: 100%; font: inherit; font-size: 1rem; line-height: 1.5; padding: 0.6rem 0.7rem; border: 1px solid #8a8a8a; border-radius: 2px; background: var(--paper); color: var(--ink); resize: vertical; }
+.alignment progress { width: 100%; height: 0.7rem; margin-top: 0.6rem; accent-color: #2f6b3a; }
+.alignment p { margin: 0.2rem 0 0.8rem; }
+.answer { white-space: pre-wrap; }
+select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }

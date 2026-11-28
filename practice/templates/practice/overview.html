@@ -20,7 +20,7 @@
   <p class="warning" role="alert">There is no question to give you just now. Please try again in a few minutes.</p>
 {% endif %}
 {% if not score.attempts %}
-<p>{% if course.half_life_days %}Scores here fall over time, so come back to top them up. {% endif %}Answer without leaving the page or using copy and paste, or the answer cannot raise your coverage. <a href="#how">How scores work</a></p>
+<p>{% if course.half_life_days %}Scores here fall over time, so come back to top them up. {% endif %}Answer without leaving the page or using copy and paste, or the answer cannot raise your coverage.{% if unit.written_on %} Written answers are marked by AI, so leave out names and personal details.{% endif %} <a href="#how">How scores work</a></p>
 {% endif %}
 <form method="post" action="{% url 'practise_next' course.pk unit.pk %}" data-next>
   {% csrf_token %}

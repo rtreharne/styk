@@ -10,6 +10,13 @@
   <p class="small">{{ question.objective.text|inline_code }} · {{ question.get_kind_display }}</p>
   {% for label, count in question.report_summary %}<p class="warning">Reported: {{ label }} ({{ count }})</p>{% endfor %}
   {{ question.stem|rich }}
+  {% if question.rubric %}
+    <details><summary>Marking guide</summary>
+      <p>A good answer: {{ question.rubric.model_answer|inline_code }}</p>
+      <p class="small">Needed</p><ul>{% for idea in question.rubric.core %}<li>{{ idea|inline_code }}</li>{% endfor %}</ul>
+      {% if question.rubric.misconceptions %}<p class="small">Rules it out</p><ul>{% for idea in question.rubric.misconceptions %}<li>{{ idea|inline_code }}</li>{% endfor %}</ul>{% endif %}
+    </details>
+  {% endif %}
   <ul>{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ul>
   {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}
   <div class="actions">

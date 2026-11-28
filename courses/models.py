@@ -26,6 +26,7 @@ class Course(models.Model):
         null=True, blank=True, default=14,
         validators=[MinValueValidator(1), MaxValueValidator(365)],
     )
+    written_answers = models.BooleanField(default=True)
     share_token = models.CharField(max_length=32, unique=True, default=new_share_token)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -64,11 +65,17 @@ class Block(models.Model):
     position = models.PositiveIntegerField()
     # Set by the creator after reviewing the objectives; students see them only then.
     published_at = models.DateTimeField(null=True, blank=True)
+    # None follows the course; True or False wins over it.
+    written_answers = models.BooleanField(null=True, blank=True)
     # Raised when objectives are added or removed, which changes students' scores.
     objectives_version = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["position", "pk"]
+
+    @property
+    def written_on(self):
+        return self.course.written_answers if self.written_answers is None else self.written_answers
 
     def objectives_changed(self):
         Block.objects.filter(pk=self.pk).update(objectives_version=models.F("objectives_version") + 1)

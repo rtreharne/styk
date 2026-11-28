@@ -27,18 +27,18 @@ class Unavailable(ModelError):
     """The service could not be reached or rejected the request."""
 
 
-def _client():
-    return anthropic.Anthropic(timeout=120, max_retries=1)
+def _client(timeout, retries):
+    return anthropic.Anthropic(timeout=timeout, max_retries=retries)
 
 
-def ask(task, *, system, user, schema, payer, max_tokens, effort="low"):
+def ask(task, *, system, user, schema, payer, max_tokens, effort="low", timeout=120, retries=1):
     """Make one structured call within the budget and return a validated `schema` instance."""
     model = settings.LLM_MODELS[task]
     # A token is at least one byte, so the byte length can only overestimate the tokens.
     most_input = len(system.encode()) + len(user.encode()) + OVERHEAD_TOKENS
     call = budget.reserve(payer, task, model, pricing.cost_microusd(model, most_input, max_tokens))
     try:
-        reply = _client().messages.create(
+        reply = _client(timeout, retries).messages.create(
             model=model,
             max_tokens=max_tokens,
             system=system,

@@ -119,6 +119,18 @@ def publish(request, course, block_pk):
 
 @creator_only
 @require_POST
+def written(request, course, block_pk):
+    block = _block(course, block_pk)
+    choices = {"course": None, "on": True, "off": False}
+    if request.POST.get("written") in choices:
+        block.written_answers = choices[request.POST["written"]]
+        block.save(update_fields=["written_answers"])
+        messages.success(request, "Saved.")
+    return redirect("block", pk=course.pk, block_pk=block.pk)
+
+
+@creator_only
+@require_POST
 def unpublish(request, course, block_pk):
     block = _block(course, block_pk)
     block.published_at = None

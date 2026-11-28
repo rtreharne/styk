@@ -4,6 +4,7 @@
 <h1>Edit question</h1>
 <form method="post" class="stack">
   {% csrf_token %}
+  {% if is_written %}{{ form.as_p }}{% else %}
   {{ form.non_field_errors }}
   <p>{{ form.stem.label_tag }} {{ form.stem }} <span class="small">{{ form.stem.help_text }}</span></p>
   {{ form.stem.errors }}
@@ -12,6 +13,7 @@
     <p class="check">{{ correct }} <label for="{{ correct.id_for_label }}">{{ correct.label }}</label></p>
   {% endfor %}
   <p>{{ form.explanation.label_tag }} {{ form.explanation }}</p>
+  {% endif %}
   <button class="button" type="submit">Save</button>
 </form>
 <p><a href="{% url 'questions' course.pk block_pk %}">Cancel</a></p>

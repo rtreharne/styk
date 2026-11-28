@@ -19,9 +19,10 @@ def run(objective_id, student_id):
         student = course.memberships.get(user_id=student_id).user
         payer = budget.Payer(course=course, creator=course.creator, student=student)
         existing = list(objective.questions.values_list("stem", flat=True))
-        made = generate(objective.text, objective.notes, existing, payer)
+        written = objective.block.written_on
+        made = generate(objective.text, objective.notes, existing, payer, written=written)
         if not made:
-            made = generate(objective.text, objective.notes, existing, payer)
+            made = generate(objective.text, objective.notes, existing, payer, written=written)
         # The creator may have corrected the objective while the model was writing.
         current = Objective.objects.filter(pk=objective_id, text=objective.text, notes=objective.notes)
         if made and current.exists():

@@ -41,7 +41,10 @@ def choose(student, block, now=None, skip=None):
     seen = {h[0] for h in history}
     kinds = [h[1] for h in history]
     banks = {}
-    for question in Question.objects.filter(objective__block=block, retired_at=None):
+    questions = Question.objects.filter(objective__block=block, retired_at=None)
+    if not (block.written_on and _affordable(student, block, now)):
+        questions = questions.exclude(kind=Question.Kind.WAQ)
+    for question in questions:
         banks.setdefault(question.objective_id, []).append(question)
 
     def priority(item):
@@ -87,6 +90,10 @@ def _may_write(student, block, objective, now):
                 return False
         elif now - generation.started_at < GIVE_UP_AFTER:
             return True  # Someone is already writing: wait for it.
+    return _affordable(student, block, now)
+
+
+def _affordable(student, block, now):
     course = block.course
     try:
         budget.check(budget.Payer(course=course, creator=course.creator, student=student), 1, now)
@@ -120,7 +127,7 @@ def prepare_next(student, block, current_objective_id, now=None):
 
 def serve(student, block, question, now=None):
     """Open a question, or return the one already open: there is never a second."""
-    order = list(range(len(question.options)))
+    order = list(range(len(question.options or [])))
     random.shuffle(order)
     try:
         with transaction.atomic():
@@ -129,8 +136,8 @@ def serve(student, block, question, now=None):
                 option_order=order, opened_at=now or timezone.now(),
             )
     except IntegrityError:
-        return Serving.objects.get(student=student, block=block, submitted_at=None)
+        return Serving.objects.get(student=student, block=block, submitted_at=None, set_aside_at=None)
 
 
 def open_serving(student, block):
-    return Serving.objects.filter(student=student, block=block, submitted_at=None).first()
+    return Serving.objects.filter(student=student, block=block, submitted_at=None, set_aside_at=None).first()

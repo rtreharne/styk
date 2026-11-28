@@ -6,7 +6,7 @@ import re
 from pydantic import BaseModel
 
 from llm import client
-from practice import checks
+from practice import checks, marking
 
 
 class Option(BaseModel):
@@ -26,6 +26,20 @@ class Written(BaseModel):
 class Pair(BaseModel):
     mcq: Written
     maq: Written
+
+
+class Open(BaseModel):
+    stem: str
+    code_language: str
+    code: str
+    model_answer: str
+    core_ideas: list[str]
+    supporting_ideas: list[str]
+    misconceptions: list[str]
+
+
+class Trio(Pair):
+    waq: Open
 
 
 class Verdict(BaseModel):
@@ -74,27 +88,66 @@ def _stem(written):
     return f"{written.stem.strip()}\n\n```{language}\n{code}\n```"
 
 
-def generate(objective_text, notes, existing_stems, payer):
+WRITTEN_SYSTEM = (
+    "\nwaq: a question answered in one to three sentences, in the student's own words. core_ideas: "
+    "the one to three ideas without which an answer is wrong, each stated as simply and generally "
+    "as possible, and only what the question actually asks for. supporting_ideas: extras that are "
+    "not required. Prefer one core idea; never split one point into two. Do not require a "
+    "particular function, wording, example value or detail unless the question asks for it. "
+    "misconceptions: wrong beliefs that would show the student has not understood. "
+    "model_answer: a short answer that contains every core idea."
+)
+
+
+def generate(objective_text, notes, existing_stems, payer, written=False):
     """Return the questions that passed, as dicts ready to save. May be empty."""
     avoid = "".join(f"<existing>{s}</existing>\n" for s in existing_stems[-10:])
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"
               f"Write questions different from these:\n{avoid}")
-    pair = client.ask("questions", system=SYSTEM, user=prompt, schema=Pair, payer=payer, max_tokens=6_000)
+    pair = client.ask("questions", system=SYSTEM + (WRITTEN_SYSTEM if written else ""), user=prompt,
+                      schema=Trio if written else Pair, payer=payer, max_tokens=8_000 if written else 6_000)
 
     candidates = []
-    for kind, written in (("mcq", pair.mcq), ("maq", pair.maq)):
+    for kind, item in (("mcq", pair.mcq), ("maq", pair.maq)):
         question = {
             "kind": kind,
-            "stem": _stem(written),
-            "options": [{"text": o.text.strip(), "correct": o.correct} for o in written.options],
-            "explanation": written.explanation.strip()[:4_000],
+            "stem": _stem(item),
+            "options": [{"text": o.text.strip(), "correct": o.correct} for o in item.options],
+            "explanation": item.explanation.strip()[:4_000],
         }
         seen = existing_stems + [c["stem"] for c in candidates]
         if len(question["stem"]) <= 6_000 and not checks.generated_problem(
             kind, question["stem"], question["options"], seen
         ):
             candidates.append(question)
-    return _verified(candidates, notes, payer) if candidates else []
+    passed = _verified(candidates, notes, payer) if candidates else []
+    if written:
+        seen = existing_stems + [c["stem"] for c in candidates]
+        if open_question := _checked_open(pair.waq, seen, payer):
+            passed.append(open_question)
+    return passed
+
+
+def _checked_open(item, existing_stems, payer):
+    """A written question is kept only if the marker agrees with its own marking guide."""
+    stem = _stem(item)
+    tidy = lambda items, most: [i.strip()[:500] for i in items if i.strip()][:most]
+    rubric = {
+        "core": tidy(item.core_ideas, 3),
+        "supporting": tidy(item.supporting_ideas, 3),
+        "misconceptions": tidy(item.misconceptions, 4),
+        "model_answer": item.model_answer.strip()[:2_000],
+    }
+    if not rubric["core"] or not rubric["model_answer"] or len(stem) > 6_000:
+        return None
+    if checks.open_problem(stem, existing_stems):
+        return None
+    # The model answer must be marked right, and repeating the question must not be.
+    if not marking.judge(stem, rubric, rubric["model_answer"], payer)[1]:
+        return None
+    if marking.judge(stem, rubric, item.stem[: marking.MAX_ANSWER_CHARS], payer)[1]:
+        return None
+    return {"kind": "waq", "stem": stem, "options": [], "explanation": "", "rubric": rubric}
 
 
 def _verified(candidates, notes, payer):

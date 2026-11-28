@@ -46,6 +46,18 @@
   </form>
 {% endif %}
 
+<h2>Written answers</h2>
+<form method="post" action="{% url 'block_written' course.pk unit.pk %}">
+  {% csrf_token %}
+  <label for="written">In this block</label>
+  <select id="written" name="written">
+    <option value="course" {% if unit.written_answers is None %}selected{% endif %}>Follow the course ({{ course.written_answers|yesno:"on,off" }})</option>
+    <option value="on" {% if unit.written_answers is True %}selected{% endif %}>On</option>
+    <option value="off" {% if unit.written_answers is False %}selected{% endif %}>Off</option>
+  </select>
+  <button class="linklike" type="submit">Save</button>
+</form>
+
 {% if not drafting %}
 <h2>{% if objectives %}Draft again from a file{% else %}Draft from a file{% endif %}</h2>
 {% if objectives %}<p class="warning">A new draft <strong>replaces</strong> every objective and note above, including your edits. Questions and students' answers for this block are removed too.</p>{% endif %}
