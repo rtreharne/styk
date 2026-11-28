@@ -1,0 +1,21 @@
+{% extends "web/base.html" %}
+{% block title %}Create your account{% endblock %}
+{% block content %}
+<h1>Create your account</h1>
+<p>STYK will keep:</p>
+<ul>
+  <li>your name{% if form.sociallogin.user.name %}: <strong>{{ form.sociallogin.user.name }}</strong>{% endif %}</li>
+  <li>your email address: <strong>{{ form.sociallogin.user.email }}</strong></li>
+  <li>an ID from {{ form.sociallogin.provider.name }}, so we know you next time</li>
+</ul>
+<p>Nothing else from your profile is kept, and you can delete your account at any time.</p>
+<form method="post" action="{% url 'socialaccount_signup' %}">
+  {% csrf_token %}
+  {{ form.email }}
+  {{ form.non_field_errors }}{{ form.email.errors }}
+  {{ form.age_confirmed.errors }}
+  <p class="check">{{ form.age_confirmed }} <label for="{{ form.age_confirmed.id_for_label }}">{{ form.age_confirmed.label }}</label></p>
+  {{ redirect_field }}
+  <button class="button" type="submit">Create account</button>
+</form>
+{% endblock %}

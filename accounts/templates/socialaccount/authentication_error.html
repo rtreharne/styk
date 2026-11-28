@@ -1,0 +1,6 @@
+{% extends "web/base.html" %}
+{% block title %}Sign-in failed{% endblock %}
+{% block content %}
+<h1>Sign-in did not work</h1>
+<p>Nothing has changed. <a href="{% url 'account_login' %}">Try again</a></p>
+{% endblock %}

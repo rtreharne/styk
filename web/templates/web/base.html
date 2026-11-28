@@ -1,0 +1,31 @@
+{% load static %}<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}STYK{% endblock %} · STYK</title>
+<link rel="icon" href="{% static 'web/icon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'web/styk.css' %}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="{% url 'home' %}">STYK</a>
+  {% if user.is_authenticated %}
+  <nav aria-label="Account">
+    <a href="{% url 'dashboard' %}">Courses</a>
+    <a href="{% url 'account' %}">Account</a>
+    <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="linklike" type="submit">Sign out</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main id="main" class="page">
+  {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="foot">
+  <span class="mark">STYK</span>
+  <span>&copy; 2026</span>
+</footer>
+</body>
+</html>

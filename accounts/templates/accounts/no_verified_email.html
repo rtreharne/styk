@@ -1,0 +1,7 @@
+{% extends "web/base.html" %}
+{% block title %}Verify your email first{% endblock %}
+{% block content %}
+<h1>Verify your email first</h1>
+<p>{{ provider_name }} has not given STYK a verified email address for you. Verify one in your {{ provider_name }} settings, then try again.</p>
+<p><a href="{% url 'account_login' %}">Back to sign-in</a></p>
+{% endblock %}

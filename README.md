@@ -1,21 +1,49 @@
 # STYK
 
-Show that you know. Currently a landing page only; see `CLAUDE.md` for the specification.
+Show that you know. Currently the landing page, sign-in and accounts; see `CLAUDE.md` for the
+specification.
 
-## Run
+## Set up
 
 ```bash
-cp .env.example .env   # then set DJANGO_SECRET_KEY
+cp .env.example .env   # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+```
+
+## Develop and test
+
+A separate copy with its own database, at http://localhost:8021:
+
+```bash
+STYK_PORT=8021 docker compose -p styk-dev up -d --build
+docker compose -p styk-dev run --rm web python manage.py test   # after a build
+```
+
+## Deploy
+
+This publishes to the live site. Migrations run when the container starts.
+
+```bash
 docker compose up -d --build
 ```
 
-The app listens on http://localhost:8020. Rebuild after any change.
+The database is in the `styk_pgdata` volume. It is not backed up yet.
 
-## Test
+## Sign-in providers
 
-```bash
-docker compose run --rm -e DJANGO_DEBUG=1 web python manage.py test
-```
+Each provider appears only once both its values are in `.env`. Restart the container after a change.
+
+**Google** (Google Cloud console, "Google Auth Platform"): create an OAuth client of type "Web
+application" with these authorised redirect URIs, then set `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`. While the app is in "Testing", only listed test users can sign in.
+
+- `https://styk.uniwebdev.co.uk/accounts/google/login/callback/`
+- `http://localhost:8021/accounts/google/login/callback/`
+
+**GitHub** (Settings, Developer settings, OAuth Apps): the callback URL is below; set
+`GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. An app allows one callback, so local testing needs a
+second app.
+
+- `https://styk.uniwebdev.co.uk/accounts/github/login/callback/`
 
 ## Public address
 

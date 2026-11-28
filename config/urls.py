@@ -1,8 +1,16 @@
-from django.urls import path
+from django.urls import include, path
+from django.views.generic import RedirectView
 
+from accounts import views as account_views
 from web import views
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("health/", views.health, name="health"),
+    path("courses/", views.dashboard, name="dashboard"),
+    path("account/", account_views.account, name="account"),
+    path("account/delete/", account_views.delete_account, name="account_delete"),
+    # allauth's page for linking providers is not offered.
+    path("accounts/3rdparty/", RedirectView.as_view(pattern_name="account")),
+    path("accounts/", include("allauth.urls")),
 ]

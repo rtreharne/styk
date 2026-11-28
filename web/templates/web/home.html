@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>STYK · Show that you know</title>
-<meta name="description" content="STYK: formative practice from your own teaching material. An LTI 1.3 tool, in development.">
+<meta name="description" content="STYK: formative practice from your own teaching material. In development.">
 <link rel="icon" href="{% static 'web/icon.svg' %}" type="image/svg+xml">
 <link rel="preload" href="{% static 'web/fonts/libre-baskerville-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{% static 'web/burr.webp' %}" as="image">
@@ -17,7 +17,12 @@
   <h1 class="wordmark" aria-label="STYK"><span aria-hidden="true"><span style="--i: 0">S</span><span style="--i: 1">T</span><span style="--i: 2">Y</span><span style="--i: 3">K</span></span></h1>
   <hr class="rule">
   <p class="lede">Show that you know.</p>
-  <p class="sublede">Practice questions built from your own course material, inside your LMS.</p>
+  <p class="sublede">Practice questions built from your own course material, to help knowledge stick.</p>
+  {% if user.is_authenticated %}
+  <p class="enter"><a href="{% url 'dashboard' %}">Your courses</a></p>
+  {% elif sign_in_open %}
+  <p class="enter"><a href="{% url 'account_login' %}">Sign in</a></p>
+  {% endif %}
 </main>
 
 <footer class="foot">

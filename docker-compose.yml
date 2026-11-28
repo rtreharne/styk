@@ -3,5 +3,24 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
-    # Local only; the Cloudflare tunnel on this machine reaches it.
-    ports: ["127.0.0.1:8020:8000"]
+    # Local only; the Cloudflare tunnel on this machine reaches the live one on 8020.
+    ports: ["127.0.0.1:${STYK_PORT:-8020}:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: styk
+      POSTGRES_USER: styk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U styk -d styk"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

@@ -1,0 +1,7 @@
+{% extends "web/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Continue with {{ provider.name }}</h1>
+<p>You are about to sign in using {{ provider.name }}.</p>
+<form method="post">{% csrf_token %}<button class="button" type="submit">Continue</button></form>
+{% endblock %}

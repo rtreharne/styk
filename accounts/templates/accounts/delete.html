@@ -1,0 +1,11 @@
+{% extends "web/base.html" %}
+{% block title %}Delete account{% endblock %}
+{% block content %}
+<h1>Delete your account</h1>
+<p>This removes your name, email address and sign-in details from STYK. It cannot be undone.</p>
+<form method="post">
+  {% csrf_token %}
+  <button class="button danger" type="submit">Delete my account</button>
+</form>
+<p><a href="{% url 'account' %}">Keep my account</a></p>
+{% endblock %}
