@@ -441,6 +441,58 @@ class StandingTests(PracticeTestCase):
         self.assertNotContains(self.client.get(url), "up 100")
 
 
+class BlockLinkTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.question()
+        self.newcomer = make_user("nia@example.org")
+        self.client.force_login(self.newcomer)
+
+    def link(self, block=None, token=None):
+        self.course.refresh_from_db()
+        return reverse("join_block", args=[token or self.course.share_token, (block or self.block).pk])
+
+    def test_it_joins_the_course_and_opens_a_question_with_the_notices(self):
+        response = self.client.get(self.link())
+        serving = Serving.objects.get(student=self.newcomer)
+        self.assertRedirects(response, reverse("question", args=[serving.pk]), fetch_redirect_response=False)
+        page = self.client.get(response["Location"])
+        self.assertContains(page, "You have joined G")
+        self.assertContains(page, "scores here fall over time")
+        self.assertContains(page, "never who you are")
+        # Following it again returns to the same question.
+        self.assertEqual(self.client.get(self.link())["Location"], response["Location"])
+        self.assertEqual(Membership.objects.filter(user=self.newcomer).count(), 1)
+
+    def test_signed_out_visitors_sign_in_first_and_come_back(self):
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.link()), f"/accounts/login/?next={self.link()}",
+                             fetch_redirect_response=False)
+
+    def test_only_a_current_link_to_a_published_block_joins(self):
+        hidden = add_block(self.course, "Hidden")
+        old = self.link()
+        for url in (self.link(hidden), self.link(token="wrong")):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.course.replace_share_link()
+        self.assertEqual(self.client.get(old).status_code, 404)
+        Course.objects.filter(pk=self.course.pk).update(published_at=None)
+        self.assertEqual(self.client.get(self.link()).status_code, 404)
+        self.assertFalse(Membership.objects.filter(user=self.newcomer).exists())
+
+    def test_members_are_offered_the_link_to_pass_on(self):
+        self.client.force_login(self.student)
+        page = self.client.get(reverse("practise", args=[self.course.pk, self.block.pk]))
+        self.assertContains(page, self.link())
+
+    def test_the_creator_gets_their_block_page_with_the_link(self):
+        self.client.force_login(self.creator)
+        response = self.client.get(self.link())
+        self.assertRedirects(response, reverse("block", args=[self.course.pk, self.block.pk]))
+        self.assertContains(self.client.get(response["Location"]), self.link())
+        self.assertFalse(Membership.objects.filter(user=self.creator).exists())
+
+
 class HistoryTests(PracticeTestCase):
     def page(self, serving):
         return self.client.get(reverse("question", args=[serving.pk]))

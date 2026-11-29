@@ -51,4 +51,5 @@ urlpatterns = [
         name="block_move",
     ),
     path("join/<slug:token>/", views.join, name="join"),
+    path("join/<slug:token>/blocks/<int:block_pk>/", views.join_block, name="join_block"),
 ]

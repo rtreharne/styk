@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -53,21 +54,28 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
         "nothing": nothing,
         "away_counts": settings.PAGE_AWAY_COUNTS,
         "history": history.chain(request.user, block),
+        # Any member may pass the block on.
+        "share_url": request.build_absolute_uri(
+            reverse("join_block", args=[block.course.share_token, block.pk])),
     })
 
 
 @login_required
 @require_POST
 def next_question(request, pk, block_pk):
-    block = _member_block(request.user, pk, block_pk)
+    return open_next(request, _member_block(request.user, pk, block_pk))
+
+
+def open_next(request, block):
+    """Go to a member's open question, or their next one. The caller has checked membership."""
     serving = selection.open_serving(request.user, block)
     if serving is None:
         choice = selection.choose(request.user, block)
         if choice.state == selection.WRITING:
             selection.request_questions(request.user, choice.objective, numerical=choice.numerical)
-            return overview(request, pk, block_pk, writing=True)
+            return overview(request, block.course_id, block.pk, writing=True)
         if choice.state == selection.NOTHING:
-            return overview(request, pk, block_pk, nothing=True)
+            return overview(request, block.course_id, block.pk, nothing=True)
         if choice.top_up:
             selection.request_questions(request.user, choice.top_up, numerical=choice.numerical)
         serving = selection.serve(request.user, block, choice.question)

@@ -4,11 +4,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from courses.models import LICENCE_NAME, LICENCE_URL, Course, Membership
+from courses.models import LICENCE_NAME, LICENCE_URL, Block, Course, Membership
 from courses.views_creator import manage_page
 from practice.scoring import block_score, course_score
+from practice.views_student import open_next
 
 
 @login_required
@@ -73,6 +74,32 @@ def join(request, token):
         "courses/join.html",
         {"course": course, "licence_name": LICENCE_NAME, "licence_url": LICENCE_URL},
     )
+
+
+@require_GET
+@login_required
+def join_block(request, token, block_pk):
+    """A block's share link: join the course if need be, and go straight to a question.
+
+    It carries the course's token, so replacing the course link stops it too. The first question
+    says what the join page would have.
+    """
+    block = (
+        Block.objects.select_related("course__creator")
+        .filter(pk=block_pk, published_at__isnull=False,
+                course__share_token=token, course__published_at__isnull=False)
+        .first()
+    )
+    if block is None:
+        return render(request, "courses/bad_link.html", status=404)
+    course = block.course
+    # Creators do not practise their own course.
+    if course.creator_id == request.user.pk:
+        return redirect("block", pk=course.pk, block_pk=block.pk)
+    _, joined = Membership.objects.get_or_create(course=course, user=request.user)
+    if joined:
+        messages.success(request, f"You have joined {course.title}, by {course.creator_name}.")
+    return open_next(request, block)
 
 
 @login_required

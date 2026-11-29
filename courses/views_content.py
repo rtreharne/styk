@@ -28,12 +28,17 @@ def _render_block(request, course, block, upload_form=None):
     for objective in objectives:
         objective.maths_problem = maths_problem(objective.text, objective.notes)
         objective.needs_conceptual, objective.needs_numerical = wanted[objective.pk]
+    # Offered only while it would work.
+    share_url = None
+    if block.published_at and course.is_published:
+        share_url = request.build_absolute_uri(reverse("join_block", args=[course.share_token, block.pk]))
     return render(
         request,
         "courses/block.html",
         {
             "course": course,
             "unit": block,
+            "share_url": share_url,
             "objectives": objectives,
             "mathematical": course.calculations or any(
                 looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),

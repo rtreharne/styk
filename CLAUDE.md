@@ -83,6 +83,9 @@ Out for now:
   the courses they created.
 - A published course is joined through its share link, after signing in. It is not listed publicly.
   The creator can revoke and replace the link.
+- Each published block also has a link, built on the course's token. After sign-in it joins the
+  course without a join page and opens a question; the first question carries the notices. Members
+  can share it too, from the practice page (owner: no setting to switch this off).
 
 ## Creator workflow
 
