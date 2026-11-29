@@ -263,8 +263,8 @@ do not copy that.
 - Students see their own scores.
 - Creators see how many students have joined, never who; under 5 is shown as "fewer than 5".
 - Creators see **anonymous totals only**: cohort progress by LO, with no names or per-student rows.
-- Hide totals for very small groups (suggested: fewer than 5 students), so individuals cannot be
-  picked out.
+- Hide totals for very small groups, so individuals cannot be picked out: an objective's totals
+  show only once at least 5 current students have answered it.
 - Flags shown to creators are anonymous.
 
 ## Integrity: navigation and copy/paste

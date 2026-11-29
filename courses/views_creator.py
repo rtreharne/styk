@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from courses.blocks import add_block, move_block
 from courses.forms import BlockForm, CourseForm, PublishForm
 from courses.models import LICENCE_NAME, LICENCE_URL, Course
+from practice.reports import reported_questions_by_block
 
 
 def creator_only(view):
@@ -27,12 +28,16 @@ def creator_only(view):
 
 
 def manage_page(request, course, block_form=None, publish_form=None):
+    blocks = list(course.blocks.all())
+    reported = reported_questions_by_block(course)
+    for block in blocks:
+        block.reported = reported.get(block.pk, 0)
     return render(
         request,
         "courses/manage.html",
         {
             "course": course,
-            "blocks": list(course.blocks.all()),
+            "blocks": blocks,
             "block_form": block_form or BlockForm(),
             "publish_form": publish_form or PublishForm(),
             "share_url": request.build_absolute_uri(reverse("join", args=[course.share_token])),

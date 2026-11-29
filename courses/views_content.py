@@ -13,6 +13,7 @@ from courses.forms import ObjectiveForm
 from courses.views_creator import creator_only
 from drafting.forms import UploadForm
 from drafting.start import CannotStart, start
+from practice.reports import reported_questions_by_block
 
 
 def _render_block(request, course, block, upload_form=None):
@@ -27,6 +28,7 @@ def _render_block(request, course, block, upload_form=None):
             "job": job,
             "drafting": bool(job and job.is_active),
             "upload_form": upload_form or UploadForm(),
+            "reported": reported_questions_by_block(course).get(block.pk, 0),
         },
     )
 

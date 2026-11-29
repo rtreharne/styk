@@ -36,7 +36,7 @@
 {% else %}
   <p>None yet. Upload your material below, or write them yourself.</p>
 {% endif %}
-<p><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a> · <a href="{% url 'questions' course.pk unit.pk %}">Review questions</a></p>
+<p><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a> · <a href="{% url 'questions' course.pk unit.pk %}">Review questions</a>{% if reported %} <span class="small">({{ reported }} reported)</span>{% endif %}</p>
 
 {% if objectives and not drafting %}
   <form method="post" action="{% if unit.published_at %}{% url 'block_unpublish' course.pk unit.pk %}{% else %}{% url 'block_publish' course.pk unit.pk %}{% endif %}">

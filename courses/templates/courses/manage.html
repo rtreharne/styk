@@ -7,7 +7,7 @@
 <p class="small">{% if course.is_published %}Published{% else %}Draft: only you can see it{% endif %} · {{ course.student_count_label }}</p>
 <p class="small">{% if course.half_life_days %}Coverage half-life: {{ course.half_life_days }} day{{ course.half_life_days|pluralize }}{% else %}Coverage does not fade{% endif %}</p>
 <p class="small">{% if course.written_answers %}Written answers: {{ course.get_written_every_display|lower }}{% else %}Written answers are off for the course{% endif %}</p>
-<p><a href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
+<p><a href="{% url 'course_edit' course.pk %}">Edit course settings</a> · <a href="{% url 'progress' course.pk %}">Cohort progress</a></p>
 
 <h2>Blocks</h2>
 <p class="small">A block is a unit of teaching, such as a lecture or workshop. Open one to upload its material.</p>
@@ -17,6 +17,7 @@
   <li>
     <a href="{% url 'block' course.pk block.pk %}">{{ block.title }}</a>
     <span class="small">{% if block.published_at %}Ready for students{% else %}Not ready{% endif %}</span>
+    {% if block.reported %}<span class="small"><a href="{% url 'questions' course.pk block.pk %}">{{ block.reported }} reported question{{ block.reported|pluralize }} to check<span class="skip"> in {{ block.title }}</span></a></span>{% endif %}
     <span class="actions">
       <form method="post" action="{% url 'block_move' course.pk block.pk %}">
         {% csrf_token %}

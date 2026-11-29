@@ -16,4 +16,6 @@ urlpatterns = [
     path(BLOCK + "questions/", views_creator.question_list, name="questions"),
     path(BLOCK + "questions/<int:question_pk>/", views_creator.edit_question, name="question_edit"),
     path(BLOCK + "questions/<int:question_pk>/retire/", views_creator.retire_question, name="question_retire"),
+    path(BLOCK + "questions/<int:question_pk>/dismiss/", views_creator.dismiss_reports, name="question_dismiss"),
+    path("courses/<int:pk>/progress/", views_creator.progress, name="progress"),
 ]

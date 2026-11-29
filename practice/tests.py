@@ -10,7 +10,7 @@ from courses.blocks import add_block
 from courses.models import Course, Membership, Objective
 from llm import budget, client
 from llm.models import LlmCall
-from practice import answers, checks, jobs, marking, scoring, selection, written
+from practice import answers, checks, jobs, marking, scoring, selection, totals, written
 from practice.generate import Open, Option, Pair, Trio, Verdicts, Written, generate
 from practice.generate import Verdict as _Verdict
 from practice.models import Generation, Question, Report, Serving
@@ -440,6 +440,33 @@ class CreatorTests(PracticeTestCase):
         for private in ("sam@example.org", ">sam<"):
             self.assertNotContains(page, private)
 
+    def test_waiting_reports_are_flagged_until_dismissed(self):
+        report = Report.objects.create(question=self.item, student=self.student, reason="wrong")
+        course = reverse("course", args=[self.course.pk])
+        block = reverse("block", args=[self.course.pk, self.block.pk])
+        self.assertContains(self.client.get(course), "1 reported question to check")
+        self.assertContains(self.client.get(block), "(1 reported)")
+        self.client.post(self.url("question_dismiss", self.item.pk))
+        report.refresh_from_db()
+        self.assertIsNotNone(report.dismissed_at)
+        self.assertNotContains(self.client.get(course), "to check")
+        self.assertNotContains(self.client.get(block), "reported)")
+        self.assertNotContains(self.client.get(self.url("questions")), "Reported:")
+        self.item.refresh_from_db()
+        self.assertIsNone(self.item.retired_at)
+
+    def test_a_retired_question_is_no_longer_flagged(self):
+        Report.objects.create(question=self.item, student=self.student, reason="wrong")
+        self.client.post(self.url("question_retire", self.item.pk))
+        self.assertNotContains(self.client.get(reverse("course", args=[self.course.pk])), "to check")
+
+    def test_only_the_creator_can_dismiss_reports(self):
+        report = Report.objects.create(question=self.item, student=self.student, reason="wrong")
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.post(self.url("question_dismiss", self.item.pk)).status_code, 404)
+        report.refresh_from_db()
+        self.assertIsNone(report.dismissed_at)
+
     def test_students_cannot_see_or_change_the_bank(self):
         self.client.force_login(self.student)
         for url in (self.url("questions"), self.url("question_edit", self.item.pk)):
@@ -474,6 +501,71 @@ class CreatorTests(PracticeTestCase):
             self.course.refresh_from_db()
             self.assertEqual(self.course.half_life_days, expected)
         self.assertContains(self.client.post(url, {"title": "G", "half_life_days": "0"}), "greater than or equal to 1")
+
+
+class TotalsTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.item = self.question()
+        self.others = [self.join(f"s{i}@example.org") for i in range(4)]
+
+    def join(self, email):
+        user = make_user(email)
+        Membership.objects.create(course=self.course, user=user)
+        return user
+
+    def answer(self, student, correct=True, ago=timedelta(0), ineligible=""):
+        self.student, mine = student, self.student
+        self.attempt(question=self.item, correct=correct, ago=ago, ineligible=ineligible)
+        self.student = mine
+
+    def first_total(self, now=NOW):
+        return totals.course_totals(self.course, now)[0][1][0]
+
+    def everyone(self):
+        return [self.student, *self.others]
+
+    def test_nothing_is_shown_until_five_students_have_answered(self):
+        for student in self.others:
+            self.answer(student)
+            self.answer(student)  # Eight answers, but only four people.
+        self.assertEqual((self.first_total().coverage, self.first_total().mastery), (None, None))
+        self.answer(self.student)
+        self.assertEqual((self.first_total().coverage, self.first_total().mastery), (100, 100))
+
+    def test_each_student_weighs_the_same_and_coverage_counts_everyone(self):
+        for _ in range(10):
+            self.answer(self.student, correct=False)
+        for student in self.others:
+            self.answer(student)
+        self.join("quiet@example.org")
+        total = self.first_total()
+        self.assertEqual((total.mastery, total.coverage), (80, 67))
+
+    def test_coverage_decays_and_ignores_ineligible_answers(self):
+        self.answer(self.student, ineligible="left")
+        for student in self.others:
+            self.answer(student, ago=14 * DAY)
+        total = self.first_total()
+        self.assertEqual((total.coverage, total.mastery), (40, 100))
+
+    def test_people_who_have_left_are_not_counted(self):
+        for student in self.everyone():
+            self.answer(student)
+        Membership.objects.filter(user=self.others[0]).delete()
+        self.assertIsNone(self.first_total().coverage)
+
+    def test_the_page_names_nobody_and_is_for_the_creator_only(self):
+        for student in self.everyone():
+            self.answer(student)
+        url = reverse("progress", args=[self.course.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.creator)
+        page = self.client.get(url)
+        self.assertContains(page, "100%")
+        self.assertContains(page, "Too few answers to show")  # The second objective.
+        for private in ("sam@example.org", ">sam<", "s0@example.org"):
+            self.assertNotContains(page, private)
 
 
 RUBRIC = {"core": ["RUBRIC-SECRET idea"], "supporting": ["bonus"], "misconceptions": ["wrong belief"],

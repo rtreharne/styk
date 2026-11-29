@@ -111,6 +111,9 @@ class Report(models.Model):
     student = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="+")
     reason = models.CharField(max_length=10, choices=Reason)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Set when the creator has checked the question and kept it. The row stays, so the same
+    # student cannot raise it again.
+    dismissed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["question", "student"], name="one_report")]

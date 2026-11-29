@@ -24,6 +24,11 @@
     <form method="post" action="{% url 'question_retire' course.pk unit.pk question.pk %}">
       {% csrf_token %}<button class="linklike" type="submit" aria-label="Retire question {{ forloop.counter }}">Retire</button>
     </form>
+    {% if question.report_summary %}
+    <form method="post" action="{% url 'question_dismiss' course.pk unit.pk question.pk %}">
+      {% csrf_token %}<button class="linklike" type="submit" aria-label="Dismiss reports on question {{ forloop.counter }}">Dismiss reports</button>
+    </form>
+    {% endif %}
   </div>
 </section>
 {% empty %}
