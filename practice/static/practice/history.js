@@ -3,17 +3,47 @@
   var nav = document.querySelector(".history");
   if (!nav) return;
 
-  // Keep the current link in view when the chain is longer than the screen.
-  var list = nav.querySelector(".chain");
-  var here = list.querySelector("[aria-current]");
-  list.scrollLeft = here
-    ? here.offsetLeft - list.offsetLeft - list.clientWidth / 2
-    : list.scrollWidth;
+  // A carousel: as many squares as fit, stepped through with the arrows or a swipe along them.
+  var carousel = nav.querySelector(".carousel");
+  var items = carousel.querySelectorAll("li");
+  var earlier = carousel.querySelector(".earlier");
+  var later = carousel.querySelector(".later");
+  var here = -1;
+  items.forEach(function (item, i) { if (item.querySelector("[aria-current]")) here = i; });
+  var size = items.length, first = 0;
+
+  function show(from) {
+    first = Math.max(0, Math.min(from, items.length - size));
+    items.forEach(function (item, i) { item.hidden = i < first || i >= first + size; });
+    // Not `disabled`, which would drop keyboard focus on reaching an end.
+    earlier.setAttribute("aria-disabled", String(first === 0));
+    later.setAttribute("aria-disabled", String(first + size >= items.length));
+  }
+  function fit() {
+    // 1.5rem a square, and the two arrows.
+    var square = 1.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    size = Math.max(1, Math.min(15, Math.floor(carousel.clientWidth / square) - 2));
+    earlier.hidden = later.hidden = items.length <= size;
+    // Start with the question being viewed in the middle, or else with the newest.
+    show(here < 0 ? items.length : here - Math.floor(size / 2));
+  }
+  earlier.addEventListener("click", function () { show(first - size); });
+  later.addEventListener("click", function () { show(first + size); });
+  window.addEventListener("resize", fit);
+  fit();
+
+  var from = null;
+  carousel.addEventListener("touchstart", function (event) { from = event.touches[0].clientX; }, { passive: true });
+  carousel.addEventListener("touchend", function (event) {
+    var dx = from === null ? 0 : event.changedTouches[0].clientX - from;
+    from = null;
+    if (Math.abs(dx) > 40) show(dx > 0 ? first - size : first + size);
+  }, { passive: true });
 
   // Not where a sideways drag already means something: fields, or anything that scrolls across.
   function taken(element) {
     for (; element && element !== document.body; element = element.parentElement) {
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName)) return true;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName) || element === carousel) return true;
       if (element.scrollWidth > element.clientWidth + 1 &&
           /auto|scroll/.test(getComputedStyle(element).overflowX)) return true;
     }

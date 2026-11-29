@@ -1,10 +1,14 @@
 {% load static %}{% if history.links %}
 <nav class="history" aria-label="Your answers in this block">
-  <ol class="chain">
-    {% for link in history.links %}
-    <li><a class="{{ link.state }}" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}><span class="unseen">Question {{ link.number }}, {% if link.state == "right" %}correct{% elif link.state == "wrong" %}not correct{% else %}not answered yet{% endif %}</span></a></li>
-    {% endfor %}
-  </ol>
+  <div class="carousel">
+    <button type="button" class="earlier" aria-label="Show earlier questions" hidden>‹</button>
+    <ol class="chain">
+      {% for link in history.links %}
+      <li><a class="{{ link.state }}" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}><span class="unseen">Question {{ link.number }}, {% if link.state == "right" %}correct{% elif link.state == "wrong" %}not correct{% else %}not answered yet{% endif %}</span></a></li>
+      {% endfor %}
+    </ol>
+    <button type="button" class="later" aria-label="Show later questions" hidden>›</button>
+  </div>
   {% if history.previous or history.next %}
   <p class="steps small">
     {% if history.previous %}<a href="{{ history.previous.url }}" rel="prev"><span aria-hidden="true">←</span> Previous</a>{% endif %}

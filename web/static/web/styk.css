@@ -216,18 +216,19 @@ select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
 .needs fieldset { border: 0; padding: 0; margin: 0.4rem 0; }
 .needs input { width: 4.5rem; font: inherit; font-size: 1rem; padding: 0.25rem 0.4rem; margin: 0 0.6rem 0 0.2rem; border: 1px solid var(--edge); border-radius: 2px; background: var(--paper); color: var(--ink); }
 
-/* The way back through answered questions. Tick, cross and hidden words carry it, not only colour. */
-.history { margin: 0.8rem 0; }
-.chain { display: flex; list-style: none; margin: 0; padding: 0.35rem 0.25rem; overflow-x: auto; }
-.chain li { display: flex; align-items: center; flex: none; }
-.chain li + li::before { content: ""; width: 0.6rem; height: 2px; background: var(--rule); }
-.chain a { display: flex; align-items: center; justify-content: center; position: relative; width: 1.75rem; height: 1.75rem; border: 1px solid var(--edge); border-radius: 50%; text-decoration: none; font: 700 0.9rem/1 system-ui, sans-serif; }
-.chain a.right { background: var(--good-paper); border-color: var(--good); color: var(--good); }
-.chain a.wrong { background: var(--bad-paper); border-color: var(--bad); color: var(--bad); }
-.chain a.right::after { content: "✓"; content: "✓" / ""; }
-.chain a.wrong::after { content: "✗"; content: "✗" / ""; }
-.chain a.open::after { content: "?"; content: "?" / ""; }
-.chain a[aria-current] { outline: 2px solid var(--ink); outline-offset: 2px; }
-.chain a:focus-visible { outline-offset: 3px; }
+/* The way back through answered questions: small squares, solid if right and hollow if wrong, so that
+   colour is not the only difference. Each link is 24px, larger than its square, to be easy to tap. */
+.history { margin: 0.5rem 0; }
+.carousel { display: flex; align-items: center; }
+.chain { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.chain li[hidden], .carousel button[hidden] { display: none; }
+.chain a { display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; text-decoration: none; }
+.chain a::before { content: ""; width: 0.65rem; height: 0.65rem; border: 2px solid var(--edge); border-radius: 2px; }
+.chain a.right::before { background: var(--good); border-color: var(--good); }
+.chain a.wrong::before { border-color: var(--bad); }
+.chain a.open::before { border-style: dotted; }
+.chain a[aria-current] { box-shadow: inset 0 -2px var(--ink); }
+.carousel button { width: 1.5rem; height: 1.5rem; padding: 0; font: inherit; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.carousel button[aria-disabled="true"] { opacity: 0.3; cursor: default; }
 .steps { display: flex; gap: 1rem; margin: 0.2rem 0 0; }
 .steps .onward { margin-left: auto; }
