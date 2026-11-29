@@ -1,4 +1,4 @@
-// Swipe right for the previous question and left to come forward. The links do the same without touch.
+// Swipe right for the previous question and left to come forward. The squares do the same without touch.
 (function () {
   var nav = document.querySelector(".history");
   if (!nav) return;
@@ -65,7 +65,7 @@
     var quick = Date.now() - start.at < 800;
     start = null;
     if (!quick || Math.abs(dx) < 80 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    var link = nav.querySelector(dx > 0 ? "[rel=prev]" : "[rel=next]");
-    if (link) location.assign(link.href);
+    var url = dx > 0 ? nav.dataset.previous : nav.dataset.next;
+    if (url) location.assign(url);
   }, { passive: true });
 })();

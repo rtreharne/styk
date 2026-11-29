@@ -1,5 +1,5 @@
 {% load static %}{% if history.links %}
-<nav class="history" aria-label="Your answers in this block">
+<nav class="history" aria-label="Your answers in this block"{% if history.previous %} data-previous="{{ history.previous.url }}"{% endif %}{% if history.next %} data-next="{{ history.next.url }}"{% endif %}>
   <div class="carousel">
     <button type="button" class="earlier" aria-label="Show earlier questions" hidden>‹</button>
     <ol class="chain">
@@ -9,12 +9,6 @@
     </ol>
     <button type="button" class="later" aria-label="Show later questions" hidden>›</button>
   </div>
-  {% if history.previous or history.next %}
-  <p class="steps small">
-    {% if history.previous %}<a href="{{ history.previous.url }}" rel="prev"><span aria-hidden="true">←</span> Previous</a>{% endif %}
-    {% if history.next %}<a class="onward" href="{{ history.next.url }}" rel="next">{% if history.next.state == "open" %}Your question{% else %}Newer{% endif %} <span aria-hidden="true">→</span></a>{% endif %}
-  </p>
-  {% endif %}
 </nav>
 <script src="{% static 'practice/history.js' %}" defer></script>
 {% endif %}
