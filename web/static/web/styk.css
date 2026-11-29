@@ -118,6 +118,8 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 .option label { flex: 1; min-width: 0; cursor: pointer; }
 .stem { min-width: 0; }
 
+.foot nav { display: flex; gap: 1rem; }
+
 /* Cohort totals */
 .totals { width: 100%; border-collapse: collapse; }
 .totals th, .totals td { text-align: left; vertical-align: top; font-weight: 400; padding: 0.55rem 0.4rem 0.55rem 0; border-bottom: 1px solid var(--line); }

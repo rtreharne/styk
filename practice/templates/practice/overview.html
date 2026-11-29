@@ -27,6 +27,8 @@
   <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Start practising{% endif %}</button>
 </form>
 
+<p class="small">Questions are written and written answers marked by AI, which can be wrong. You can report a question after answering it.</p>
+
 <h2>Your objectives</h2>
 <ul class="list">
   {% for item in score.objectives %}

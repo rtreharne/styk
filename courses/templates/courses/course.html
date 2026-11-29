@@ -23,6 +23,7 @@
   <li>No blocks yet.</li>
 {% endfor %}
 </ol>
+{% if legal_open %}<p class="small"><a href="{% url 'takedown' %}?course={{ course.pk }}">Report this course</a></p>{% endif %}
 <form method="post" action="{% url 'course_leave' course.pk %}">
   {% csrf_token %}
   <button class="linklike" type="submit">Leave this course</button>

@@ -85,6 +85,9 @@ def delete_course(request, course):
 @creator_only
 @require_POST
 def publish(request, course):
+    # The page itself says why; the publish form is not offered.
+    if course.taken_down_at:
+        return redirect("course", pk=course.pk)
     form = PublishForm(request.POST)
     valid = form.is_valid()
     if not course.blocks.exists():

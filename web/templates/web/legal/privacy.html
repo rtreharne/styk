@@ -1,0 +1,74 @@
+{% extends "web/base.html" %}
+{% block title %}Privacy notice{% endblock %}
+{% block content %}
+<h1>Privacy notice</h1>
+<p>Last updated: 29 November 2026</p>
+<p>STYK ("Show That You Know") is run by {{ operator_name }}, an individual, who is the data controller for the personal data described here. Contact: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+<p>STYK is for people aged 18 and over.</p>
+<h2>In short</h2>
+<ul>
+<li>We keep what is needed to sign you in, run your courses and work out your scores.</li>
+<li>Course creators never see your name, answers or scores.</li>
+<li>Some text is sent to an AI service to write and mark questions.</li>
+<li>No adverts, no tracking, no selling of data.</li>
+<li>You can delete your account at any time.</li>
+</ul>
+<h2>What we keep</h2>
+<table class="totals">
+<thead><tr><th scope="col">What</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><td>Your name and email address, from Google or GitHub, and an ID from that provider</td><td>To recognise you when you return, and to credit you on courses you create</td></tr>
+<tr><td>When you confirmed you are 18 or over, joined, and last signed in</td><td>To run your account</td></tr>
+<tr><td>Courses you create: titles, descriptions, learning objectives, notes and questions</td><td>To provide the course</td></tr>
+<tr><td>Courses you join</td><td>To give you access</td></tr>
+<tr><td>Your answers, including the text of written answers, whether they were right, and when</td><td>To give feedback and work out your scores</td></tr>
+<tr><td>Whether you left an open question, or copied, cut, pasted or dropped on it</td><td>That answer cannot raise your coverage</td></tr>
+<tr><td>Reports you make about questions</td><td>So the creator can check the question. The creator does not see who sent it</td></tr>
+<tr><td>A record of the cost of each AI request, linked to your account</td><td>To keep within spending limits</td></tr>
+</tbody>
+</table>
+<p>We do not keep your password (there isn't one), the rest of your Google or GitHub profile, or the files you upload.</p>
+<h2>Uploaded files</h2>
+<p>When you upload teaching material, its text is sent to the AI service to draft objectives and notes. The file and its text are then deleted, whether or not drafting worked. Remove names and other personal details before you upload.</p>
+<h2>AI</h2>
+<p>STYK uses Claude, made by Anthropic, to draft objectives and notes, write questions and mark written answers. We send:</p>
+<ul>
+<li>the text of uploaded material;</li>
+<li>objectives, notes and questions;</li>
+<li>your written answers, <strong>including while you are still typing</strong>, so the bar can show how close you are.</li>
+</ul>
+<p>We do not send your name, email address or account ID. Do not put personal details in an answer or an upload.</p>
+<p>Anthropic does not train its models on this data. It normally deletes it within 30 days. It may keep it longer where the law requires, and for up to 2 years if it is flagged as breaking Anthropic's usage rules.</p>
+<p>AI can be wrong. Marking is for practice only and decides nothing about your grades or qualifications.</p>
+<h2>What others can see</h2>
+<ul>
+<li><strong>Course creators</strong> see how many people have joined (under 5 is shown as "fewer than 5"), and progress totals for an objective once at least 5 students have answered it. They see reports without names. They do not see who you are, your answers or your scores.</li>
+<li><strong>Students</strong> see the creator's name, the course and its objectives, and questions. Questions are shared between students; your answers are not.</li>
+</ul>
+<h2>Who handles data for us</h2>
+<ul>
+<li><strong>Anthropic</strong> (Anthropic Ireland, Limited): the AI service above.</li>
+<li><strong>Cloudflare</strong>: carries traffic between you and STYK, so it processes your IP address and what you send and receive.</li>
+<li><strong>Google or GitHub</strong>: only to sign you in, under their own privacy notices.</li>
+</ul>
+<p>STYK's database and backups are held on a computer in the United Kingdom. Anthropic and Cloudflare may process data outside the UK, using safeguards such as the UK addendum to the EU standard contractual clauses.</p>
+<p>We may also share data where the law requires it.</p>
+<h2>Why we are allowed to use it</h2>
+<ul>
+<li><strong>To provide the service you asked for</strong> (UK GDPR Article 6(1)(b)): your account, courses, answers and scores.</li>
+<li><strong>Our legitimate interests</strong> (Article 6(1)(f)): keeping STYK secure, limiting spending, handling reports and complaints, and showing creators anonymous totals.</li>
+</ul>
+<h2>Cookies</h2>
+<p>Only cookies that STYK needs to work: to keep you signed in (up to 2 weeks), to protect forms from forgery (up to 1 year) and to show one-off messages. There are no advertising or analytics cookies.</p>
+<h2>How long we keep it</h2>
+<ul>
+<li>Until you delete it, or delete your account.</li>
+<li>Deleting your account removes your account details, answers, reports and <strong>the courses you created</strong>, including other students' answers in them. AI cost records stay, no longer linked to you.</li>
+<li>Backups keep deleted data for about 14 days. If backups stop working, older copies may last longer until they resume.</li>
+</ul>
+<h2>Your rights</h2>
+<p>You can ask for a copy of your data, to have it corrected or erased, to restrict or object to its use, or to receive it in a portable form. You can delete your account yourself on the Account page. For anything else, email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. We answer within one month.</p>
+<p>If you are unhappy with how we use your data, email us first. We will acknowledge your complaint within 30 days and tell you the outcome. You can also complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner's Office</a>.</p>
+<h2>Changes</h2>
+<p>We will change the date above, and tell you on the site if the change matters.</p>
+{% endblock %}

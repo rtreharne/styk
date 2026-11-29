@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import render
 
 
@@ -10,3 +10,14 @@ def home(request):
 
 def health(request):
     return JsonResponse({"status": "ok"})
+
+
+def legal(request, page):
+    if not (settings.OPERATOR_NAME and settings.CONTACT_EMAIL):
+        raise Http404
+    number = request.GET.get("course", "")
+    return render(request, f"web/legal/{page}.html", {
+        "operator_name": settings.OPERATOR_NAME,
+        "contact_email": settings.CONTACT_EMAIL,
+        "course_number": number if number.isdecimal() else "",
+    })

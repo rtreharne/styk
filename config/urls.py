@@ -7,6 +7,9 @@ from web import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("health/", views.health, name="health"),
+    path("privacy/", views.legal, {"page": "privacy"}, name="privacy"),
+    path("terms/", views.legal, {"page": "terms"}, name="terms"),
+    path("report/", views.legal, {"page": "takedown"}, name="takedown"),
     path("", include("courses.urls")),
     path("", include("practice.urls")),
     path("account/", account_views.account, name="account"),

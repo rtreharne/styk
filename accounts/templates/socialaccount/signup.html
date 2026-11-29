@@ -9,6 +9,8 @@
   <li>an ID from {{ form.sociallogin.provider.name }}, so we know you next time</li>
 </ul>
 <p>Nothing else from your profile is kept, and you can delete your account at any time.</p>
+<p>STYK uses AI to write and mark practice questions. It can be wrong.</p>
+{% if legal_open %}<p>By creating an account you agree to the <a href="{% url 'terms' %}">terms of use</a>. The <a href="{% url 'privacy' %}">privacy notice</a> says what happens to your data.</p>{% endif %}
 <form method="post" action="{% url 'socialaccount_signup' %}">
   {% csrf_token %}
   {{ form.email }}

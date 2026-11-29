@@ -76,6 +76,20 @@ second app.
 
 - `https://styk.uniwebdev.co.uk/accounts/github/login/callback/`
 
+## Legal pages and takedown
+
+Set `STYK_OPERATOR_NAME` and `STYK_CONTACT_EMAIL` in `.env` and restart: `/privacy/`, `/terms/` and
+`/report/` then appear, with links to them. Their wording is in `web/templates/web/legal/`; change
+the date there when you change the text.
+
+After a report, look at a course, take it down, or allow it to be published again:
+
+```bash
+docker compose exec web python manage.py takedown <number or share link>
+docker compose exec web python manage.py takedown <number> --reason "What the creator should read"
+docker compose exec web python manage.py takedown <number> --lift
+```
+
 ## Model spending
 
 Drafting uses `ANTHROPIC_API_KEY`. Monthly limits are in `config/settings.py`. This month's total:

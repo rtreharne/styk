@@ -31,3 +31,24 @@ class LandingPageTests(TestCase):
     def test_plain_http_through_the_tunnel_is_redirected(self):
         response = self.client.get("/courses/", headers={"x-forwarded-proto": "http", "host": "localhost"})
         self.assertEqual((response.status_code, response["Location"]), (301, "https://localhost/courses/"))
+
+
+@override_settings(OPERATOR_NAME="Pat Operator", CONTACT_EMAIL="help@example.org")
+class LegalPageTests(TestCase):
+    def test_pages_open_to_anyone_and_say_who_to_contact(self):
+        for name in ("privacy", "terms", "takedown"):
+            page = self.client.get(reverse(name))
+            self.assertContains(page, "help@example.org")
+            self.assertNotContains(page, "[")
+        self.assertContains(self.client.get(reverse("privacy")), "Pat Operator")
+        self.assertContains(self.client.get("/"), reverse("terms"))
+
+    def test_a_report_quotes_only_a_course_number(self):
+        self.assertContains(self.client.get(reverse("takedown") + "?course=12"), "course number <strong>12</strong>")
+        self.assertNotContains(self.client.get(reverse("takedown") + "?course=call+this"), "call this")
+
+    @override_settings(CONTACT_EMAIL="")
+    def test_nothing_is_shown_until_there_is_a_contact(self):
+        for name in ("privacy", "terms", "takedown"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 404)
+        self.assertNotContains(self.client.get("/"), reverse("terms"))

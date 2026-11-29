@@ -25,6 +25,10 @@ class Course(models.Model):
     # Every course is shared on these terms; the creator cannot change them.
     licence = models.CharField(max_length=20, default="CC-BY-NC-SA-4.0", editable=False)
     published_at = models.DateTimeField(null=True, blank=True)
+    # Set by whoever runs STYK, after a report. The creator cannot publish while it is set.
+    taken_down_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # Shown to the creator.
+    takedown_reason = models.CharField(max_length=500, blank=True, editable=False)
     # Days for coverage to halve. Empty turns fading off.
     half_life_days = models.PositiveSmallIntegerField(
         null=True, blank=True, default=14,

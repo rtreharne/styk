@@ -1,0 +1,43 @@
+{% extends "web/base.html" %}
+{% block title %}Terms of use{% endblock %}
+{% block content %}
+<h1>Terms of use</h1>
+<p>Last updated: 29 November 2026</p>
+<p>STYK ("Show That You Know") is run by {{ operator_name }}, an individual ("we", "us"). Contact: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. By creating an account you agree to these terms. Our <a href="{% url 'privacy' %}">privacy notice</a> explains what we do with personal data.</p>
+<h2>What STYK is</h2>
+<p>A free tool for practice. Creators turn teaching material into learning objectives; students answer questions on them.</p>
+<p><strong>STYK is not an exam.</strong> Scores show your practice on this site. Do not use them to decide grades, admission, certification or misconduct.</p>
+<h2>Who can use it</h2>
+<p>You must be 18 or over. You sign in with Google or GitHub and are responsible for what is done through your account.</p>
+<h2>AI</h2>
+<p>Objectives, notes, questions, explanations and the marking of written answers are produced by AI. <strong>They can be wrong.</strong> Creators should check their material before publishing it. Students should check anything important against their course, and can report a question that seems wrong.</p>
+<h2>If you create a course</h2>
+<ul>
+<li>Upload only material you have the right to use, and whose results you have the right to share openly. If your employer or university owns your teaching material, get any permission you need.</li>
+<li>Do not upload personal data about other people, or confidential information.</li>
+<li>Check objectives and notes before you publish. You are responsible for your course.</li>
+<li>Published courses are licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>: others may copy and adapt them with credit to you, may not sell them, and must share on the same terms. The licence cannot be withdrawn from people who already have a copy.</li>
+<li>You let us store, process, show and share your course as needed to run STYK.</li>
+<li>Anyone who has your share link can join. You can replace the link.</li>
+</ul>
+<h2>What you must not do</h2>
+<ul>
+<li>Post anything illegal, including material that is abusive, hateful, threatening, sexually explicit, that promotes terrorism or self-harm, or that helps someone commit a crime or fraud.</li>
+<li>Post anything that could harm children, or use STYK to contact or target anyone.</li>
+<li>Infringe copyright or other rights.</li>
+<li>Try to get at other people's data, answers that have not been shown to you, or parts of the service you are not given.</li>
+<li>Disrupt the service, automate its use, or try to use up its AI budget.</li>
+<li>Try to make the AI produce harmful content or mark answers dishonestly.</li>
+</ul>
+<h2>Reports, removal and complaints</h2>
+<p>To report a course or a question, see <a href="{% url 'takedown' %}">Reporting and takedown</a>. We may remove content, unpublish a course or close an account that breaks these terms or the law, or while we look into a report. We will tell you why unless the law prevents it, and you can ask us to look again.</p>
+<h2>The service</h2>
+<p>STYK is free and has monthly spending limits, so new questions or drafting may sometimes be unavailable. We may change or end the service. If we plan to end it, we will try to give notice. Keep your own copy of your teaching material: STYK deletes uploads.</p>
+<p>STYK's source code is available under the GNU AGPL v3.0. That licence covers the code, not courses.</p>
+<h2>Our responsibility to you</h2>
+<p>We take reasonable care, but give no promise that STYK will always be available or that its content is correct. We are not responsible for losses that we could not reasonably have foreseen, or for losses to a business. Nothing here limits liability for death or personal injury caused by negligence, for fraud, or for anything else that cannot legally be limited, or takes away your legal rights.</p>
+<h2>Law</h2>
+<p>The law of England and Wales applies. If you live elsewhere in the UK or abroad, you keep the protections and the courts that your local law gives you.</p>
+<h2>Changes</h2>
+<p>We may update these terms and will change the date above. We will tell you on the site about changes that matter.</p>
+{% endblock %}

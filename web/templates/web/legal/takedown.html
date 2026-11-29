@@ -1,0 +1,30 @@
+{% extends "web/base.html" %}
+{% block title %}Reporting and takedown{% endblock %}
+{% block content %}
+<h1>Reporting and takedown</h1>
+{% if course_number %}<p class="warning">You are reporting STYK course number <strong>{{ course_number }}</strong>. Please quote that number in your email.</p>{% endif %}
+<p>Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. You do not need an account.</p>
+<p>For a problem with a single question (wrong, unclear or off topic), students can also use "Report this question" after answering it. That goes to the course creator, without your name.</p>
+<h2>Copyright and other rights</h2>
+<p>Tell us:</p>
+<ol>
+<li>your name and how to contact you;</li>
+<li>the work you say is yours, or that you act for the owner;</li>
+<li>where it is on STYK: the course name, creator name and share link if you have it;</li>
+<li>why the use is not permitted;</li>
+<li>that what you say is accurate to the best of your knowledge.</li>
+</ol>
+<h2>Illegal or harmful content</h2>
+<p>Tell us where it is and what is wrong. Do not send copies of illegal images. If someone is in immediate danger, call 999.</p>
+<h2>Other complaints</h2>
+<p>You can also complain that we have not met our duties for online safety, or that we removed or restricted your content or account wrongly.</p>
+<h2>What we do</h2>
+<ul>
+<li>We acknowledge your message within 3 working days.</li>
+<li>Where there is a credible problem, we take the course down while we look into it, as quickly as we can. Illegal content is removed as soon as we are aware of it.</li>
+<li>We also look for copies of a course taken down.</li>
+<li>We tell the creator what was reported. We do not pass on your name or contact details without your agreement, unless the law requires it.</li>
+<li>We tell you and the creator what we decided, normally within 10 working days.</li>
+</ul>
+<p>A creator who disagrees can reply with their reasons, and we will look again. We may close the accounts of people who repeatedly infringe. We may also close accounts used to send false reports.</p>
+{% endblock %}

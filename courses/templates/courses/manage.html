@@ -9,6 +9,14 @@
 <p class="small">{% if course.written_answers %}Written answers: {{ course.get_written_every_display|lower }}{% else %}Written answers are off for the course{% endif %}</p>
 <p><a href="{% url 'course_edit' course.pk %}">Edit course settings</a> · <a href="{% url 'progress' course.pk %}">Cohort progress</a></p>
 
+{% if course.taken_down_at %}
+<div class="warning" role="alert">
+  <p><strong>This course was taken down</strong> on {{ course.taken_down_at|date:"j F Y" }}. Students cannot open it.</p>
+  <p>Reason: {{ course.takedown_reason }}</p>
+  {% if legal_open %}<p>If you disagree, see <a href="{% url 'takedown' %}?course={{ course.pk }}">how to complain</a>.</p>{% endif %}
+</div>
+{% endif %}
+
 <h2>Blocks</h2>
 <p class="small">A block is a unit of teaching, such as a lecture or workshop. Open one to upload its material.</p>
 {% if blocks %}
@@ -38,7 +46,9 @@
 </form>
 
 <h2>Sharing</h2>
-{% if course.is_published %}
+{% if course.taken_down_at %}
+  <p>Sharing is off while the course is taken down.</p>
+{% elif course.is_published %}
   <p><label for="share">Anyone with this link can sign in and join. The course is not listed anywhere.</label></p>
   <p class="share">
     <input id="share" type="text" readonly value="{{ share_url }}">

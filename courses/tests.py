@@ -1,3 +1,7 @@
+from io import StringIO
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -246,3 +250,50 @@ class DeletionTests(CourseTestCase):
         self.client.post(reverse("account"), {"name": "Dr Cleo"})
         self.creator.refresh_from_db()
         self.assertEqual(self.creator.name, "Dr Cleo")
+
+
+class TakedownTests(CourseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.publish()
+        Membership.objects.create(course=self.course, user=self.student)
+        self.old_link = self.join_url()
+
+    def run_command(self, *args):
+        out = StringIO()
+        call_command("takedown", *args, stdout=out)
+        return out.getvalue()
+
+    def test_looking_changes_nothing(self):
+        self.assertIn("State: published", self.run_command(str(self.course.pk)))
+        self.course.refresh_from_db()
+        self.assertIsNone(self.course.taken_down_at)
+
+    def test_a_taken_down_course_is_closed_to_students_and_cannot_be_republished(self):
+        self.run_command(self.old_link, "--reason", "Reported as copied.")
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(self.page()).status_code, 404)
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(self.old_link).status_code, 404)
+
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.get(self.page()), "Reported as copied.")
+        self.client.post(self.page("course_publish"), {"agree": "on"})
+        self.course.refresh_from_db()
+        self.assertFalse(self.course.is_published)
+        self.client.post(self.page("course_edit"), {"title": "Renamed"})
+        self.course.refresh_from_db()
+        self.assertFalse(self.course.is_published)
+        self.assertIsNotNone(self.course.taken_down_at)
+
+    def test_lifting_allows_publishing_but_does_not_publish_or_revive_the_link(self):
+        self.run_command(str(self.course.pk), "--reason", "Checking.")
+        self.run_command(str(self.course.pk), "--lift")
+        self.course.refresh_from_db()
+        self.assertEqual((self.course.is_published, self.course.taken_down_at), (False, None))
+        self.assertNotEqual(self.join_url(), self.old_link)
+
+    def test_a_reason_is_required_and_the_course_must_exist(self):
+        for args in ((str(self.course.pk), "--reason", "  "), ("999999",)):
+            with self.assertRaises(CommandError):
+                self.run_command(*args)

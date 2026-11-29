@@ -50,6 +50,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "web.context.legal",
             ]
         },
     }
@@ -110,6 +111,10 @@ SOCIALACCOUNT_PROVIDERS = {
     ),
     "github": _provider("GITHUB", SCOPE=["user:email"]),
 }
+
+# Who runs this copy, named on the legal pages. Both must be set for those pages to appear.
+OPERATOR_NAME = os.environ.get("STYK_OPERATOR_NAME", "").strip()
+CONTACT_EMAIL = os.environ.get("STYK_CONTACT_EMAIL", "").strip()
 
 # No email is sent yet.
 EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
