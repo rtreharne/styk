@@ -11,8 +11,8 @@ The first creators STYK is designed for are **lecturers**. Any signed-in user ca
 **Status:** build steps 1 to 5 are done: sign-in; courses and share links; drafting objectives from
 uploads within the spending limits; multiple-choice and multiple-answer practice with scoring,
 coverage decay and the integrity rules; and written-answer questions with the alignment bar and
-their on/off switches. Build one step
-at a time, and only when asked.
+their on/off switches. Physics checkpoint 1
+(maths display) is done. Build one step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
@@ -334,10 +334,10 @@ back on). Copy, cut, paste and drop still apply.
 - Keep secrets in `.env`, which is never committed.
 - Test scoring, eligibility rules, permissions, usage limits and upload deletion thoroughly.
 
-## Planned: OCR A level Physics (not built)
+## Planned: OCR A level Physics (checkpoint 1 built)
 
 The next direction is a physics course for OCR A level, with **numerical** questions, properly set
-maths and generated graphs. This section is a plan. Build nothing from it until asked, and settle
+maths and generated graphs. This section is a plan. Build nothing more from it until asked, and settle
 "Who it is for" before any under-18 uses STYK.
 
 ### Who it is for
@@ -390,8 +390,13 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
   units named on their own, and point labels. Units are upright (`\mathrm{m\,s^{-1}}`). No Unicode
   superscripts, subscripts, Greek letters or unit signs in question text. Code writes values and
   units from its own table, and rejects text that breaks this.
-- Convert it to **MathML on the server** (`latex2mathml` is the candidate). No maths script in the
-  browser: KaTeX needs inline styles, which the content security policy blocks.
+- **Built:** `$...$` and `$$...$$` become **MathML on the server** in `courses/maths.py`, our own
+  strict converter for a listed subset. `latex2mathml` was rejected: it passed HTML through
+  unescaped and accepted unknown commands. Add commands to the list as they are needed; matrices
+  and aligned equations are not supported. `\$` is a dollar sign. No maths script in the browser:
+  KaTeX needs inline styles, which the content security policy blocks. The maths font is served by
+  STYK.
+- Paper exams cannot print maths yet, so an exam containing it cannot be made final.
 - Every expression must convert before a question or note is saved; otherwise reject or show the
   creator the error. Never fall back to raw HTML.
 - LaTeX backslashes inside JSON are easily corrupted (`\t`, `\f`). Reject control characters in

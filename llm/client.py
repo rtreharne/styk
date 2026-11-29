@@ -4,6 +4,7 @@ Nothing here logs or stores prompts or replies: they can contain a creator's upl
 """
 
 import json
+import re
 
 import anthropic
 from django.conf import settings
@@ -13,6 +14,8 @@ from llm import budget, pricing
 
 # Allowance for the schema and message framing when estimating a prompt's size.
 OVERHEAD_TOKENS = 2_000
+# Not tab or line ends. In a reply these are usually a damaged LaTeX command, such as \frac.
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
 class ModelError(Exception):
@@ -71,6 +74,17 @@ def ask(task, *, system, user, schema, payer, max_tokens, effort="low", timeout=
         raise ModelError(f"stopped: {reply.stop_reason}")
     text = "".join(block.text for block in reply.content if block.type == "text")
     try:
-        return schema.model_validate(json.loads(text))
+        data = json.loads(text)
+        if _has_control_characters(data):
+            raise ModelError("reply contained control characters")
+        return schema.model_validate(data)
     except (ValueError, ValidationError):
         raise ModelError("reply did not match the schema") from None
+
+
+def _has_control_characters(value):
+    if isinstance(value, str):
+        return bool(CONTROL.search(value))
+    if isinstance(value, dict):
+        value = list(value.values())
+    return isinstance(value, list) and any(map(_has_control_characters, value))

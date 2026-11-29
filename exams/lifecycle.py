@@ -5,6 +5,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from courses.templatetags.richtext import has_maths
 from exams import psg, tasks
 from exams.models import Exam
 
@@ -49,6 +50,11 @@ def finalise(exam):
     questions = in_paper_order(exam)
     if exam.status != Exam.Status.REVIEW or not questions:
         raise CannotDo("There is nothing to make final.")
+    # The printed paper would show the LaTeX itself.
+    with_maths = [str(n) for n, q in enumerate(questions, start=1)
+                  if has_maths(q.stem, *(o["text"] for o in q.options))]
+    if with_maths:
+        raise CannotDo(f"Paper exams cannot print maths yet. Edit or remove question(s) {', '.join(with_maths)}.")
     title = f"{exam.course.title}: {exam.title}"[:120]
     try:
         slug, url = psg.create_sheet(title, [len(q.options) for q in questions])

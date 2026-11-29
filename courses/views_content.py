@@ -12,19 +12,23 @@ from django.views.decorators.http import require_http_methods, require_POST
 from courses.forms import ObjectiveForm
 from courses.views_creator import creator_only
 from drafting.forms import UploadForm
+from courses.templatetags.richtext import maths_problem
 from drafting.start import CannotStart, start
 from practice.reports import reported_questions_by_block
 
 
 def _render_block(request, course, block, upload_form=None):
     job = block.jobs.first()
+    objectives = list(block.objectives.all())
+    for objective in objectives:
+        objective.maths_problem = maths_problem(objective.text, objective.notes)
     return render(
         request,
         "courses/block.html",
         {
             "course": course,
             "unit": block,
-            "objectives": list(block.objectives.all()),
+            "objectives": objectives,
             "job": job,
             "drafting": bool(job and job.is_active),
             "upload_form": upload_form or UploadForm(),
@@ -111,6 +115,8 @@ def publish(request, course, block_pk):
     block = _block(course, block_pk)
     if not block.objectives.exists():
         messages.error(request, "Add at least one objective first.")
+    elif any(maths_problem(o.text, o.notes) for o in block.objectives.all()):
+        messages.error(request, "Fix the maths marked below first.")
     else:
         block.published_at = timezone.now()
         block.save(update_fields=["published_at"])

@@ -5,6 +5,7 @@ import re
 
 from pydantic import BaseModel
 
+from courses.templatetags.richtext import maths_problem
 from llm import client
 from llm.style import BRITISH, CODE_IN_BACKTICKS
 from practice import checks, marking
@@ -119,8 +120,8 @@ def generate(objective_text, notes, existing_stems, payer, written=False):
             "explanation": item.explanation.strip()[:4_000],
         }
         seen = existing_stems + [c["stem"] for c in candidates]
-        if len(question["stem"]) <= 6_000 and not checks.generated_problem(
-            kind, question["stem"], question["options"], seen
+        if len(question["stem"]) <= 6_000 and not maths_problem(question["explanation"]) and not (
+            checks.generated_problem(kind, question["stem"], question["options"], seen)
         ):
             candidates.append(question)
     passed = _verified(candidates, notes, payer) if candidates else []
@@ -143,7 +144,8 @@ def _checked_open(item, existing_stems, payer):
     }
     if not rubric["core"] or not rubric["model_answer"] or len(stem) > 6_000:
         return None
-    if checks.open_problem(stem, existing_stems):
+    shown = [rubric["model_answer"], *rubric["core"], *rubric["supporting"], *rubric["misconceptions"]]
+    if checks.open_problem(stem, existing_stems) or maths_problem(*shown):
         return None
     # The model answer must be marked right, and repeating the question must not be.
     if not marking.judge(stem, rubric, rubric["model_answer"], payer)[1]:

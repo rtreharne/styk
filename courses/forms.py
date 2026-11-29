@@ -1,6 +1,7 @@
 from django import forms
 
 from courses.models import LICENCE_NAME, Block, Course, Objective
+from courses.validators import MATHS_HELP, maths
 
 
 class CourseForm(forms.ModelForm):
@@ -42,7 +43,7 @@ class ObjectiveForm(forms.ModelForm):
     # Not stripped as a whole, so the indentation of a first line of code survives.
     notes = forms.CharField(
         strip=False, max_length=20_000, widget=forms.Textarea(attrs={"rows": 14, "spellcheck": "true"}),
-        help_text="Put code between lines of three backticks.",
+        help_text="Put code between lines of three backticks. " + MATHS_HELP, validators=[maths],
     )
 
     class Meta:
@@ -50,6 +51,10 @@ class ObjectiveForm(forms.ModelForm):
         fields = ["text", "notes"]
         labels = {"text": "Learning objective"}
         widgets = {"text": forms.Textarea(attrs={"rows": 3})}
+
+    def clean_text(self):
+        maths(self.cleaned_data["text"])
+        return self.cleaned_data["text"]
 
     def clean_notes(self):
         notes = self.cleaned_data["notes"].replace("\r\n", "\n").strip("\n")

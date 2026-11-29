@@ -4,6 +4,12 @@
   src: url(fonts/libre-baskerville-latin.woff2) format("woff2");
 }
 
+/* DejaVu Math TeX Gyre, see fonts/DejaVu-LICENCE.txt. */
+@font-face {
+  font-family: "STYK Maths"; font-display: swap;
+  src: url(fonts/DejaVuMathTeXGyre.ttf) format("truetype");
+}
+
 :root { --ink: #1a1a1a; --muted: #6b6b6b; --line: #e6e6e6; --paper: #ffffff; }
 
 * { box-sizing: border-box; }
@@ -104,7 +110,12 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liber
 :not(pre) > code { background: #f2f2f2; border-radius: 3px; padding: 0.05em 0.3em; }
 pre { background: #f6f6f6; border: 1px solid var(--line); border-radius: 3px; padding: 0.75rem 0.9rem; overflow-x: auto; line-height: 1.55; overflow-wrap: normal; }
 pre code { font-size: 1em; }
-.objective { border-bottom: 1px solid var(--line); padding: 0.3rem 0; }
+/* Maths is MathML. Many phones have no maths font, so one is served; it loads only when needed. */
+math { font-family: "STYK Maths", math; font-size: 1.05em; }
+math .bold { font-weight: 700; }
+/* A long equation scrolls on its own rather than widening the page. */
+.equation { display: block; overflow-x: auto; overflow-y: hidden; padding: 0.3rem 0; }
+.objective: 1px solid var(--line); padding: 0.3rem 0; }
 .objective h3 { font-weight: 400; font-size: 1.02rem; margin: 0.8rem 0 0.4rem; }
 summary { cursor: pointer; font-size: 0.9rem; }
 .warning { border-left: 3px solid #8a6100; padding: 0.4rem 0.9rem; background: #fdf8ec; }

@@ -130,6 +130,16 @@ class FinalisingTests(ExamTestCase):
         self.assertEqual(self.item.status, "review")
         self.create_sheet.assert_not_called()
 
+    def test_maths_cannot_be_printed_yet(self):
+        question = self.item.questions.first()
+        question.stem = "Find $\\lambda$."
+        question.save()
+        self.assertContains(self.client.post(self.url("exam_finalise", self.item.pk), {"checked": "on"}, follow=True),
+                            "cannot print maths yet")
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, "review")
+        self.create_sheet.assert_not_called()
+
     def test_the_sheet_and_key_follow_the_paper(self):
         self.finalise(checked="on")
         questions = lifecycle.in_paper_order(self.item)

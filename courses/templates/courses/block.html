@@ -23,6 +23,7 @@
   {% for objective in objectives %}
   <section class="objective">
     <h3>{{ objective.text|inline_code }}</h3>
+    {% if objective.maths_problem %}<p class="warning">{{ objective.maths_problem }}</p>{% endif %}
     <details>
       <summary>Notes</summary>
       {{ objective.notes|rich }}

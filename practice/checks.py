@@ -2,6 +2,8 @@
 
 import re
 
+from courses.templatetags.richtext import maths_problem
+
 SHAPES = {"mcq": (4, range(1, 2)), "maq": (5, range(2, 4))}  # options, how many correct
 MAX_OPTION_CHARS = 300
 # The student has only the question: it must not lean on something they cannot see.
@@ -35,7 +37,8 @@ def structure_problem(kind, stem, options):
     texts = [o["text"].strip() for o in options]
     if not all(texts) or any("\n" in t or len(t) > MAX_OPTION_CHARS for t in texts):
         return "Every option needs a single line of text."
-    if len({normalise(t) or t for t in texts}) != count:
+    # Maths is compared as written: x^2 and x_2 differ only in what normalising throws away.
+    if len({t if "$" in t else normalise(t) or t for t in texts}) != count:
         return "Two options say the same thing."
     right = sum(bool(o["correct"]) for o in options)
     if right not in correct:
@@ -47,6 +50,8 @@ def generated_problem(kind, stem, options, existing_stems):
     """Further rules for questions written by the model."""
     if problem := structure_problem(kind, stem, options):
         return problem
+    if maths_problem(stem, *(o["text"] for o in options)):
+        return "has maths that cannot be shown"
     if UNSEEN.search(stem):
         return "refers to material the student cannot see"
     if REFERS_TO_CODE.search(stem) and "```" not in stem:
@@ -65,6 +70,8 @@ def generated_problem(kind, stem, options, existing_stems):
 
 
 def open_problem(stem, existing_stems):
+    if maths_problem(stem):
+        return "has maths that cannot be shown"
     if UNSEEN.search(stem):
         return "refers to material the student cannot see"
     if REFERS_TO_CODE.search(stem) and "```" not in stem:
