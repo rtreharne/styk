@@ -16,6 +16,12 @@ class UploadForm(forms.Form):
         error_messages={"required": "Tick the box to confirm your right to use the material."},
     )
 
+    whole_pdf = forms.BooleanField(
+        required=False,
+        label="PDF with equations: send the whole file, pictures included, so that they are read correctly "
+              "(20 pages at most)",
+    )
+
     def clean_material(self):
         upload = self.cleaned_data["material"]
         kind = upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""

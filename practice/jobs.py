@@ -5,6 +5,7 @@ import logging
 from django.utils import timezone
 
 from courses.models import Objective
+from drafting.science import block_is_mathematical
 from llm import budget, client
 from practice.generate import generate
 from practice.models import Generation, Question
@@ -20,9 +21,10 @@ def run(objective_id, student_id):
         payer = budget.Payer(course=course, creator=course.creator, student=student)
         existing = list(objective.questions.values_list("stem", flat=True))
         written = objective.block.written_on
-        made = generate(objective.text, objective.notes, existing, payer, written=written)
+        how = {"written": written, "maths": block_is_mathematical(objective.block)}
+        made = generate(objective.text, objective.notes, existing, payer, **how)
         if not made:
-            made = generate(objective.text, objective.notes, existing, payer, written=written)
+            made = generate(objective.text, objective.notes, existing, payer, **how)
         # The creator may have corrected the objective while the model was writing.
         current = Objective.objects.filter(pk=objective_id, text=objective.text, notes=objective.notes)
         if made and current.exists():

@@ -97,3 +97,8 @@ def _warnings(cut_pages):
     where = ", ".join(str(n) for n in cut_pages[:10]) + (" and more" if len(cut_pages) > 10 else "")
     return [f"Some lines of code reach the right margin in this PDF and may be cut off (page {where}). "
             "Check any notes about that code."]
+
+
+def page_count(data):
+    with pdfplumber.open(io.BytesIO(data)) as document:
+        return len(document.pages)

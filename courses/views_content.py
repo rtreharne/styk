@@ -58,7 +58,7 @@ def upload(request, course, block_pk):
     if not form.is_valid():
         return _render_block(request, course, block, upload_form=form)
     try:
-        start(block, form.kind, form.cleaned_data["material"].read())
+        start(block, form.kind, form.cleaned_data["material"].read(), form.cleaned_data["whole_pdf"])
     except CannotStart as error:
         messages.error(request, str(error))
     return redirect("block", pk=course.pk, block_pk=block.pk)

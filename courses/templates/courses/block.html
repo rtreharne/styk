@@ -62,13 +62,14 @@
 {% if not drafting %}
 <h2>{% if objectives %}Draft again from a file{% else %}Draft from a file{% endif %}</h2>
 {% if objectives %}<p class="warning">A new draft <strong>replaces</strong> every objective and note above, including your edits. Questions and students' answers for this block are removed too.</p>{% endif %}
-<p class="small">STYK does not keep your file. Its text is sent to Anthropic's Claude to draft the objectives and notes, so remove names and other personal details first. Pictures are not read.</p>
+<p class="small">STYK does not keep your file. Its text is sent to Anthropic's Claude to draft the objectives and notes, so remove names and other personal details first. Pictures are not read, unless you choose to send a whole PDF. Equations typed in Word or PowerPoint are read; in a PDF they are often garbled.</p>
 <form method="post" action="{% url 'block_upload' course.pk unit.pk %}" enctype="multipart/form-data">
   {% csrf_token %}
   {{ upload_form.material.errors }}
   <p><label for="{{ upload_form.material.id_for_label }}">{{ upload_form.material.label }}</label><br>{{ upload_form.material }}</p>
   {{ upload_form.rights.errors }}
   <p class="check">{{ upload_form.rights }} <label for="{{ upload_form.rights.id_for_label }}">{{ upload_form.rights.label }}</label></p>
+  <p class="check">{{ upload_form.whole_pdf }} <label for="{{ upload_form.whole_pdf.id_for_label }}">{{ upload_form.whole_pdf.label }}</label></p>
   <button class="button" type="submit">Upload and draft</button>
 </form>
 {% endif %}

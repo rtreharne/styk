@@ -18,6 +18,8 @@ class DraftJob(models.Model):
 
     block = models.ForeignKey("courses.Block", models.CASCADE, related_name="jobs")
     kind = models.CharField(max_length=4)
+    # The creator asked for the whole PDF to be sent, pictures included.
+    send_pdf = models.BooleanField(default=False)
     status = models.CharField(max_length=7, choices=Status, default=Status.QUEUED)
     # Our own wording only, safe to show.
     message = models.TextField(blank=True)

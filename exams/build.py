@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from courses.models import Objective
+from drafting.science import block_is_mathematical
 from llm import budget, client
 from practice.generate import generate
 from practice.models import Question
@@ -56,7 +57,8 @@ def step(exam_id):
     course = exam.course
     try:
         made = generate(objective.text, objective.notes, existing,
-                        budget.Payer(course=course, creator=course.creator))
+                        budget.Payer(course=course, creator=course.creator), printable=True,
+                        maths=block_is_mathematical(objective.block))
     except budget.BudgetExceeded:
         return _finish(exam, OUT_OF_MONEY)
     except client.ModelError as error:

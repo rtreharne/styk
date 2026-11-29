@@ -5,9 +5,10 @@ import re
 
 from pydantic import BaseModel
 
-from courses.templatetags.richtext import maths_problem
+from courses.templatetags.richtext import has_maths, maths_problem
+from drafting.science import looks_mathematical
 from llm import client
-from llm.style import BRITISH, CODE_IN_BACKTICKS
+from llm.style import BRITISH, CODE_IN_BACKTICKS, MATHS
 from practice import checks, marking
 
 
@@ -81,6 +82,17 @@ VERIFY_SYSTEM = (
 )
 
 
+# Added to either system prompt where the notes have maths.
+SCIENCE = (
+    "\nPitch the questions at the level of the notes. Any quantity in a question must be physically "
+    "realistic, such as a speed of sound in air near $340\\,\\mathrm{m\\,s^{-1}}$, and values that are "
+    "linked by a law must agree with it. Work every calculation through before giving its options, "
+    "and make the wrong options the results of likely mistakes.\n"
+)
+# The paper exam cannot print LaTeX yet.
+PLAIN_MATHS = "\nDo not use LaTeX or dollar signs. Write any maths in plain Unicode text."
+
+
 def _stem(written):
     code = "\n".join(l for l in written.code.strip("\n").split("\n") if not l.lstrip().startswith("```"))
     if not code.strip():
@@ -100,7 +112,7 @@ WRITTEN_SYSTEM = (
 )
 
 
-def generate(objective_text, notes, existing_stems, payer, written=False):
+def generate(objective_text, notes, existing_stems, payer, written=False, printable=False, maths=False):
     """Return the questions that passed, as dicts ready to save. May be empty."""
     avoid = "".join(f"<existing>{s}</existing>\n" for s in existing_stems[-10:])
     # Left to itself the model favours three, so the number is drawn here.
@@ -108,7 +120,13 @@ def generate(objective_text, notes, existing_stems, payer, written=False):
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"
               f"In the maq, exactly {right} of the 5 options are correct. Its stem must not say or hint how many.\n"
               f"Write questions different from these:\n{avoid}")
-    pair = client.ask("questions", system=SYSTEM + (WRITTEN_SYSTEM if written else ""), user=prompt,
+    # The caller says if the rest of the block has maths, so that one block reads alike.
+    maths = maths or looks_mathematical(f"{objective_text}\n{notes}")
+    system = SYSTEM + (WRITTEN_SYSTEM if written else "")
+    if maths:
+        system = system.replace("university practice questions", "practice questions")
+        system += SCIENCE + (PLAIN_MATHS if printable else MATHS)
+    pair = client.ask("questions", system=system, user=prompt,
                       schema=Trio if written else Pair, payer=payer, max_tokens=8_000 if written else 6_000)
 
     candidates = []
@@ -121,8 +139,9 @@ def generate(objective_text, notes, existing_stems, payer, written=False):
         }
         seen = existing_stems + [c["stem"] for c in candidates]
         if len(question["stem"]) <= 6_000 and not maths_problem(question["explanation"]) and not (
-            checks.generated_problem(kind, question["stem"], question["options"], seen)
-        ):
+            checks.generated_problem(kind, question["stem"], question["options"], seen,
+                                     maths=maths and not printable)
+        ) and not (printable and has_maths(question["stem"], *(o["text"] for o in question["options"]))):
             candidates.append(question)
     passed = _verified(candidates, notes, payer) if candidates else []
     if written:

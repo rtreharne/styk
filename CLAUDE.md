@@ -11,8 +11,8 @@ The first creators STYK is designed for are **lecturers**. Any signed-in user ca
 **Status:** build steps 1 to 5 are done: sign-in; courses and share links; drafting objectives from
 uploads within the spending limits; multiple-choice and multiple-answer practice with scoring,
 coverage decay and the integrity rules; and written-answer questions with the alignment bar and
-their on/off switches. Physics checkpoint 1
-(maths display) is done. Build one step at a time, and only when asked.
+their on/off switches. Physics checkpoints 1
+(maths display) and 2 (equations in uploads, maths-aware drafting and questions) are done. Build one step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
@@ -334,7 +334,7 @@ back on). Copy, cut, paste and drop still apply.
 - Keep secrets in `.env`, which is never committed.
 - Test scoring, eligibility rules, permissions, usage limits and upload deletion thoroughly.
 
-## Planned: OCR A level Physics (checkpoint 1 built)
+## Planned: OCR A level Physics (checkpoints 1 and 2 built)
 
 The next direction is a physics course for OCR A level, with **numerical** questions, properly set
 maths and generated graphs. This section is a plan. Build nothing more from it until asked, and settle
@@ -404,7 +404,11 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
 - Units and physical constants come from tables in code, not from the model.
 - Paper exams need their own maths rendering (reportlab cannot draw MathML; matplotlib mathtext
   is the candidate).
-- Extraction must keep equations. **Confirmed for DOCX** (November 2026): the current reader drops every
+- **Built:** Word and PowerPoint equations become LaTeX in code (`drafting/extraction/equations.py`).
+  A creator may tick to send a whole PDF (20 pages at most), pictures included; it is off by
+  default and the privacy page says so. In one 8-page test it cost $0.0034 against $0.0019 for text.
+  The model is asked for LaTeX only where there is maths (`drafting/science.py`).
+- Extraction must keep equations. **Confirmed for DOCX** (before checkpoint 2) (November 2026): the current reader drops every
   typed equation, including inline values. PDF keeps the symbols but scrambles fractions and
   powers. PPTX is probably the same as DOCX, but is untested. Test with real physics material. If extraction is
   not good enough, send the PDF itself to the model in the request (never its file storage) and

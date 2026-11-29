@@ -12,6 +12,9 @@ REFERS_TO_CODE = re.compile(
     r"\b(following (code|function|snippet|loop|script)|(code|function|snippet|loop|script) (below|above|shown))\b",
     re.I,
 )
+# Where the notes have maths, it is LaTeX in the questions too.
+_UNSET_MATHS = re.compile(r"[α-ωΔΘΛΣΦΨΩµ²³⁰¹⁴-⁹⁻₀-₉×°√≈≤≥±∝]")
+_NOT_PROSE = re.compile(r"```.*?```|`[^`\n]*`|\$\$.+?\$\$|\$[^$\n]+\$", re.S)
 # "Which two statements...", "Select 3": the student must not be told how many to choose.
 SAYS_HOW_MANY = re.compile(
     r"\b(which|select|choose|identify|pick|name)\s+(the\s+)?(two|three|2|3)\b"
@@ -46,12 +49,14 @@ def structure_problem(kind, stem, options):
     return None
 
 
-def generated_problem(kind, stem, options, existing_stems):
+def generated_problem(kind, stem, options, existing_stems, maths=False):
     """Further rules for questions written by the model."""
     if problem := structure_problem(kind, stem, options):
         return problem
     if maths_problem(stem, *(o["text"] for o in options)):
         return "has maths that cannot be shown"
+    if maths and any(_UNSET_MATHS.search(_NOT_PROSE.sub(" ", t)) for t in (stem, *(o["text"] for o in options))):
+        return "has maths that is not written as LaTeX"
     if UNSEEN.search(stem):
         return "refers to material the student cannot see"
     if REFERS_TO_CODE.search(stem) and "```" not in stem:
@@ -81,9 +86,17 @@ def open_problem(stem, existing_stems):
     return None
 
 
+def _seen_length(text):
+    """Roughly what a student sees: LaTeX commands are far longer than their symbols."""
+    if "$" not in text:
+        return len(text)
+    text = re.sub(r"\\(mathrm|text|dfrac|frac|left|right)(?![A-Za-z])|\\[,;]", "", text)
+    return len(re.sub(r"[{}$^_]", "", re.sub(r"\\[A-Za-z]+", "x", text)))
+
+
 def _length_gives_it_away(options):
-    right = [len(o["text"]) for o in options if o["correct"]]
-    wrong = [len(o["text"]) for o in options if not o["correct"]]
+    right = [_seen_length(o["text"]) for o in options if o["correct"]]
+    wrong = [_seen_length(o["text"]) for o in options if not o["correct"]]
     mean_right, mean_wrong = sum(right) / len(right), sum(wrong) / len(wrong)
     # Short answers such as numbers vary by a few characters without meaning anything.
     return abs(mean_right - mean_wrong) > 20 and mean_right > 1.6 * mean_wrong

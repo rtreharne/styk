@@ -3,6 +3,7 @@
 Nothing here logs or stores prompts or replies: they can contain a creator's uploaded text.
 """
 
+import base64
 import json
 import re
 
@@ -14,6 +15,8 @@ from llm import budget, pricing
 
 # Allowance for the schema and message framing when estimating a prompt's size.
 OVERHEAD_TOKENS = 2_000
+# Generous: a page is sent as both its text and a picture of it.
+TOKENS_PER_PDF_PAGE = 5_000
 # Not tab or line ends. In a reply these are usually a damaged LaTeX command, such as \frac.
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -34,18 +37,27 @@ def _client(timeout, retries):
     return anthropic.Anthropic(timeout=timeout, max_retries=retries)
 
 
-def ask(task, *, system, user, schema, payer, max_tokens, effort="low", timeout=120, retries=1):
-    """Make one structured call within the budget and return a validated `schema` instance."""
+def ask(task, *, system, user, schema, payer, max_tokens, effort="low", timeout=120, retries=1,
+        pdf=None, pdf_pages=0):
+    """Make one structured call within the budget and return a validated `schema` instance.
+
+    A PDF is sent inside the request, never to the provider's file storage.
+    """
     model = settings.LLM_MODELS[task]
     # A token is at least one byte, so the byte length can only overestimate the tokens.
     most_input = len(system.encode()) + len(user.encode()) + OVERHEAD_TOKENS
+    content = user
+    if pdf:
+        most_input += pdf_pages * TOKENS_PER_PDF_PAGE
+        source = {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(pdf).decode()}
+        content = [{"type": "document", "source": source}, {"type": "text", "text": user}]
     call = budget.reserve(payer, task, model, pricing.cost_microusd(model, most_input, max_tokens))
     try:
         reply = _client(timeout, retries).messages.create(
             model=model,
             max_tokens=max_tokens,
             system=system,
-            messages=[{"role": "user", "content": user}],
+            messages=[{"role": "user", "content": content}],
             output_config={
                 "effort": effort,
                 "format": {"type": "json_schema", "schema": anthropic.transform_schema(schema)},

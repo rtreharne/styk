@@ -24,7 +24,7 @@ class Judgement(BaseModel):
 SYSTEM = (
     "You mark a student's short answer against a rubric. Judge meaning, not wording: accept "
     "informal language, other words, spelling and grammar mistakes, and code or symbols that "
-    "express the idea. An idea is present only if the answer actually states or clearly shows "
+    "express the idea, including maths typed as plain text. An idea is present only if the answer actually states or clearly shows "
     "it; a list of keywords, a restatement of the question or a vague gesture does not count.\n"
     "Report for each core and supporting idea whether it is present, and whether the answer "
     "asserts any listed misconception (mentioning one in order to reject it does not count).\n"

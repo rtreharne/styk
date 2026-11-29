@@ -20,7 +20,7 @@ class CannotStart(Exception):
     """The message is shown to the creator."""
 
 
-def start(block, kind, data):
+def start(block, kind, data, send_pdf=False):
     course = block.course
     try:
         budget.check(budget.Payer(course=course, creator=course.creator), 1)
@@ -37,7 +37,8 @@ def start(block, kind, data):
             raise CannotStart("This block is already being drafted.")
         if active.filter(block__course__creator=course.creator).count() >= MOST_AT_ONCE:
             raise CannotStart("Wait for your other drafts to finish first.")
-        job = DraftJob.objects.create(block=block, kind=kind, rights_confirmed_at=timezone.now())
+        job = DraftJob.objects.create(block=block, kind=kind, rights_confirmed_at=timezone.now(),
+                                      send_pdf=send_pdf and kind == "pdf")
 
     try:
         uploads.sweep()

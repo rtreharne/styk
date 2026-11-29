@@ -5,9 +5,10 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
+from drafting.science import looks_mathematical
 from drafting.verbatim import Source
 from llm import client
-from llm.style import BRITISH, CODE_IN_BACKTICKS
+from llm.style import BRITISH, CODE_IN_BACKTICKS, MATHS
 
 MAX_OBJECTIVES = 8
 MAX_OBJECTIVE_CHARS = 500
@@ -70,11 +71,21 @@ class Result:
     removed: int = 0
 
 
-def draft_block(text, payer):
-    # The material cannot close its own wrapper.
-    material = text.replace("</material>", "</ material>")
-    reply = client.ask("draft", system=SYSTEM, user=f"<material>\n{material}\n</material>",
-                       schema=Draft, payer=payer, max_tokens=16_000)
+def draft_block(text, payer, pdf=None, pdf_pages=0):
+    """`pdf` is the file itself, sent instead of its text when the creator asked for that."""
+    system = SYSTEM
+    if pdf or looks_mathematical(text):
+        system += "\n" + MATHS
+    if pdf:
+        # Said again here: with an attachment the instruction in the system prompt gets ignored.
+        user = ("The attached PDF is the material. In the objectives and notes, write every symbol and equation "
+                "as LaTeX between dollar signs, for example $x = \\dfrac{\\lambda D}{a}$, never in words or plain text.")
+    else:
+        # The material cannot close its own wrapper.
+        material = text.replace("</material>", "</ material>")
+        user = f"<material>\n{material}\n</material>"
+    reply = client.ask("draft", system=system, user=user, schema=Draft, payer=payer, max_tokens=16_000,
+                       pdf=pdf, pdf_pages=pdf_pages, timeout=240 if pdf else 120)
     objectives = [
         (o.objective.strip()[:MAX_OBJECTIVE_CHARS],
          [n.strip()[:MAX_NOTE_CHARS] for n in o.notes[:MAX_NOTES] if n.strip()]
@@ -93,7 +104,8 @@ def _without_copying(objectives, source, payer):
     if copied:
         try:
             numbered = "\n".join(f"<passage>\n{p}\n</passage>" for p in copied)
-            reply = client.ask("rewrite", system=REWRITE_SYSTEM, user=numbered, schema=Rewrites,
+            system = REWRITE_SYSTEM + ("\n" + MATHS if looks_mathematical(numbered) else "")
+            reply = client.ask("rewrite", system=system, user=numbered, schema=Rewrites,
                                payer=payer, max_tokens=8_000)
         except (client.ModelError, client.budget.BudgetExceeded):
             reply = Rewrites(passages=[])
