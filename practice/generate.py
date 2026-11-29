@@ -6,6 +6,7 @@ import re
 from pydantic import BaseModel
 
 from llm import client
+from llm.style import BRITISH, CODE_IN_BACKTICKS
 from practice import checks, marking
 
 
@@ -63,12 +64,11 @@ SYSTEM = (
     "breaks, and its language in code_language); otherwise leave both empty. Never refer to a "
     "function or variable whose definition you do not show: if the code calls a function that "
     "is not built into the language, define it in the code too.\n"
-    "Options are single lines, similar in length and detail, with code in backticks. No 'all of "
+    "Options are single lines, similar in length and detail. No 'all of "
     "the above'. mcq: exactly 4 options, exactly 1 correct. maq: exactly 5 options, 2 or 3 correct, "
     "each making a different claim.\n"
-    "In the stem, options and explanation, put every function name, variable, operator and code "
-    "expression in backticks.\n"
-    "Check any code and its output carefully. Give a short explanation of the correct answer."
+    "In the stem, options and explanation: " + CODE_IN_BACKTICKS + "\n"
+    "Check any code and its output carefully. Give a short explanation of the correct answer.\n" + BRITISH
 )
 VERIFY_SYSTEM = (
     "You are checking practice questions. For each, work out the answer yourself and give the "

@@ -136,6 +136,24 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 .rose { color: #2f6b3a; }
 .fell { color: #8c1d18; }
 
+/* A student's view of a course */
+.unit summary { font-size: 0.95rem; padding: 0.35rem 0; }
+.objectives { padding-left: 1.1rem; }
+.objectives li { margin-bottom: 0.9rem; }
+.course-end { border-top: 1px solid var(--line); margin-top: 2.2rem; padding-top: 0.6rem; }
+
+.practising { margin-top: 2rem; padding-top: 0.8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+
+/* Marked answers: the same boxes as the question. Tick, cross and words carry the meaning too. */
+.marked { list-style: none; padding: 0; margin: 1rem 0; }
+.said { flex: 1; min-width: 0; }
+.verdict { display: block; font-size: 0.8rem; }
+.sign { flex: none; font-family: system-ui, sans-serif; font-size: 1.2rem; font-weight: 700; line-height: 1.5; }
+.option.right { background: #edf6ee; border-color: #2f6b3a; }
+.option.wrong { background: #fbeeed; border-color: #8c1d18; }
+.right .sign { color: #2f6b3a; }
+.wrong .sign { color: #8c1d18; }
+
 /* Written answers */
 textarea#answer { display: block; width: 100%; font: inherit; font-size: 1rem; line-height: 1.5; padding: 0.6rem 0.7rem; border: 1px solid #8a8a8a; border-radius: 2px; background: var(--paper); color: var(--ink); resize: vertical; }
 .alignment progress { width: 100%; height: 0.7rem; margin-top: 0.6rem; accent-color: #2f6b3a; }

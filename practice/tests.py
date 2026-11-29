@@ -412,6 +412,21 @@ class StandingTests(PracticeTestCase):
         self.assertContains(page, "▼ 50</span>")
         self.assertContains(page, "down 50")
 
+    def test_the_objective_comes_after_the_question_and_is_labelled(self):
+        self.question()
+        self.start()
+        page = self.client.get(reverse("question", args=[Serving.objects.get().pk])).content.decode()
+        self.assertLess(page.index("Which one?"), page.index("<summary>Learning objective</summary>"))
+        self.assertEqual(page.count("<p>First</p>"), 1)
+
+    def test_marked_options_are_shaded_by_how_they_turned_out(self):
+        serving = self.attempt(question=self.question(kind="mcq"), correct=False)
+        Serving.objects.filter(pk=serving.pk).update(chosen=[1])
+        page = self.client.get(reverse("question", args=[serving.pk])).content.decode()
+        self.assertEqual((page.count('class="option right"'), page.count('class="option wrong"')), (1, 1))
+        self.assertEqual(page.count('class="option"'), 2)
+        self.assertEqual((page.count("✓"), page.count("✗")), (1, 1))
+
     def test_scores_show_while_answering_and_arrows_after(self):
         self.question()
         self.start()
