@@ -19,6 +19,13 @@ class LandingPageTests(TestCase):
     def test_a_missing_page_is_a_whole_page(self):
         self.assertContains(self.client.get("/nothing/"), "<h1>Page not found</h1>", status_code=404)
 
+    def test_pages_use_the_chosen_colours(self):
+        for chosen, shown in ((None, "light"), ("sepia", "sepia"), ("negative", "negative"), ("<x>", "light")):
+            self.client.cookies.clear()
+            if chosen:
+                self.client.cookies["styk_mode"] = chosen
+            self.assertContains(self.client.get("/"), f'data-mode="{shown}"')
+
     def test_health(self):
         self.assertEqual(self.client.get("/health/").json(), {"status": "ok"})
 

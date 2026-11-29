@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-mode="{{ colour_mode }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,7 @@
 <link rel="preload" href="{% static 'web/fonts/libre-baskerville-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{% static 'web/burr.webp' %}" as="image">
 <link rel="stylesheet" href="{% static 'web/styk.css' %}">
+<script src="{% static 'web/mode.js' %}" defer></script>
 </head>
 <body>
 
@@ -28,6 +29,7 @@
 <footer class="foot">
   <span class="mark">STYK</span>
   {% include "web/legal_links.html" %}
+  {% include "web/modes.html" %}
   <span>&copy; 2026</span>
 </footer>
 

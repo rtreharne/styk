@@ -11,7 +11,7 @@
   <h2 id="block-{{ block.pk }}">{{ block.title }}</h2>
   {% if block.published_at %}
     <p class="small">Score {{ block.score.percents.overall }}% · Coverage {{ block.score.percents.coverage }}%</p>
-    <p><a class="button" href="{% url 'practise' course.pk block.pk %}" aria-label="Practise {{ block.title }}">Practise</a></p>
+    <p class="go"><a class="button" href="{% url 'practise' course.pk block.pk %}" aria-label="Practise {{ block.title }}">Practise</a></p>
     {% with count=block.objectives.all|length %}
     <details>
       <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
