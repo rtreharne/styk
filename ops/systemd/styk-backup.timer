@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up STYK every night
+
+[Timer]
+OnCalendar=*-*-* 02:30
+RandomizedDelaySec=15m
+# Catch up if the machine was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

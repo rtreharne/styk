@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up the live STYK database
+
+[Service]
+Type=oneshot
+ExecStart=%h/styk/ops/backup.sh

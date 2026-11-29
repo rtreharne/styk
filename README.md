@@ -26,7 +26,38 @@ This publishes to the live site. Migrations run when the container starts.
 docker compose up -d --build
 ```
 
-The database is in the `styk_pgdata` volume. It is not backed up yet.
+The database is in the `styk_pgdata` volume.
+
+## Backups
+
+`ops/backup.sh` dumps the live database to `~/backups/styk` (readable only by you) and deletes
+dumps more than 14 days old. To run it every night:
+
+```bash
+cp ops/systemd/styk-backup.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now styk-backup.timer
+```
+
+Check on it with `systemctl --user status styk-backup` (nothing alerts you if it fails), and now and
+then prove that the newest dump restores:
+
+```bash
+ops/check-backup.sh
+```
+
+To put a dump back (the site is down while it runs):
+
+```bash
+ops/restore.sh ~/backups/styk/styk-<time>.dump
+docker compose up -d
+```
+
+A restore brings back anything deleted since the dump, including accounts, courses and takedowns, so
+delete those again. It also forgets model spending since then, which counts towards the monthly cap.
+
+Backups hold personal data. They are on the same disk as the database, so they do not protect
+against losing the machine. `.env` is not included; keep a copy of it somewhere safe.
 
 ## Sign-in providers
 
