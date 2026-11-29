@@ -386,6 +386,46 @@ class PageAwaySwitchedOffTests(PracticeTestCase):
         self.assertNotContains(page, "leave an open question")
 
 
+class StandingTests(PracticeTestCase):
+    def standing(self, serving):
+        return {label: (percent, change) for label, percent, change
+                in scoring.standing(self.student, serving, self.block, NOW)}
+
+    def test_the_latest_answer_shows_what_it_changed(self):
+        right = self.attempt(self.first, ago=timedelta(minutes=2))
+        self.assertEqual(self.standing(right),
+                         {"Score": (50, 50), "Mastery": (100, 100), "Coverage": (50, 50)})
+        wrong = self.attempt(self.second, correct=False)
+        self.assertEqual(self.standing(wrong), {"Score": (25, -25), "Mastery": (50, -50), "Coverage": (50, 0)})
+        # No longer the latest: what it changed can no longer be told from what came after.
+        self.assertEqual({change for _, change in self.standing(right).values()}, {None})
+
+    def test_fading_since_earlier_answers_is_not_counted_as_a_change(self):
+        self.attempt(self.first, ago=14 * DAY)
+        latest = self.attempt(self.first, correct=False)
+        self.assertEqual(self.standing(latest)["Coverage"], (25, 0))
+
+    def test_a_fall_is_shown_without_a_minus_sign(self):
+        self.attempt(self.first, ago=timedelta(minutes=2))
+        wrong = self.attempt(self.second, correct=False)
+        page = self.client.get(reverse("question", args=[wrong.pk]))
+        self.assertContains(page, "▼ 50</span>")
+        self.assertContains(page, "down 50")
+
+    def test_scores_show_while_answering_and_arrows_after(self):
+        self.question()
+        self.start()
+        serving = Serving.objects.get()
+        url = reverse("question", args=[serving.pk])
+        page = self.client.get(url)
+        self.assertContains(page, "Mastery 0%")
+        self.assertNotContains(page, "▲")
+        self.client.post(url, {"option": self.positions(serving)})
+        self.assertContains(self.client.get(url), "up 100")
+        self.attempt(self.second, correct=False)
+        self.assertNotContains(self.client.get(url), "up 100")
+
+
 class GenerationTests(PracticeTestCase):
     def run_generate(self, pair, verdicts=AGREE, existing=()):
         with mock.patch.object(client, "ask", side_effect=[pair, verdicts]) as ask, \

@@ -129,6 +129,13 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 .totals th, .totals td { text-align: left; vertical-align: top; font-weight: 400; padding: 0.55rem 0.4rem 0.55rem 0; border-bottom: 1px solid var(--line); }
 .totals thead th { color: var(--muted); font-size: 0.85rem; overflow-wrap: normal; }
 
+/* Scores beside a question: quiet, with the arrow and not only its colour showing direction. */
+.standing { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; list-style: none; margin: 0; padding: 0 0 0.6rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+.standing li { white-space: nowrap; }
+.rose, .fell { font-size: 0.72rem; margin-left: 0.15rem; }
+.rose { color: #2f6b3a; }
+.fell { color: #8c1d18; }
+
 /* Written answers */
 textarea#answer { display: block; width: 100%; font: inherit; font-size: 1rem; line-height: 1.5; padding: 0.6rem 0.7rem; border: 1px solid #8a8a8a; border-radius: 2px; background: var(--paper); color: var(--ink); resize: vertical; }
 .alignment progress { width: 100%; height: 0.7rem; margin-top: 0.6rem; accent-color: #2f6b3a; }

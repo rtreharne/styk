@@ -121,6 +121,7 @@ def question(request, serving_pk):
         },
         "options": [] if is_written else answers.shown_options(serving),
         "is_written": is_written,
+        "standing": scoring.standing(request.user, serving, block),
         "away_counts": settings.PAGE_AWAY_COUNTS,
         "typed": typed,
         "max_chars": marking.MAX_ANSWER_CHARS,

@@ -52,11 +52,13 @@ def coverage_at(last_success, now, half_life_days):
     return 0.5 ** (age_days / half_life_days)
 
 
-def block_score(student, block, now=None):
+def block_score(student, block, now=None, without=None):
+    """`without` leaves one attempt out, to show what it changed."""
     now = now or timezone.now()
     objectives = list(block.objectives.all())
     attempts = list(
         Serving.objects.filter(student=student, objective__in=objectives, submitted_at__isnull=False)
+        .exclude(pk=without)
         .values_list("objective_id", "correct", "ineligible", "submitted_at")
     )
     scores = []
@@ -75,6 +77,23 @@ def block_score(student, block, now=None):
         mastery=sum(1 for a in attempts if a[1]) / len(attempts) if attempts else 0.0,
         coverage=sum(s.coverage for s in scores) / len(scores) if scores else 0.0,
     )
+
+
+def standing(student, serving, block, now=None):
+    """[(label, percent, change), ...] to show beside a question.
+
+    `change` is the points this answer moved the figure, both worked out at the same moment so that
+    fading does not count. It is None before submitting, and on an answer that is no longer the latest.
+    """
+    now = now or timezone.now()
+    percents = block_score(student, block, now).percents
+    before = None
+    if serving.submitted_at and not Serving.objects.filter(
+        student=student, block=block, submitted_at__gt=serving.submitted_at
+    ).exists():
+        before = block_score(student, block, now, without=serving.pk).percents
+    return [(label, percents[name], None if before is None else percents[name] - before[name])
+            for label, name in (("Score", "overall"), ("Mastery", "mastery"), ("Coverage", "coverage"))]
 
 
 def course_score(block_scores):

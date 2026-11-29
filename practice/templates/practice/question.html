@@ -3,6 +3,11 @@
 {% block title %}Question{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
+<ul class="standing" aria-label="Your scores for this block">
+  {% for label, percent, change in standing %}
+  <li>{{ label }} {{ percent }}%{% if change > 0 %} <span class="rose"><span aria-hidden="true">▲ {{ change }}</span><span class="unseen">up {{ change }}</span></span>{% elif change < 0 %}{% with fall=change|stringformat:"d"|slice:"1:" %} <span class="fell"><span aria-hidden="true">▼ {{ fall }}</span><span class="unseen">down {{ fall }}</span></span>{% endwith %}{% endif %}</li>
+  {% endfor %}
+</ul>
 <p class="small">{{ serving.objective.text|inline_code }}</p>
 
 {% if serving.submitted_at %}
