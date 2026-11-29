@@ -16,7 +16,7 @@ class User(AbstractBaseUser):
 
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=150, blank=True)
-    # Required: no account exists without the over-16 confirmation.
+    # Required: no account exists without the over-18 confirmation.
     age_confirmed_at = models.DateTimeField()
     date_joined = models.DateTimeField(default=timezone.now)
     is_active = models.BooleanField(default=True)

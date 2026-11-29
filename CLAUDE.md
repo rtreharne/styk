@@ -46,7 +46,7 @@ In:
 - Practice with MCQ, MAQ and WAQ questions, with scores.
 - Branding a course with its creator's colours, fonts and logo.
 - Copying another creator's course.
-- Users aged **16 and over**.
+- Users aged **18 and over**.
 
 Out for now:
 
@@ -73,9 +73,9 @@ Out for now:
 - Use a maintained library (`django-allauth` is the candidate). Do not hand-roll OAuth.
 - Never merge two accounts just because their email addresses match, unless both providers have
   verified it.
-- Users must be 16 or over, and confirm this at sign-up. Under-18s bring extra duties (the ICO
-  Children's Code): use high-privacy defaults, plain-language notices and no profiling or nudges
-  to share data. Check the model provider's usage policy on minors before launch.
+- Users must be 18 or over, and confirm this at sign-up. Allowing under-18s would bring the model
+  provider's rules for products serving minors and the ICO Children's Code. A tick is self-declared:
+  it does not by itself settle whether children are likely to access STYK (Online Safety Act).
 - Collect only what is needed to identify a returning user. Users can delete their account, which also deletes
   the courses they created.
 - A published course is joined through its share link, after signing in. It is not listed publicly.

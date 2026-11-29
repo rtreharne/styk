@@ -100,7 +100,7 @@ class SignUpTests(SignInTestCase):
         self.assertRedirects(response, reverse("socialaccount_signup"), fetch_redirect_response=False)
         self.assertEqual(User.objects.count(), 0)
         page = self.client.get(response["Location"])
-        for text in ("I am 16 or over", "Ada Lovelace", "ada@example.org", f"an ID from {provider}"):
+        for text in ("I am 18 or over", "Ada Lovelace", "ada@example.org", f"an ID from {provider}"):
             self.assertContains(page, text)
         self.assertRedirects(self.confirm(age_confirmed="on"), reverse("dashboard"))
         user = User.objects.get()
@@ -118,7 +118,7 @@ class SignUpTests(SignInTestCase):
     def test_no_account_without_age_confirmation(self):
         self.github()
         response = self.confirm()
-        self.assertContains(response, "You need to be 16 or over")
+        self.assertContains(response, "You need to be 18 or over")
         self.assertEqual(User.objects.count(), 0)
         self.assertEqual(SocialAccount.objects.count(), 0)
         self.assertFalse(self.signed_in())

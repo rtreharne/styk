@@ -14,8 +14,8 @@ class NameForm(forms.ModelForm):
 
 class SignupForm(SocialSignupForm):
     age_confirmed = forms.BooleanField(
-        label="I am 16 or over",
-        error_messages={"required": "You need to be 16 or over to use STYK."},
+        label="I am 18 or over",
+        error_messages={"required": "You need to be 18 or over to use STYK."},
     )
 
     def __init__(self, *args, **kwargs):
