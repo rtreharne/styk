@@ -38,5 +38,5 @@ def rich(text):
         if index + 2 < len(pieces):
             language, code = pieces[index + 1], pieces[index + 2].rstrip("\n")
             label = f"{language} code" if language else "code"
-            html.append(f'<pre tabindex="0" aria-label="{escape(label)}"><code>{escape(code)}</code></pre>')
+            html.append(f'<pre tabindex="0" role="group" aria-label="{escape(label)}"><code>{escape(code)}</code></pre>')
     return mark_safe("".join(html))

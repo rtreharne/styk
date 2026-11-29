@@ -358,4 +358,4 @@ class ReviewTests(DraftingTestCase):
 
     def test_code_blocks_render_with_spacing(self):
         html = rich("Look:\n```r\nif (x) {\n  y\n}\n```\nDone.")
-        self.assertEqual(html, '<p>Look:</p><pre tabindex="0" aria-label="r code"><code>if (x) {\n  y\n}</code></pre><p>Done.</p>')
+        self.assertEqual(html, '<p>Look:</p><pre tabindex="0" role="group" aria-label="r code"><code>if (x) {\n  y\n}</code></pre><p>Done.</p>')

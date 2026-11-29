@@ -37,7 +37,10 @@ body {
 .foot .mark { letter-spacing: 0.4em; }
 
 /* The name surfaces letter by letter, then the rule draws out and the text follows. */
-.wordmark > span > span { display: inline-block; animation: unveil 1.4s cubic-bezier(0.2, 0.6, 0.2, 1) both; animation-delay: calc(0.2s + var(--i) * 0.14s); }
+.wordmark > span > span { display: inline-block; animation: unveil 1.4s cubic-bezier(0.2, 0.6, 0.2, 1) both; animation-delay: 0.2s; }
+.wordmark > span > span:nth-child(2) { animation-delay: 0.34s; }
+.wordmark > span > span:nth-child(3) { animation-delay: 0.48s; }
+.wordmark > span > span:nth-child(4) { animation-delay: 0.62s; }
 .rule { animation: draw 0.8s cubic-bezier(0.4, 0, 0.2, 1) 1.4s both; }
 .lede { animation: rise 0.8s ease-out 1.9s both; }
 .sublede { animation: rise 0.8s ease-out 2.1s both; }
@@ -54,6 +57,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .enter { margin: 1.6rem 0 0; font-size: 0.95rem; animation: rise 0.8s ease-out 2.3s both; }
 .skip { position: absolute; left: -999rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: 0.5rem; }
 .bar {
   display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center;
@@ -123,7 +127,7 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 /* Cohort totals */
 .totals { width: 100%; border-collapse: collapse; }
 .totals th, .totals td { text-align: left; vertical-align: top; font-weight: 400; padding: 0.55rem 0.4rem 0.55rem 0; border-bottom: 1px solid var(--line); }
-.totals thead th { color: var(--muted); font-size: 0.85rem; }
+.totals thead th { color: var(--muted); font-size: 0.85rem; overflow-wrap: normal; }
 
 /* Written answers */
 textarea#answer { display: block; width: 100%; font: inherit; font-size: 1rem; line-height: 1.5; padding: 0.6rem 0.7rem; border: 1px solid #8a8a8a; border-radius: 2px; background: var(--paper); color: var(--ink); resize: vertical; }

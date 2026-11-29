@@ -1,5 +1,6 @@
 """A member practising a published block."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
@@ -48,6 +49,7 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
         "open": selection.open_serving(request.user, block),
         "writing": writing,
         "nothing": nothing,
+        "away_counts": settings.PAGE_AWAY_COUNTS,
     })
 
 
@@ -119,6 +121,7 @@ def question(request, serving_pk):
         },
         "options": [] if is_written else answers.shown_options(serving),
         "is_written": is_written,
+        "away_counts": settings.PAGE_AWAY_COUNTS,
         "typed": typed,
         "max_chars": marking.MAX_ANSWER_CHARS,
         # The rubric reaches the page only once the answer is in.

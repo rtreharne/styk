@@ -29,6 +29,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "web.middleware.HttpsRedirectMiddleware",
+    "web.middleware.ContentSecurityPolicyMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -115,6 +116,10 @@ SOCIALACCOUNT_PROVIDERS = {
 # Who runs this copy, named on the legal pages. Both must be set for those pages to appear.
 OPERATOR_NAME = os.environ.get("STYK_OPERATOR_NAME", "").strip()
 CONTACT_EMAIL = os.environ.get("STYK_CONTACT_EMAIL", "").strip()
+
+# Whether leaving an open question stops it raising coverage. Off for the time being;
+# STYK_PAGE_AWAY_COUNTS=1 turns it back on. Copying and pasting count either way.
+PAGE_AWAY_COUNTS = os.environ.get("STYK_PAGE_AWAY_COUNTS", "0") == "1"
 
 # No email is sent yet.
 EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"

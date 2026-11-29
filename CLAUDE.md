@@ -269,6 +269,9 @@ do not copy that.
 
 ## Integrity: navigation and copy/paste
 
+**Temporarily off:** leaving a question has no effect for now (`STYK_PAGE_AWAY_COUNTS=1` turns it
+back on). Copy, cut, paste and drop still apply.
+
 - If a student navigates away (tab hidden, window blur, page unload) while a question is open,
   that attempt **cannot increase coverage**.
 - The same applies after a **copy, cut, paste or drop** on an open question.

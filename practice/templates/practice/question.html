@@ -6,7 +6,7 @@
 <p class="small">{{ serving.objective.text|inline_code }}</p>
 
 {% if serving.submitted_at %}
-  <h1 role="status">{% if serving.correct %}Correct{% else %}Not correct{% endif %}</h1>
+  <h1>{% if serving.correct %}Correct{% else %}Not correct{% endif %}</h1>
   <div class="stem">{{ question.stem|rich }}</div>
   {% if is_written %}
     <h2>Your answer</h2>
@@ -41,11 +41,15 @@
     </details>
   {% endif %}
 {% else %}
-  <p class="warning" role="status" data-notice {% if not serving.ineligible %}hidden{% endif %}>
-    This answer can no longer raise coverage, because <span data-why>{{ serving.get_ineligible_display }}</span>. It still counts towards mastery, and another question on this objective can build coverage.
-  </p>
+  <h1 class="unseen">Question</h1>
+  {# The live region is always there, so that what appears inside it is announced. #}
+  <div role="status">
+    <p class="warning" data-notice {% if not serving.ineligible %}hidden{% endif %}>
+      This answer can no longer raise coverage, because <span data-why>{{ serving.get_ineligible_display }}</span>. It still counts towards mastery, and another question on this objective can build coverage.
+    </p>
+  </div>
   {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
-  <form method="post" data-question="{% url 'question_left' serving.pk %}">
+  <form method="post" data-question="{% url 'question_left' serving.pk %}"{% if away_counts %} data-away{% endif %}>
     {% csrf_token %}
     <div class="stem" id="stem">{{ question.stem|rich }}</div>
     {% if is_written %}

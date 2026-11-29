@@ -1,5 +1,6 @@
 """Record what happens to an open question. The server alone decides correctness and eligibility."""
 
+from django.conf import settings
 from django.utils import timezone
 
 from practice.models import Serving
@@ -11,6 +12,8 @@ class BadAnswer(Exception):
 
 def mark_ineligible(serving, reason):
     """One-way: only an open, still-eligible question changes, and the first reason stands."""
+    if reason == Serving.Reason.LEFT and not settings.PAGE_AWAY_COUNTS:
+        return
     Serving.objects.filter(pk=serving.pk, submitted_at=None, set_aside_at=None, ineligible="").update(
         ineligible=reason
     )

@@ -1,4 +1,4 @@
-// Tell the server when an open question is left, or something is copied, cut, pasted or dropped.
+// Tell the server when something is copied, cut, pasted or dropped, and when an open question is left.
 // Nothing is blocked: keyboard and assistive technology work as usual. The server keeps the record.
 const form = document.querySelector("[data-question]");
 if (form) {
@@ -23,9 +23,12 @@ if (form) {
   };
 
   form.addEventListener("submit", () => { submitting = true; });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") record("left"); });
-  window.addEventListener("blur", () => record("left"));
-  window.addEventListener("pagehide", () => record("left"));
+  // Leaving the page only matters while the server says so.
+  if ("away" in form.dataset) {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") record("left"); });
+    window.addEventListener("blur", () => record("left"));
+    window.addEventListener("pagehide", () => record("left"));
+  }
   for (const type of ["copy", "cut", "paste", "drop"]) document.addEventListener(type, () => record("clipboard"));
   // A page restored by the Back button may be out of date.
   window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

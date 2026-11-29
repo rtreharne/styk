@@ -11,6 +11,14 @@ class LandingPageTests(TestCase):
     def test_home_renders(self):
         self.assertContains(self.client.get("/"), "Show that you know.")
 
+    def test_pages_forbid_inline_and_third_party_content(self):
+        response = self.client.get("/")
+        self.assertIn("default-src 'self'", response["Content-Security-Policy"])
+        self.assertNotContains(response, "style=")
+
+    def test_a_missing_page_is_a_whole_page(self):
+        self.assertContains(self.client.get("/nothing/"), "<h1>Page not found</h1>", status_code=404)
+
     def test_health(self):
         self.assertEqual(self.client.get("/health/").json(), {"status": "ok"})
 

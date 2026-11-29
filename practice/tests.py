@@ -1,7 +1,7 @@
 from datetime import timedelta
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -223,6 +223,7 @@ class SelectionTests(PracticeTestCase):
         self.assertEqual(self.client.get(status).json(), {"waiting": True})
 
 
+@override_settings(PAGE_AWAY_COUNTS=True)
 class AnsweringTests(PracticeTestCase):
     def open_one(self, kind="mcq"):
         self.question(self.first, kind=kind)
@@ -354,6 +355,35 @@ def fake_question(stem="What does a loop do?", correct=(0,), count=4, code="", t
 PAIR = Pair(mcq=fake_question(), maq=fake_question("Which statements about vectors hold?", (0, 1), 5))
 AGREE = Verdicts(verdicts=[Verdict(chosen=[1], answerable_without_other_material=True),
                            Verdict(chosen=[2, 1], answerable_without_other_material=True)])
+
+
+@override_settings(PAGE_AWAY_COUNTS=False)
+class PageAwaySwitchedOffTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.question()
+        self.start()
+        self.serving = Serving.objects.get()
+        self.url = reverse("question", args=[self.serving.pk])
+
+    def leave(self, reason):
+        self.client.post(reverse("question_left", args=[self.serving.pk]), {"reason": reason})
+        self.serving.refresh_from_db()
+        return self.serving.ineligible
+
+    def test_leaving_and_reopening_have_no_effect(self):
+        self.client.get(self.url)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, "data-away")
+        self.assertEqual(self.leave("left"), "")
+
+    def test_copy_and_paste_still_count(self):
+        self.assertEqual(self.leave("clipboard"), "clipboard")
+
+    def test_students_are_not_told_that_leaving_counts(self):
+        page = self.client.get(reverse("practise", args=[self.course.pk, self.block.pk]))
+        self.assertContains(page, "copy, cut, paste or drop")
+        self.assertNotContains(page, "leave an open question")
 
 
 class GenerationTests(PracticeTestCase):
