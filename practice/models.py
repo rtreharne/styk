@@ -117,3 +117,37 @@ class Report(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["question", "student"], name="one_report")]
+
+
+class NumericalTemplate(models.Model):
+    """A numerical question whose numbers code chooses. Checked before it is saved.
+
+    Only the creator sees these. Like a question, it is retired rather than changed.
+    """
+
+    objective = models.ForeignKey("courses.Objective", models.CASCADE, related_name="numerical_templates")
+    # Stem, variables, derived values, constraints, formula, answer unit and kind, solution, mistakes.
+    data = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    retired_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+
+class NumericalRun(models.Model):
+    """The progress of one request to write templates for a block."""
+
+    block = models.ForeignKey("courses.Block", models.CASCADE, related_name="numerical_runs")
+    # Ids of the objectives still to write for.
+    waiting = models.JSONField(default=list)
+    kept = models.PositiveIntegerField(default=0)
+    # Our own wording of each reason, with how often it applied.
+    rejected = models.JSONField(default=dict)
+    message = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    progressed_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]

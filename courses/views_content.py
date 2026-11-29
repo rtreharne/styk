@@ -13,6 +13,7 @@ from courses.forms import ObjectiveForm
 from courses.views_creator import creator_only
 from drafting.forms import UploadForm
 from courses.templatetags.richtext import maths_problem
+from drafting.science import looks_mathematical
 from drafting.start import CannotStart, start
 from practice.reports import reported_questions_by_block
 
@@ -29,6 +30,7 @@ def _render_block(request, course, block, upload_form=None):
             "course": course,
             "unit": block,
             "objectives": objectives,
+            "mathematical": any(looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),
             "job": job,
             "drafting": bool(job and job.is_active),
             "upload_form": upload_form or UploadForm(),
@@ -86,7 +88,8 @@ def edit_objective(request, course, block_pk, objective_pk=None):
                 block.objectives_changed()
             elif {"text", "notes"} & set(form.changed_data):
                 # Questions written from the old wording are no longer trusted.
-                form.instance.questions.filter(retired_at=None).update(retired_at=timezone.now())
+                for written in (form.instance.questions, form.instance.numerical_templates):
+                    written.filter(retired_at=None).update(retired_at=timezone.now())
         return redirect("block", pk=course.pk, block_pk=block.pk)
     heading = "Edit objective" if objective else "New objective"
     return render(request, "courses/objective_form.html",

@@ -1,0 +1,61 @@
+{% extends "web/base.html" %}
+{% load static richtext %}
+{% block title %}Numerical questions: {{ unit.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
+<h1>Numerical questions</h1>
+<p class="warning">Only you can see these. Students are not asked them yet. Please check the physics: the automatic checks miss things.</p>
+<p class="small">Each is a template. STYK chooses the numbers and calculates the answer. Three versions are shown: the smallest answer, the largest and one between.</p>
+
+{% if writing %}
+  <div data-drafting="{% url 'numerical_status' course.pk unit.pk %}">
+    <p role="status">Writing and checking, one objective at a time. This can take a few minutes. {{ run.kept }} kept so far, {{ run.waiting|length }} objective{{ run.waiting|length|pluralize }} still to start.</p>
+    <p class="small"><a href="{% url 'numerical' course.pk unit.pk %}">Refresh</a></p>
+  </div>
+{% else %}
+  {% if lost %}<p class="warning" role="alert">Writing stopped unexpectedly. You can start it again.</p>{% endif %}
+  {% if run.finished_at %}
+    <p role="status">Last time: {{ run.kept }} kept.{% if run.message %} {{ run.message }}{% endif %}</p>
+    {% if run.rejected %}<details><summary>Rejected by the checks</summary><ul class="small">{% for reason, count in run.rejected.items %}<li>{{ reason }}: {{ count }}</li>{% endfor %}</ul></details>{% endif %}
+  {% endif %}
+  <form method="post" action="{% url 'numerical_write' course.pk unit.pk %}">
+    {% csrf_token %}<button class="button" type="submit">Write {% if templates %}more {% endif %}numerical questions</button>
+  </form>
+{% endif %}
+
+{% if templates %}<p class="small"><a href="?values={{ next_seed }}">Show other numbers</a></p>{% endif %}
+{% for item in templates %}
+<section class="objective" aria-labelledby="t{{ item.pk }}">
+  <h2 id="t{{ item.pk }}">Template {{ forloop.counter }}</h2>
+  <p class="small">{{ item.objective.text|inline_code }}</p>
+  {% if item.problem %}<p class="warning">This no longer passes the checks: {{ item.problem }}.</p>{% endif %}
+  {% for version in item.versions %}
+    {% if forloop.first %}
+      <div class="stem">{{ version.question|rich }}</div>
+      <p><strong>Answer:</strong> {{ version.shown_answer|inline_code }}</p>
+      <details><summary>Worked solution</summary>{{ version.solution|rich }}</details>
+      {% if version.mistakes %}<details><summary>Likely mistakes</summary><ul>{% for mistake in version.mistakes %}<li>{{ mistake.answer|inline_code }}: {{ mistake.why|inline_code }}</li>{% endfor %}</ul></details>{% endif %}
+    {% else %}
+      <details><summary>Another version</summary>
+        <div class="stem">{{ version.question|rich }}</div>
+        <p><strong>Answer:</strong> {{ version.shown_answer|inline_code }}</p>
+      </details>
+    {% endif %}
+  {% endfor %}
+  <details><summary>How the numbers are chosen</summary>
+    <ul class="small">
+      {% for v in item.data.variables %}<li><code>{{ v.name }}</code>: {{ v.low }} to {{ v.high }} in steps of {{ v.step }} {{ v.unit }}</li>{% endfor %}
+      {% for d in item.data.derived %}<li><code>{{ d.name }}</code> = <code>{{ d.formula }}</code> {{ d.unit }}</li>{% endfor %}
+      {% for rule in item.data.constraints %}<li>only where <code>{{ rule }}</code> is above zero</li>{% endfor %}
+      <li>answer = <code>{{ item.data.formula }}</code> {{ item.data.answer_unit }} (values in SI units)</li>
+    </ul>
+  </details>
+  <form method="post" action="{% url 'numerical_retire' course.pk unit.pk item.pk %}">
+    {% csrf_token %}<button class="linklike" type="submit" aria-label="Remove template {{ forloop.counter }}">Remove</button>
+  </form>
+</section>
+{% empty %}
+<p>None yet.</p>
+{% endfor %}
+<script src="{% static 'drafting/status.js' %}" defer></script>
+{% endblock %}

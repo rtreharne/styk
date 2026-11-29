@@ -12,7 +12,8 @@ The first creators STYK is designed for are **lecturers**. Any signed-in user ca
 uploads within the spending limits; multiple-choice and multiple-answer practice with scoring,
 coverage decay and the integrity rules; and written-answer questions with the alignment bar and
 their on/off switches. Physics checkpoints 1
-(maths display) and 2 (equations in uploads, maths-aware drafting and questions) are done. Build one step at a time, and only when asked.
+(maths display) 2 (equations in uploads, maths-aware drafting and questions)
+and 3 (numerical templates, creator only) are done. Checkpoint 4 waits for the owner's review of a batch. Build one step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
@@ -334,7 +335,7 @@ back on). Copy, cut, paste and drop still apply.
 - Keep secrets in `.env`, which is never committed.
 - Test scoring, eligibility rules, permissions, usage limits and upload deletion thoroughly.
 
-## Planned: OCR A level Physics (checkpoints 1 and 2 built)
+## Planned: OCR A level Physics (checkpoints 1 to 3 built)
 
 The next direction is a physics course for OCR A level, with **numerical** questions, properly set
 maths and generated graphs. This section is a plan. Build nothing more from it until asked, and settle
@@ -433,6 +434,16 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
 - Common-mistake formulae give targeted feedback, and distractors when the question is printed as
   MCQ on a paper exam (Print Scan Grade marks bubbles only).
 - One answer per question in the first version. No multi-part questions.
+
+**Built (checkpoint 3):** `practice/numerical/`, with templates kept in their own table and seen
+only by the creator, who asks for them per block. Units, constants and plausible sizes by kind of
+quantity are tables in `units.py`. Every set of values is checked (a large sample past 5,000), and
+a second reading solves three filled-in versions and judges whether the physics is realistic.
+The owner approved running checkpoints 2 to 5, **pausing after 3 for their review**.
+
+Claude's reading of two test batches from original waves notes: of 16 kept, 11 good, 3 with wording
+faults and 2 beyond A level; after changes to the checks and instructions, 15 kept with no wrong
+answers found. Not yet the owner's judgement. About $0.04 and six minutes for an 8-objective block.
 
 ### Question mix
 
