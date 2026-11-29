@@ -10,6 +10,14 @@ REFERS_TO_CODE = re.compile(
     r"\b(following (code|function|snippet|loop|script)|(code|function|snippet|loop|script) (below|above|shown))\b",
     re.I,
 )
+# "Which two statements...", "Select 3": the student must not be told how many to choose.
+SAYS_HOW_MANY = re.compile(
+    r"\b(which|select|choose|identify|pick|name)\s+(the\s+)?(two|three|2|3)\b"
+    r"|\b(two|three|2|3)\s+(of\s+(the|these)\s+(following\s+)?)?(statements|options|answers|choices)\b",
+    re.I,
+)
+# Our own field names, which mean nothing to a student.
+FIELD_NAMES = re.compile(r"\bcode (field|_language)\b|\bcode_language\b", re.I)
 CATCH_ALL = re.compile(r"\b(all|none|both|neither) of (the )?(above|these)\b", re.I)
 
 
@@ -43,6 +51,10 @@ def generated_problem(kind, stem, options, existing_stems):
         return "refers to material the student cannot see"
     if REFERS_TO_CODE.search(stem) and "```" not in stem:
         return "refers to code it does not show"
+    if kind == "maq" and SAYS_HOW_MANY.search(stem):
+        return "says how many options are correct"
+    if FIELD_NAMES.search(stem):
+        return "mentions the code field"
     if any(CATCH_ALL.search(o["text"]) for o in options):
         return "has a catch-all option"
     if _length_gives_it_away(options):

@@ -460,6 +460,16 @@ class GenerationTests(PracticeTestCase):
                 _, ask = self.run_generate(PAIR)
             self.assertIn(f"exactly {number} of the 5 options", ask.call_args_list[0].kwargs["user"])
 
+    def test_a_stem_may_not_say_how_many_are_correct(self):
+        options = [o.model_dump() for o in fake_question(correct=(0, 1), count=5).options]
+        problem = lambda stem: checks.generated_problem("maq", stem, options, [])
+        for stem in ("Which two statements about loops hold?", "Select three that apply.", "Choose the 2 true ones.",
+                     "Pick two of these.", "Two of the following statements are true. Which?",
+                     "What does the code in the code field print?"):
+            self.assertIsNotNone(problem(stem), stem)
+        for stem in ("Which statements about a loop over two vectors hold?", "What happens when 3 is added?"):
+            self.assertIsNone(problem(stem), stem)
+
     def test_a_wrong_key_or_unanswerable_question_is_dropped(self):
         verdicts = Verdicts(verdicts=[Verdict(chosen=[3], answerable_without_other_material=True),
                                       Verdict(chosen=[1, 2], answerable_without_other_material=False)])
