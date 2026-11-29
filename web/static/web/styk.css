@@ -215,3 +215,19 @@ select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
 /* Right answers an objective needs */
 .needs fieldset { border: 0; padding: 0; margin: 0.4rem 0; }
 .needs input { width: 4.5rem; font: inherit; font-size: 1rem; padding: 0.25rem 0.4rem; margin: 0 0.6rem 0 0.2rem; border: 1px solid var(--edge); border-radius: 2px; background: var(--paper); color: var(--ink); }
+
+/* The way back through answered questions. Tick, cross and hidden words carry it, not only colour. */
+.history { margin: 0.8rem 0; }
+.chain { display: flex; list-style: none; margin: 0; padding: 0.35rem 0.25rem; overflow-x: auto; }
+.chain li { display: flex; align-items: center; flex: none; }
+.chain li + li::before { content: ""; width: 0.6rem; height: 2px; background: var(--rule); }
+.chain a { display: flex; align-items: center; justify-content: center; position: relative; width: 1.75rem; height: 1.75rem; border: 1px solid var(--edge); border-radius: 50%; text-decoration: none; font: 700 0.9rem/1 system-ui, sans-serif; }
+.chain a.right { background: var(--good-paper); border-color: var(--good); color: var(--good); }
+.chain a.wrong { background: var(--bad-paper); border-color: var(--bad); color: var(--bad); }
+.chain a.right::after { content: "✓"; content: "✓" / ""; }
+.chain a.wrong::after { content: "✗"; content: "✗" / ""; }
+.chain a.open::after { content: "?"; content: "?" / ""; }
+.chain a[aria-current] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chain a:focus-visible { outline-offset: 3px; }
+.steps { display: flex; gap: 1rem; margin: 0.2rem 0 0; }
+.steps .onward { margin-left: auto; }

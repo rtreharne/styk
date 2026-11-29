@@ -1,0 +1,16 @@
+{% load static %}{% if history.links %}
+<nav class="history" aria-label="Your answers in this block">
+  <ol class="chain">
+    {% for link in history.links %}
+    <li><a class="{{ link.state }}" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}><span class="unseen">Question {{ link.number }}, {% if link.state == "right" %}correct{% elif link.state == "wrong" %}not correct{% else %}not answered yet{% endif %}</span></a></li>
+    {% endfor %}
+  </ol>
+  {% if history.previous or history.next %}
+  <p class="steps small">
+    {% if history.previous %}<a href="{{ history.previous.url }}" rel="prev"><span aria-hidden="true">←</span> Previous</a>{% endif %}
+    {% if history.next %}<a class="onward" href="{{ history.next.url }}" rel="next">{% if history.next.state == "open" %}Your question{% else %}Newer{% endif %} <span aria-hidden="true">→</span></a>{% endif %}
+  </p>
+  {% endif %}
+</nav>
+<script src="{% static 'practice/history.js' %}" defer></script>
+{% endif %}

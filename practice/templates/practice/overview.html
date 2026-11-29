@@ -35,6 +35,11 @@
 
 <p class="small">Questions are written and written answers marked by AI, which can be wrong. You can report a question after answering it.</p>
 
+{% if history.links %}
+<h2>Your answers</h2>
+{% include "practice/chain.html" %}
+{% endif %}
+
 <h2>Your objectives</h2>
 <ul class="list">
   {% for item in score.objectives %}

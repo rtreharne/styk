@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.models import Block
-from practice import answers, marking, scoring, selection, written
+from practice import answers, history, marking, scoring, selection, written
 from practice.models import Progress, Report, Serving
 from practice.needs import needs
 
@@ -52,6 +52,7 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
         "writing": writing,
         "nothing": nothing,
         "away_counts": settings.PAGE_AWAY_COUNTS,
+        "history": history.chain(request.user, block),
     })
 
 
@@ -133,6 +134,8 @@ def question(request, serving_pk):
         "error": error,
         "reasons": Report.Reason.choices,
         "reported": Report.objects.filter(question=serving.question, student=request.user).exists(),
+        "history": history.chain(request.user, block, current=serving),
+        "has_open": selection.open_serving(request.user, block) is not None,
     })
 
 

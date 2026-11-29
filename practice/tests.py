@@ -441,6 +441,41 @@ class StandingTests(PracticeTestCase):
         self.assertNotContains(self.client.get(url), "up 100")
 
 
+class HistoryTests(PracticeTestCase):
+    def page(self, serving):
+        return self.client.get(reverse("question", args=[serving.pk]))
+
+    def test_the_chain_leads_back_through_answers_to_the_open_question(self):
+        first = self.attempt(self.first, correct=False, ago=2 * DAY)
+        second = self.attempt(self.first, ago=DAY)
+        self.question(self.second)
+        self.start()
+        still_open = Serving.objects.get(submitted_at=None)
+        history = self.page(second).context["history"]
+        self.assertEqual([link["state"] for link in history["links"]], ["wrong", "right", "open"])
+        self.assertEqual(history["previous"]["url"], reverse("question", args=[first.pk]))
+        self.assertEqual(history["next"]["url"], reverse("question", args=[still_open.pk]))
+        self.assertContains(self.page(second), "Return to your question")
+        self.assertIsNone(self.page(first).context["history"]["previous"])
+        self.assertIsNone(self.page(still_open).context["history"]["next"])
+
+    def test_looking_back_leaves_the_open_question_open(self):
+        old = self.attempt(ago=DAY)
+        self.question(self.second)
+        self.start()
+        self.page(old)
+        self.assertIsNone(Serving.objects.exclude(pk=old.pk).get().submitted_at)
+
+    def test_only_the_students_own_answers_are_linked(self):
+        mine = self.attempt()
+        other = make_user("ola@example.org")
+        Serving.objects.create(
+            student=other, block=self.block, objective=self.first, question=mine.question,
+            option_order=[0, 1, 2, 3], opened_at=NOW, submitted_at=NOW, chosen=[0], correct=True)
+        overview = self.client.get(reverse("practise", args=[self.course.pk, self.block.pk]))
+        self.assertEqual(len(overview.context["history"]["links"]), 1)
+
+
 class GenerationTests(PracticeTestCase):
     def run_generate(self, pair, verdicts=AGREE, existing=()):
         with mock.patch.object(client, "ask", side_effect=[pair, verdicts]) as ask, \
