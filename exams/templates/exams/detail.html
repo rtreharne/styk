@@ -1,0 +1,76 @@
+{% extends "web/base.html" %}
+{% load static richtext %}
+{% block title %}{{ exam.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'exams' course.pk %}">Exam papers</a></p>
+<h1>{{ exam.title }}</h1>
+<p class="small">{{ exam.get_status_display }} · {{ questions|length }} of {{ exam.wanted }} question{{ exam.wanted|pluralize }}</p>
+
+{% if exam.status == "writing" %}
+  {% if exam.is_stalled %}
+    <p class="warning" role="alert">Writing stopped unexpectedly.</p>
+    <form method="post" action="{% url 'exam_write' course.pk exam.pk %}">{% csrf_token %}<button class="button" type="submit">Carry on writing</button></form>
+  {% else %}
+    <div data-drafting="{% url 'exam_status' course.pk exam.pk %}">
+      <p role="status">Writing questions. A long exam can take several minutes; you can leave this page and come back.</p>
+      <p class="small"><a href="{% url 'exam' course.pk exam.pk %}">Refresh</a></p>
+    </div>
+  {% endif %}
+{% endif %}
+{% if exam.message %}<p class="warning">{{ exam.message }}</p>{% endif %}
+
+{% if exam.status == "final" %}
+  <h2>Print</h2>
+  <ol>
+    <li><a href="{% url 'exam_paper' course.pk exam.pk %}">Question paper</a>: one for each student.</li>
+    <li><a href="{% url 'exam_sheet' course.pk exam.pk %}">Answer sheet</a>: one for each student.</li>
+    <li><a href="{% url 'exam_key' course.pk exam.pk %}">Answer key</a>: print one, keep it away from students, and scan it with their sheets.</li>
+  </ol>
+  <h2>Mark</h2>
+  <p><a href="{{ exam.workspace_url }}" rel="noreferrer">Open this exam in Print Scan Grade</a>. The first time, it asks you to accept its usage policy. Anyone with that address can open it, so keep it to yourself.</p>
+  <p class="small">Check that each question's key is read correctly before releasing any marks. STYK receives no student numbers or results.</p>
+  <form method="post" action="{% url 'exam_reopen' course.pk exam.pk %}">
+    {% csrf_token %}
+    <p class="small">Reopening lets you change questions. Anything already printed must then be thrown away.</p>
+    <button class="linklike" type="submit">Reopen</button>
+  </form>
+{% elif exam.status == "review" %}
+  <p>Check every question and its marked answer. These are for a real assessment, and AI can be wrong.</p>
+  {% if short > 0 %}
+    <form method="post" action="{% url 'exam_write' course.pk exam.pk %}">{% csrf_token %}<button class="linklike" type="submit">Write the other {{ short }}</button></form>
+  {% endif %}
+{% endif %}
+
+{% if questions %}<h2>Questions and answers</h2>{% endif %}
+{% for question in questions %}
+<section class="objective" aria-labelledby="q{{ question.pk }}">
+  <h3 id="q{{ question.pk }}">Question {{ forloop.counter }}</h3>
+  <p class="small">{{ question.get_kind_display }}{% if question.objective %} · {{ question.objective.text|inline_code }}{% endif %}</p>
+  {{ question.stem|rich }}
+  <ol type="A">{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ol>
+  {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}
+  {% if exam.status == "review" %}
+  <div class="actions">
+    <a href="{% url 'exam_question_edit' course.pk exam.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>
+    <form method="post" action="{% url 'exam_question_remove' course.pk exam.pk question.pk %}">
+      {% csrf_token %}
+      <button class="linklike" type="submit" name="replace" value="1" aria-label="Replace question {{ forloop.counter }}">Replace</button>
+      <button class="linklike" type="submit" aria-label="Remove question {{ forloop.counter }}">Remove</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if exam.status == "review" and questions %}
+  <h2>Make final</h2>
+  <form method="post" action="{% url 'exam_finalise' course.pk exam.pk %}">
+    {% csrf_token %}
+    {{ form.checked.errors }}
+    <p class="check">{{ form.checked }} <label for="{{ form.checked.id_for_label }}">{{ form.checked.label }}</label></p>
+    <button class="button" type="submit">Make final and get the papers</button>
+  </form>
+{% endif %}
+<p><a href="{% url 'exam_delete' course.pk exam.pk %}">Delete this exam</a></p>
+<script src="{% static 'drafting/status.js' %}" defer></script>
+{% endblock %}

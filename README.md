@@ -90,6 +90,12 @@ docker compose exec web python manage.py takedown <number> --reason "What the cr
 docker compose exec web python manage.py takedown <number> --lift
 ```
 
+## Paper exams
+
+STYK writes the question paper; Print Scan Grade makes the answer sheet and key and marks the scans.
+Set the same random token (`openssl rand -hex 32`) as `PSG_API_TOKEN` in both `.env` files, and set
+`PSG_API_URL` here, for example `http://host.docker.internal:8004`.
+
 ## Model spending
 
 Drafting uses `ANTHROPIC_API_KEY`. Monthly limits are in `config/settings.py`. This month's total:

@@ -12,6 +12,7 @@ urlpatterns = [
     path("report/", views.legal, {"page": "takedown"}, name="takedown"),
     path("", include("courses.urls")),
     path("", include("practice.urls")),
+    path("", include("exams.urls")),
     path("account/", account_views.account, name="account"),
     path("account/delete/", account_views.delete_account, name="account_delete"),
     # allauth's page for linking providers is not offered.

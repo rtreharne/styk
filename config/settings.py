@@ -13,6 +13,7 @@ INSTALLED_APPS = [
     "accounts",
     "courses",
     "drafting",
+    "exams",
     "llm",
     "practice",
     "web",
@@ -120,6 +121,10 @@ CONTACT_EMAIL = os.environ.get("STYK_CONTACT_EMAIL", "").strip()
 # Whether leaving an open question stops it raising coverage. Off for the time being;
 # STYK_PAGE_AWAY_COUNTS=1 turns it back on. Copying and pasting count either way.
 PAGE_AWAY_COUNTS = os.environ.get("STYK_PAGE_AWAY_COUNTS", "0") == "1"
+
+# Paper exams: where Print Scan Grade makes the answer sheets. Both empty switches sheets off.
+PSG_API_URL = os.environ.get("PSG_API_URL", "").strip().rstrip("/")
+PSG_API_TOKEN = os.environ.get("PSG_API_TOKEN", "").strip()
 
 # No email is sent yet.
 EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"

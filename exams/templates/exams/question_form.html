@@ -1,0 +1,18 @@
+{% extends "web/base.html" %}
+{% block title %}Edit exam question{% endblock %}
+{% block content %}
+<h1>Edit question</h1>
+<form method="post" class="stack">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <p>{{ form.stem.label_tag }} {{ form.stem }} <span class="small">{{ form.stem.help_text }}</span></p>
+  {{ form.stem.errors }}
+  {% for text, correct in form.option_fields %}
+    <p>{{ text.label_tag }} {{ text }}</p>{{ text.errors }}
+    <p class="check">{{ correct }} <label for="{{ correct.id_for_label }}">{{ correct.label }}</label></p>
+  {% endfor %}
+  <p>{{ form.explanation.label_tag }} {{ form.explanation }}</p>
+  <button class="button" type="submit">Save</button>
+</form>
+<p><a href="{% url 'exam' course.pk exam.pk %}">Cancel</a></p>
+{% endblock %}

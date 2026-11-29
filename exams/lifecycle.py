@@ -1,0 +1,69 @@
+"""Start writing, make an exam final, and reopen it."""
+
+import logging
+
+from django.db import transaction
+from django.utils import timezone
+
+from exams import psg, tasks
+from exams.models import Exam
+
+log = logging.getLogger(__name__)
+
+
+class CannotDo(Exception):
+    """The message is shown to the creator."""
+
+
+def write(exam):
+    """Queue writing of whatever the exam is short of."""
+    Exam.objects.filter(pk=exam.pk).update(
+        status=Exam.Status.WRITING, message="", tries={}, progressed_at=timezone.now())
+    try:
+        tasks.write_exam.delay(exam.pk)
+    except Exception as error:
+        log.error("could not queue exam %s: %s", exam.pk, type(error).__name__)
+        Exam.objects.filter(pk=exam.pk).update(
+            status=Exam.Status.REVIEW, message="Writing could not be started. Try again in a few minutes.")
+
+
+def in_paper_order(exam):
+    """By block and objective; those whose objective has gone come last."""
+    questions = list(exam.questions.select_related("objective__block"))
+    if exam.status == Exam.Status.FINAL:
+        return questions
+
+    def place(question):
+        o = question.objective
+        return (0, o.block.position, o.block_id, o.position, o.pk, question.pk) if o else (1, question.pk)
+
+    return sorted(questions, key=place)
+
+
+def answers(questions):
+    return [[i for i, option in enumerate(q.options) if option["correct"]] for q in questions]
+
+
+def finalise(exam):
+    """Fix the numbering and make the matching answer sheet design."""
+    questions = in_paper_order(exam)
+    if exam.status != Exam.Status.REVIEW or not questions:
+        raise CannotDo("There is nothing to make final.")
+    title = f"{exam.course.title}: {exam.title}"[:120]
+    try:
+        slug, url = psg.create_sheet(title, [len(q.options) for q in questions])
+    except psg.PsgError as error:
+        raise CannotDo(str(error)) from None
+    with transaction.atomic():
+        for number, question in enumerate(questions, start=1):
+            question.position = number
+            question.save(update_fields=["position"])
+        Exam.objects.filter(pk=exam.pk).update(
+            status=Exam.Status.FINAL, message="", sheet_slug=slug, workspace_url=url,
+            finalised_at=timezone.now())
+
+
+def reopen(exam):
+    """Anything printed no longer counts: a new sheet design is made next time."""
+    Exam.objects.filter(pk=exam.pk, status=Exam.Status.FINAL).update(
+        status=Exam.Status.REVIEW, sheet_slug="", workspace_url="", finalised_at=None)

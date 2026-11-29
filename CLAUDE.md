@@ -43,6 +43,7 @@ In:
 - Sign-in with Google or GitHub.
 - Creating courses, publishing them, and sharing them by link.
 - Free, openly licensed courses only.
+- Paper exams: a creator prints a question paper and marks it with Print Scan Grade.
 - Practice with MCQ, MAQ and WAQ questions, with scores.
 - Branding a course with its creator's colours, fonts and logo.
 - Copying another creator's course.
@@ -52,7 +53,7 @@ Out for now:
 
 - **Payments** of any kind (see "Later").
 - A public course catalogue or search.
-- Password accounts, certificates, exam or validation sessions.
+- Password accounts, certificates, online exam or validation sessions.
 
 ## Domain terms
 
@@ -266,6 +267,22 @@ do not copy that.
 - Hide totals for very small groups, so individuals cannot be picked out: an objective's totals
   show only once at least 5 current students have answered it.
 - Flags shown to creators are anonymous.
+
+## Paper exams
+
+For real assessment. Code is in `exams/`.
+
+- The creator picks blocks and a number of questions (1 to 60, the most an answer sheet holds).
+  MCQ and MAQ only.
+- Exam questions are **written fresh** and kept in their own table. They never enter the practice
+  bank, and students never see them in STYK.
+- The creator must check, and may edit, replace or remove, every question before making the exam
+  **final**. A final exam is locked so that paper, answer sheet and key match; reopening it means
+  reprinting.
+- The paper says the questions were drafted with AI and who checked them.
+- Print Scan Grade (`/home/robert/print-scan-grade`) makes the answer sheet and filled-in key
+  through its token-protected API, and does the scanning and marking. STYK receives no student
+  numbers or results.
 
 ## Integrity: navigation and copy/paste
 

@@ -5,6 +5,8 @@ services:
     env_file: .env
     # Local only; the Cloudflare tunnel on this machine reaches the live one on 8020.
     ports: ["127.0.0.1:${STYK_PORT:-8020}:8000"]
+    # So that PSG_API_URL can point at Print Scan Grade on this machine.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["uploads:/uploads"]
     depends_on:
       db:

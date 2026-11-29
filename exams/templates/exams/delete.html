@@ -1,0 +1,8 @@
+{% extends "web/base.html" %}
+{% block title %}Delete exam{% endblock %}
+{% block content %}
+<h1>Delete “{{ exam.title }}”?</h1>
+<p>Its questions are removed from STYK. Anything in Print Scan Grade stays there.</p>
+<form method="post">{% csrf_token %}<button class="button danger" type="submit">Delete exam</button></form>
+<p><a href="{% url 'exam' course.pk exam.pk %}">Keep it</a></p>
+{% endblock %}

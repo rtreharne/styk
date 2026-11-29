@@ -1,0 +1,31 @@
+{% extends "web/base.html" %}
+{% block title %}Exam papers: {{ course.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
+<h1>Exam papers</h1>
+<p>A printed question paper with an answer sheet that Print Scan Grade can mark. Exam questions are written
+  fresh and are never shown to students in practice. Written-answer questions are not included.</p>
+{% if not available %}<p class="warning">Answer sheets are not set up on this copy of STYK.</p>{% endif %}
+{% if exams %}
+<ul class="list">
+  {% for exam in exams %}
+  <li><a href="{% url 'exam' course.pk exam.pk %}">{{ exam.title }}</a>
+    <span class="small">{{ exam.get_status_display }} · {{ exam.created_at|date:"j F Y" }}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2>New exam</h2>
+{% if course.taken_down_at %}
+  <p>This course has been taken down.</p>
+{% elif has_blocks %}
+  <p class="small">Writing the questions uses this course's monthly AI allowance.</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Write the questions</button>
+  </form>
+{% else %}
+  <p>Add objectives to a block first.</p>
+{% endif %}
+{% endblock %}
