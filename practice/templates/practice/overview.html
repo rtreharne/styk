@@ -15,7 +15,13 @@
 {% endwith %}
 
 {% if writing %}
-  <p role="status" data-waiting="{% url 'practise_status' course.pk unit.pk %}">Writing a new question for you. This can take a minute or two.</p>
+  <div class="loader" data-waiting="{% url 'practise_status' course.pk unit.pk %}">
+    <span class="spinner" aria-hidden="true"></span>
+    <div role="status">
+      <p>Writing a new question for you…</p>
+      <p class="small" data-waiting-text>This usually takes a few seconds, and it will open by itself.</p>
+    </div>
+  </div>
 {% elif nothing %}
   <p class="warning" role="alert">There is no question to give you just now. Please try again in a few minutes.</p>
 {% endif %}
