@@ -1,4 +1,8 @@
-"""Choose what to ask next: lowest coverage first, bank first, generate only to fill a gap."""
+"""Choose what to ask next: lowest coverage first, bank first, generate only to fill a gap.
+
+Where an objective asks for more than one right answer, objectives are interleaved: a second one
+is started before returning to the first, and an idea is asked about before a calculation.
+"""
 
 import logging
 import random
@@ -13,7 +17,8 @@ from courses.models import Objective
 from llm import budget
 from practice import scoring, tasks
 from practice.models import Generation, NumericalTemplate, Question, Serving
-from practice.numerical import bank as templates_bank, mix
+from practice.needs import needs
+from practice.numerical import bank as templates_bank
 from practice.numerical.jobs import MOST_PER_OBJECTIVE as MOST_TEMPLATES
 
 log = logging.getLogger(__name__)
@@ -41,103 +46,174 @@ class Choice:
 def choose(student, block, now=None, skip=None):
     """Decide the next question without creating anything. `skip` leaves out one objective."""
     now = now or timezone.now()
-    score = scoring.block_score(student, block, now)
-    never = now - timedelta(days=36_500)
-    history = list(Serving.objects.filter(student=student, block=block).values_list(
-        "question_id", "question__kind", "correct", "opened_at", "question__template_id")
-        .order_by("opened_at", "pk"))
-    seen = {h[0] for h in history}
-    # New numbers in a template already met count as a question already seen.
-    seen_templates = {h[4] for h in history if h[4]}
-    correct_before = {h[0] for h in history if h[2]}
-    correct_templates = {h[4] for h in history if h[2] and h[4]}
-    kinds = [h[1] for h in history]
-    # Questions since the last written one, or since the start.
-    since = next((i for i, kind in enumerate(reversed(kinds)) if kind == Question.Kind.WAQ), None)
-    gap = block.course.written_every - 1
-    too_soon = since is not None and since < gap
-    due = (len(kinds) if since is None else since) >= gap
-    objectives = [item.objective for item in score.objectives]
-    capable = mix.capable(block, objectives)
-    calculation_due = mix.due(kinds, block.numerical_percent)
-    templates = Counter(NumericalTemplate.objects.filter(objective__block=block, retired_at=None)
-                        .values_list("objective_id", flat=True))
-    banks, versions, sizes, with_written = {}, {}, Counter(), set()
-    questions = Question.objects.filter(objective__block=block, retired_at=None)
-    written_on = block.written_on and _affordable(student, block, now)
-    for question in questions:
-        if question.kind == Question.Kind.NUM:
-            if question.objective_id in capable:
-                versions.setdefault(question.objective_id, []).append(question)
-            continue
-        sizes[question.objective_id] += 1
-        if question.kind == Question.Kind.WAQ:
-            with_written.add(question.objective_id)
-            if too_soon or not written_on:
+    return _Chooser(student, block, now).choose(skip)
+
+
+class _Chooser:
+    def __init__(self, student, block, now):
+        self.student, self.block, self.now = student, block, now
+        self.score = scoring.block_score(student, block, now)
+        self.history = list(Serving.objects.filter(student=student, block=block).values_list(
+            "question_id", "question__kind", "correct", "opened_at", "question__template_id",
+            "objective_id", "ineligible", "submitted_at").order_by("opened_at", "pk"))
+        self.seen = {h[0] for h in self.history}
+        # New numbers in a template already met count as a question already seen.
+        self.seen_templates = {h[4] for h in self.history if h[4]}
+        self.correct_before = {h[0] for h in self.history if h[2]}
+        # Right answers still fresh: asking them again would add nothing.
+        self.fresh = {
+            h[0] for h in self.history
+            if h[2] and not h[6] and h[7]
+            and scoring.coverage_at(h[7], now, block.course.half_life_days) >= REUSE_BELOW
+        }
+        # Written frequency is counted among the conceptual questions.
+        self.kinds = [h[1] for h in self.history if h[1] != Question.Kind.NUM]
+        since = next((i for i, kind in enumerate(reversed(self.kinds)) if kind == Question.Kind.WAQ), None)
+        gap = block.course.written_every - 1
+        too_soon = since is not None and since < gap
+        self.due = (len(self.kinds) if since is None else since) >= gap
+        self.banks, self.versions, self.sizes, self.with_written = {}, {}, Counter(), set()
+        self.templates = Counter(NumericalTemplate.objects.filter(objective__block=block, retired_at=None)
+                                 .values_list("objective_id", flat=True))
+        self.written_on = block.written_on and _affordable(student, block, now)
+        for question in Question.objects.filter(objective__block=block, retired_at=None):
+            if question.kind == Question.Kind.NUM:
+                self.versions.setdefault(question.objective_id, []).append(question)
                 continue
-        banks.setdefault(question.objective_id, []).append(question)
+            self.sizes[question.objective_id] += 1
+            if question.kind == Question.Kind.WAQ:
+                self.with_written.add(question.objective_id)
+                if too_soon or not self.written_on:
+                    continue
+            self.banks.setdefault(question.objective_id, []).append(question)
 
-    def unseen_calculations(objective_id):
-        return [v for v in versions.get(objective_id, []) if v.template_id not in seen_templates]
+    def ordered(self):
+        """Objectives, most wanted first. Never at random, or each check could pick a different one."""
+        never = self.now - timedelta(days=36_500)
+        interleaving = any(sum(item.tally.need) > 1 for item in self.score.objectives)
+        just_asked = self.history[-1][5] if interleaving and self.history else None
 
-    def priority(item):
-        # Lowest coverage, then longest untried. Between equals, one with a question ready,
-        # then the creator's order: never at random, or each check could pick a different one.
-        has_unseen = (any(q.pk not in seen for q in banks.get(item.objective.pk, []))
-                      or bool(unseen_calculations(item.objective.pk)))
-        return (round(item.coverage, 2), item.last_attempt or never, not has_unseen,
-                item.objective.position, item.objective.pk)
+        def priority(item):
+            # Lowest coverage, then longest untried. Between equals, one with a question ready,
+            # then the creator's order.
+            pk = item.objective.pk
+            has_unseen = (any(q.pk not in self.seen for q in self.banks.get(pk, []))
+                          or bool(item.tally.need[1] and self._unseen_versions(pk)))
+            return (pk == just_asked, round(item.coverage, 2), item.last_attempt or never, not has_unseen,
+                    item.objective.position, pk)
 
-    def pick(unseen):
-        # A written one when it is due; otherwise keep the other two kinds roughly level.
-        return min(unseen, key=lambda q: (
-            (q.kind == Question.Kind.WAQ) != due, kinds.count(q.kind), random.random()))
+        order = sorted(self.score.objectives, key=priority)
+        # With two objectives half done, finish the one waiting longest before starting another.
+        # A wrong answer drops out of this, so the student moves on and comes back later.
+        started = [item for item in order if item.partial and item.last_correct]
+        if len(started) >= 2:
+            oldest = min(started, key=lambda item: item.last_attempt)
+            order.remove(oldest)
+            order.insert(0, oldest)
+        return order
 
-    for item in sorted(score.objectives, key=priority):
+    def choose(self, skip):
+        writing, stuck = None, []
+        for item in self.ordered():
+            if item.objective.pk == skip:
+                continue
+            if self._side(item) == "num":
+                choice = self._calculation(item)
+                if choice is None:
+                    stuck.append(item)
+                    continue
+                if choice.state == WRITING:
+                    # Rather than wait, ask about something else if anything is ready.
+                    writing = writing or choice
+                    continue
+                return choice
+            if choice := self._concept(item):
+                return choice
+        if writing:
+            return writing
+        # Calculations that cannot be had just now: keep serving what there is.
+        for item in stuck:
+            if item.tally.need[0] and (choice := self._concept(item)):
+                return choice
+            if versions := self.versions.get(item.objective.pk):
+                return Choice(READY, _new_numbers(versions, self.history), item.objective)
+            if choice := self._concept(item):
+                return choice
+        # Reaching a spending limit still leaves what is already in the bank.
+        for item in self.score.objectives:
+            if item.objective.pk != skip and (versions := self.versions.get(item.objective.pk)):
+                return Choice(READY, _new_numbers(versions, self.history), item.objective)
+        return Choice(NOTHING)
+
+    def _side(self, item):
+        """Whether to ask this objective about the idea or for a calculation."""
+        conceptual, numerical = item.tally.need
+        if not numerical:
+            return "concept"
+        if not conceptual:
+            return "num"
+        mine = [h for h in self.history if h[5] == item.objective.pk]
+        if not any(h[2] and h[1] != Question.Kind.NUM for h in mine):
+            return "concept"
+        idea, sum_ = (round(part, 2) for part in item.tally.parts)
+        if idea != sum_:
+            return "concept" if idea < sum_ else "num"
+        return "concept" if mine[-1][1] == Question.Kind.NUM else "num"
+
+    def _unseen_versions(self, objective_id):
+        return [v for v in self.versions.get(objective_id, []) if v.template_id not in self.seen_templates]
+
+    def _calculation(self, item):
+        """A choice, or None if there is no calculation to be had."""
         objective = item.objective
-        if objective.pk == skip:
-            continue
-        bank = banks.get(objective.pk, [])
-        unseen = [q for q in bank if q.pk not in seen]
-        calculations = versions.get(objective.pk, [])
-        written_next = due and any(q.kind == Question.Kind.WAQ for q in unseen)
-        if objective.pk in capable and calculation_due and not written_next:
-            if new := unseen_calculations(objective.pk):
-                return Choice(READY, random.choice(new), objective)
-            if item.coverage < REUSE_BELOW:
-                again = [v for v in calculations if v.template_id in correct_templates]
-                if again:
-                    return Choice(READY, _new_numbers(again, history), objective)
-            if _may_calculate(student, block, objective, templates[objective.pk], now):
-                if unseen:
-                    # Something else meanwhile, rather than make the student wait.
-                    return Choice(READY, pick(unseen), objective, objective, numerical=True)
-                return Choice(WRITING, objective=objective, numerical=True)
-            if calculations and not unseen:
-                return Choice(READY, _new_numbers(calculations, history), objective)
+        versions = self.versions.get(objective.pk, [])
+        if new := self._unseen_versions(objective.pk):
+            return Choice(READY, random.choice(new), objective)
+        # Every kind has been met. One that has faded comes round again with new numbers.
+        faded = self.correct_before - self.fresh
+        templates = {v.template_id for v in versions if v.pk in faded}
+        if templates and item.tally.parts[1] < REUSE_BELOW:
+            again = [v for v in versions if v.template_id in templates]
+            return Choice(READY, _new_numbers(again, self.history), objective)
+        may = _may_calculate(self.student, self.block, objective, self.templates[objective.pk], self.now)
+        unmet = [v for v in versions if v.pk not in self.seen]
+        if unmet or (versions and not may):
+            # New numbers now, while a different kind of question is written for later.
+            return Choice(READY, _new_numbers(unmet or versions, self.history), objective,
+                          objective if may else None, numerical=True)
+        return Choice(WRITING, objective=objective, numerical=True) if may else None
+
+    def _concept(self, item):
+        """A choice, or None if there is nothing to ask and nothing can be written."""
+        objective = item.objective
+        bank = self.banks.get(objective.pk, [])
+        unseen = [q for q in bank if q.pk not in self.seen]
         if unseen:
-            return Choice(READY, pick(unseen), objective)
-        if item.coverage < REUSE_BELOW:
-            again = [q for q in bank if q.pk in correct_before]
+            # A written one when it is due; otherwise keep the other two kinds roughly level.
+            question = min(unseen, key=lambda q: (
+                (q.kind == Question.Kind.WAQ) != self.due, self.kinds.count(q.kind), random.random()))
+            return Choice(READY, question, objective)
+        covered = item.tally.parts[0]
+        if covered < REUSE_BELOW:
+            again = [q for q in bank if q.pk in self.correct_before and q.pk not in self.fresh]
             if again:
                 # A bank filled without a written question would otherwise never gain one.
-                lacking = (written_on and sizes[objective.pk] < MOST_PER_OBJECTIVE
-                           and objective.pk not in with_written)
-                top_up = objective if lacking and _may_top_up(objective, now) else None
-                return Choice(READY, _longest_ago(again, history), objective, top_up)
-        if sizes[objective.pk] < MOST_PER_OBJECTIVE and _may_write(student, block, objective, now):
+                lacking = (self.written_on and self.sizes[objective.pk] < MOST_PER_OBJECTIVE
+                           and objective.pk not in self.with_written)
+                top_up = objective if lacking and _may_top_up(objective, self.now) else None
+                return Choice(READY, _longest_ago(again, self.history), objective, top_up)
+        if self.sizes[objective.pk] < MOST_PER_OBJECTIVE and _may_write(
+                self.student, self.block, objective, self.now):
             return Choice(WRITING, objective=objective)
         if bank:
-            return Choice(READY, _longest_ago(bank, history), objective)
-        if calculations:
-            return Choice(READY, _new_numbers(calculations, history), objective)
-    return Choice(NOTHING)
+            return Choice(READY, _longest_ago(bank, self.history), objective)
+        return None
 
 
 def _new_numbers(versions, history):
     """From the template met longest ago, numbers not seen if there are any left."""
     last = {}
-    for _, _, _, opened_at, template_id in history:
+    for _, _, _, opened_at, template_id, *_ in history:
         if template_id:
             last[template_id] = max(opened_at, last.get(template_id, opened_at))
     seen = {h[0] for h in history}
@@ -150,7 +226,7 @@ def _new_numbers(versions, history):
 
 def _longest_ago(questions, history):
     last = {}
-    for question_id, _, _, opened_at, _ in history:
+    for question_id, _, _, opened_at, *_ in history:
         last[question_id] = max(opened_at, last.get(question_id, opened_at))
     return min(questions, key=lambda q: last[q.pk])
 
@@ -207,7 +283,16 @@ def request_questions(student, objective, now=None, numerical=False):
 
 
 def prepare_next(student, block, current_objective_id, now=None):
-    """While a question is being answered, write the one likely to be needed after it."""
+    """While a question is being answered, write what is likely to be needed after it."""
+    now = now or timezone.now()
+    # The idea comes before the sum, which gives notice to have the sum ready.
+    current = block.objectives.get(pk=current_objective_id)
+    if needs(block, [current])[current.pk][1] and not Question.objects.filter(
+        objective=current, kind=Question.Kind.NUM, retired_at=None
+    ).exists():
+        held = current.numerical_templates.filter(retired_at=None).count()
+        if _may_calculate(student, block, current, held, now):
+            request_questions(student, current, now, numerical=True)
     following = choose(student, block, now, skip=current_objective_id)
     wanted = following.objective if following.state == WRITING else following.top_up
     if wanted:

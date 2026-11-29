@@ -5,9 +5,22 @@ from dataclasses import dataclass
 from django.utils import timezone
 
 from practice.models import Serving
+from practice.needs import needs
 
-# Coverage below this is shown to the student as fading.
+# A right answer that has faded below this is shown to the student as fading.
 FADING_BELOW = 0.75
+NUMERICAL = "num"
+
+
+@dataclass(frozen=True)
+class Tally:
+    """What a student's right answers on one objective add up to."""
+
+    need: tuple  # (conceptual, numerical)
+    have: tuple  # Right answers counted, never more than needed.
+    parts: tuple  # How much of each sort is covered, 0 to 1.
+    coverage: float
+    weakest: float  # The most faded answer counted, or 1 with none.
 
 
 @dataclass(frozen=True)
@@ -16,6 +29,8 @@ class ObjectiveScore:
     coverage: float
     attempts: int
     last_attempt: object  # datetime or None
+    tally: Tally = None
+    last_correct: bool = False
 
     @property
     def percent(self):
@@ -23,7 +38,25 @@ class ObjectiveScore:
 
     @property
     def fading(self):
-        return 0 < self.coverage < FADING_BELOW
+        return self.coverage > 0 and self.tally.weakest < FADING_BELOW
+
+    @property
+    def partial(self):
+        """Some of what is needed has been shown, but not all."""
+        return 0 < sum(self.tally.have) < sum(self.tally.need)
+
+    @property
+    def progress(self):
+        """In words, where more than one right answer is needed."""
+        (conceptual, numerical), (done, calculated) = self.tally.need, self.tally.have
+        if conceptual + numerical < 2:
+            return ""
+        parts = []
+        if conceptual:
+            parts.append(f"{done} of {conceptual} conceptual")
+        if numerical:
+            parts.append(f"{calculated} of {numerical} numerical")
+        return ", ".join(parts)
 
 
 @dataclass(frozen=True)
@@ -52,6 +85,31 @@ def coverage_at(last_success, now, half_life_days):
     return 0.5 ** (age_days / half_life_days)
 
 
+def tally(successes, need, now, half_life_days):
+    """`successes` are (question id, kind, time) of right, eligible answers.
+
+    One question counts once, however often it is answered. Each of the answers needed counts
+    equally and fades from when it was given.
+    """
+    latest = {}
+    for question_id, kind, at in successes:
+        if question_id not in latest or at > latest[question_id][1]:
+            latest[question_id] = (kind, at)
+    conceptual, numerical = need
+    sides = ([], [])
+    for kind, at in latest.values():
+        # Where nothing numerical is asked, a calculation answered earlier still shows knowledge.
+        sides[kind == NUMERICAL and numerical > 0].append(coverage_at(at, now, half_life_days))
+    counted = [sorted(side, reverse=True)[:wanted] for side, wanted in zip(sides, need)]
+    return Tally(
+        need=need,
+        have=tuple(len(side) for side in counted),
+        parts=tuple(sum(side) / wanted if wanted else 0.0 for side, wanted in zip(counted, need)),
+        coverage=sum(map(sum, counted)) / (conceptual + numerical),
+        weakest=min((value for side in counted for value in side), default=1.0),
+    )
+
+
 def block_score(student, block, now=None, without=None):
     """`without` leaves one attempt out, to show what it changed."""
     now = now or timezone.now()
@@ -59,17 +117,23 @@ def block_score(student, block, now=None, without=None):
     attempts = list(
         Serving.objects.filter(student=student, objective__in=objectives, submitted_at__isnull=False)
         .exclude(pk=without)
-        .values_list("objective_id", "correct", "ineligible", "submitted_at")
+        .order_by("submitted_at", "pk")
+        .values_list("objective_id", "correct", "ineligible", "submitted_at", "question_id", "question__kind")
     )
+    wanted = needs(block, objectives)
     scores = []
     for objective in objectives:
         mine = [a for a in attempts if a[0] == objective.pk]
-        successes = [at for _, correct, ineligible, at in mine if correct and not ineligible]
+        successes = [(question, kind, at) for _, correct, ineligible, at, question, kind in mine
+                     if correct and not ineligible]
+        found = tally(successes, wanted[objective.pk], now, block.course.half_life_days)
         scores.append(ObjectiveScore(
             objective=objective,
-            coverage=coverage_at(max(successes, default=None), now, block.course.half_life_days),
+            coverage=found.coverage,
             attempts=len(mine),
-            last_attempt=max((a[3] for a in mine), default=None),
+            last_attempt=mine[-1][3] if mine else None,
+            tally=found,
+            last_correct=bool(mine and mine[-1][1]),
         ))
     return BlockScore(
         objectives=scores,

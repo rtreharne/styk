@@ -24,12 +24,10 @@ class Question(models.Model):
     # Never sent to a student before they submit.
     rubric = models.JSONField(null=True, blank=True)
     explanation = models.TextField(max_length=4_000, blank=True)
-    # Calculations only: one filled-in version of a template, with
-    # {"answer": float, "unit": str, "mistakes": [{"value": float, "why": str}]}.
-    # Never sent to a student before they submit.
+    # Calculations only: one filled-in version of a template, with its options like an MCQ.
+    # A wrong option may carry "why", the mistake that leads to it, shown after submission.
     template = models.ForeignKey("NumericalTemplate", models.CASCADE, null=True, blank=True,
                                  related_name="variants")
-    numeric = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     retired_at = models.DateTimeField(null=True, blank=True)
 

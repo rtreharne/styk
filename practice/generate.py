@@ -89,6 +89,13 @@ SCIENCE = (
     "linked by a law must agree with it. Work every calculation through before giving its options, "
     "and make the wrong options the results of likely mistakes.\n"
 )
+# Where a course asks for calculations separately.
+NO_SUMS = (
+    "\nThese questions test ideas only. Never ask the student to calculate, work out or estimate a "
+    "number, and never make the answer depend on arithmetic or on substituting values into an equation. "
+    "Ask about meaning, cause and effect, how one quantity changes with another, and which principle "
+    "applies.\n"
+)
 # The paper exam cannot print LaTeX yet.
 PLAIN_MATHS = "\nDo not use LaTeX or dollar signs. Write any maths in plain Unicode text."
 
@@ -112,7 +119,7 @@ WRITTEN_SYSTEM = (
 )
 
 
-def generate(objective_text, notes, existing_stems, payer, written=False, printable=False, maths=False):
+def generate(objective_text, notes, existing_stems, payer, written=False, printable=False, maths=False, no_sums=False):
     """Return the questions that passed, as dicts ready to save. May be empty."""
     avoid = "".join(f"<existing>{s}</existing>\n" for s in existing_stems[-10:])
     # Left to itself the model favours three, so the number is drawn here.
@@ -126,6 +133,8 @@ def generate(objective_text, notes, existing_stems, payer, written=False, printa
     if maths:
         system = system.replace("university practice questions", "practice questions")
         system += SCIENCE + (PLAIN_MATHS if printable else MATHS)
+    if no_sums:
+        system += NO_SUMS
     pair = client.ask("questions", system=system, user=prompt,
                       schema=Trio if written else Pair, payer=payer, max_tokens=8_000 if written else 6_000)
 

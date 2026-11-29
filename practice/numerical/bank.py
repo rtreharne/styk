@@ -1,5 +1,6 @@
 """Put templates in the bank, each with filled-in versions ready to be asked."""
 
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from practice.models import NumericalTemplate, Question
@@ -21,10 +22,7 @@ def make_versions(item):
         Question(
             objective_id=item.objective_id, template=item, kind=Question.Kind.NUM,
             stem=version["question"], explanation=version["solution"],
-            numeric={
-                "answer": version["answer"], "unit": item.data["answer_unit"],
-                "mistakes": [{"value": m["value"], "why": m["why"]} for m in version["mistakes"]],
-            },
+            options=engine.options_for(item.data, version),
         )
         for version in made
     )
@@ -38,7 +36,8 @@ def store(objective, datas):
 
 def without_versions(objective):
     """Templates written before students could be asked them."""
-    return NumericalTemplate.objects.filter(objective=objective, retired_at=None, variants=None)
+    live = Question.objects.filter(template=OuterRef("pk"), retired_at=None)
+    return NumericalTemplate.objects.filter(~Exists(live), objective=objective, retired_at=None)
 
 
 def retire(item, now=None):

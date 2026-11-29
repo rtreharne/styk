@@ -270,6 +270,44 @@ def sample(data, count=3, seed=1):
     return [filled(data, values, answer) for values, answer in chosen[:count]]
 
 
+# How many times larger or smaller than the answer a wrong option may be.
+MOST_APART = 1_000
+
+
+def options_for(data, version, rng=random):
+    """Four options: the answer, the results of likely mistakes, then other near misses.
+
+    All are worked out here and written alike, so that none stands out by its form.
+    """
+    unit, answer = data["answer_unit"], version["answer"]
+
+    def shown(value):
+        return "$" + quantity(value, unit, 3) + "$"
+
+    options = [{"text": shown(answer), "correct": True}]
+    values = [answer]
+
+    def offer(value, why=""):
+        # One of an absurd size would be ruled out at a glance, whatever mistake leads to it.
+        if len(options) == 4 or not (math.isfinite(value) and answer / MOST_APART <= value <= answer * MOST_APART):
+            return
+        # Far enough apart that no two could both pass for the answer.
+        if any(abs(value - other) <= 0.04 * abs(other) for other in values):
+            return
+        if shown(value) in (o["text"] for o in options):
+            return
+        values.append(value)
+        options.append({"text": shown(value), "correct": False, **({"why": why} if why else {})})
+
+    for mistake in version["mistakes"]:
+        offer(mistake["value"], mistake["why"])
+    # The closest misses first.
+    for factors in ((2, 0.5, 1.5, 0.75), (10, 0.1, 4, 0.25)):
+        for factor in rng.sample(factors, len(factors)):
+            offer(answer * factor)
+    return options
+
+
 def draw(data, count, seed=None):
     """Up to `count` different versions, chosen at random from every usable one."""
     good = versions_of(data)

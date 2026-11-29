@@ -33,7 +33,7 @@ def run(objective_id, student_id):
         if not passed and not rejected and not objective.numerical_templates.exists():
             current.update(no_calculation=True)
             # Where the creator insists, wait before asking again.
-            return _failed(objective_id) if objective.numerical else _done(objective_id)
+            return _failed(objective_id) if objective.numerical_needed else _done(objective_id)
         _failed(objective_id)
     except (budget.BudgetExceeded, client.ModelError) as error:
         log.warning("calculations for objective %s not written: %s", objective_id, type(error).__name__)

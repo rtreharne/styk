@@ -7,28 +7,45 @@ from courses.validators import MATHS_HELP, maths
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ["title", "description", "half_life_days", "written_answers", "written_every", "numerical_share"]
+        fields = ["title", "description", "half_life_days", "written_answers", "written_every", "calculations",
+                  "conceptual_needed", "numerical_needed"]
         labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life in days",
                   "written_answers": "Ask written-answer questions (each block can override this)",
                   "written_every": "How often to ask a written-answer question",
-                  "numerical_share": "Calculation questions, as a percentage"}
+                  "calculations": "Include calculations",
+                  "conceptual_needed": "Conceptual right answers each objective needs",
+                  "numerical_needed": "Numerical right answers each objective needs"}
         help_texts = {
             "half_life_days": "How long until a right answer is worth half as much coverage. Leave empty to turn fading off.",
             "written_every": "At most this often, and never two in a row. It applies where written answers are on.",
-            "numerical_share": ("Of the questions that are not written answers, from 0 to 100. STYK writes and checks "
-                                "them as students practise, for objectives that can be calculated. The checks can "
-                                "miss mistakes. Each block can override this."),
+            "calculations": ("Adds multiple-choice calculations, written and checked by STYK as students practise, "
+                             "to objectives that have something to calculate. The checks can miss mistakes. Other "
+                             "questions then test ideas without sums."),
+            "conceptual_needed": "Multiple choice, multiple answer or written, from 0 to 5. You can change this for any objective.",
+            "numerical_needed": "From 0 to 5. Used only when calculations are included.",
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["written_every"].required = False
-        self.fields["numerical_share"].required = False
+        self.fields["conceptual_needed"].required = False
+        self.fields["numerical_needed"].required = False
 
-    def clean_numerical_share(self):
-        share = self.cleaned_data["numerical_share"]
-        return self.instance.numerical_share if share is None else share
+    def clean_conceptual_needed(self):
+        number = self.cleaned_data["conceptual_needed"]
+        return self.instance.conceptual_needed if number is None else number
+
+    def clean_numerical_needed(self):
+        number = self.cleaned_data["numerical_needed"]
+        return self.instance.numerical_needed if number is None else number
+
+    def clean(self):
+        data = super().clean()
+        conceptual, numerical = data.get("conceptual_needed"), data.get("numerical_needed")
+        if conceptual == 0 and not (data.get("calculations") and numerical):
+            self.add_error("conceptual_needed", "Each objective needs at least one right answer.")
+        return data
 
     def clean_written_every(self):
         return self.cleaned_data["written_every"] or self.instance.written_every
@@ -41,8 +58,11 @@ class BlockForm(forms.ModelForm):
         labels = {"title": "Block title"}
 
 
-class ShareForm(forms.Form):
-    share = forms.IntegerField(required=False, min_value=0, max_value=100)
+class NeedsForm(forms.Form):
+    """Empty follows the course."""
+
+    conceptual = forms.IntegerField(required=False, min_value=0, max_value=5)
+    numerical = forms.IntegerField(required=False, min_value=0, max_value=5)
 
 
 class PublishForm(forms.Form):
@@ -52,9 +72,6 @@ class PublishForm(forms.Form):
     )
 
 
-_NUMERICAL = [("", "Let STYK decide"), ("true", "Yes"), ("false", "No")]
-
-
 class ObjectiveForm(forms.ModelForm):
     # Not stripped as a whole, so the indentation of a first line of code survives.
     notes = forms.CharField(
@@ -62,21 +79,11 @@ class ObjectiveForm(forms.ModelForm):
         help_text="Put code between lines of three backticks. " + MATHS_HELP, validators=[maths],
     )
 
-    numerical = forms.TypedChoiceField(
-        label="Examine with calculations", required=False, choices=_NUMERICAL, empty_value=None,
-        coerce=lambda value: value == "true",
-        help_text="Applies where the course or block has a share of calculation questions.",
-    )
-
     class Meta:
         model = Objective
-        fields = ["text", "notes", "numerical"]
+        fields = ["text", "notes"]
         labels = {"text": "Learning objective"}
         widgets = {"text": forms.Textarea(attrs={"rows": 3})}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.initial["numerical"] = {True: "true", False: "false", None: ""}[self.instance.numerical]
 
     def clean_text(self):
         maths(self.cleaned_data["text"])

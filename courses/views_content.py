@@ -6,26 +6,28 @@ from django.db import transaction
 from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from courses.forms import ObjectiveForm, ShareForm
+from courses.forms import NeedsForm, ObjectiveForm
 from courses.views_creator import creator_only
 from drafting.forms import UploadForm
 from courses.templatetags.richtext import maths_problem
 from drafting.science import looks_mathematical
 from drafting.start import CannotStart, start
-from practice.numerical import mix
+from practice.needs import needs
 from practice.reports import reported_questions_by_block
 
 
 def _render_block(request, course, block, upload_form=None):
     job = block.jobs.first()
     objectives = list(block.objectives.all())
-    calculated = mix.capable(block, objectives)
+    block.course = course
+    wanted = needs(block, objectives)
     for objective in objectives:
         objective.maths_problem = maths_problem(objective.text, objective.notes)
-        objective.calculated = objective.pk in calculated
+        objective.needs_conceptual, objective.needs_numerical = wanted[objective.pk]
     return render(
         request,
         "courses/block.html",
@@ -33,7 +35,7 @@ def _render_block(request, course, block, upload_form=None):
             "course": course,
             "unit": block,
             "objectives": objectives,
-            "mathematical": block.numerical_percent or any(
+            "mathematical": course.calculations or any(
                 looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),
             "job": job,
             "drafting": bool(job and job.is_active),
@@ -148,16 +150,22 @@ def written(request, course, block_pk):
 
 @creator_only
 @require_POST
-def numerical_share(request, course, block_pk):
+def objective_needs(request, course, block_pk, objective_pk):
     block = _block(course, block_pk)
-    form = ShareForm(request.POST)
-    if form.is_valid():
-        block.numerical_share = form.cleaned_data["share"]
-        block.save(update_fields=["numerical_share"])
-        messages.success(request, "Saved.")
-    else:
-        messages.error(request, "Give a whole number from 0 to 100, or leave it empty.")
-    return redirect("block", pk=course.pk, block_pk=block.pk)
+    objective = get_object_or_404(block.objectives, pk=objective_pk)
+    form = NeedsForm(request.POST)
+    page = redirect(f"{reverse('block', args=[course.pk, block.pk])}#o{objective.pk}")
+    if not form.is_valid():
+        messages.error(request, "Give whole numbers from 0 to 5, or leave a box empty.")
+        return page
+    objective.conceptual_needed = form.cleaned_data["conceptual"]
+    # The box is only offered with calculations on; off, what was set before is kept.
+    if course.calculations:
+        objective.numerical_needed = form.cleaned_data["numerical"]
+    objective.save(update_fields=["conceptual_needed", "numerical_needed"])
+    block.objectives_changed()
+    messages.success(request, "Saved. Each objective always needs at least one right answer.")
+    return page
 
 
 @creator_only

@@ -64,6 +64,10 @@ def edit_course(request, course):
     form = CourseForm(request.POST or None, instance=course)
     if form.is_valid():
         form.save()
+        if {"calculations", "conceptual_needed", "numerical_needed"} & set(form.changed_data):
+            # Students are told why their scores moved.
+            for block in course.blocks.all():
+                block.objectives_changed()
         return redirect("course", pk=course.pk)
     return render(request, "courses/form.html", {"form": form, "heading": "Edit course"})
 

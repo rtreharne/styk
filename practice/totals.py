@@ -7,7 +7,8 @@ from django.utils import timezone
 
 from courses.models import SMALLEST_REPORTED_GROUP
 from practice.models import Serving
-from practice.scoring import coverage_at
+from practice.needs import needs
+from practice.scoring import tally
 
 
 @dataclass(frozen=True)
@@ -26,26 +27,33 @@ def course_totals(course, now=None):
     """
     now = now or timezone.now()
     students = set(course.memberships.values_list("user_id", flat=True))
-    answers = defaultdict(lambda: defaultdict(list))  # objective -> student -> [(correct, ineligible, at)]
+    answers = defaultdict(lambda: defaultdict(list))  # objective -> student -> [(correct, ineligible, at, question, kind)]
     rows = Serving.objects.filter(
         block__course=course, student_id__in=students, submitted_at__isnull=False,
-    ).values_list("objective_id", "student_id", "correct", "ineligible", "submitted_at")
-    for objective_id, student_id, correct, ineligible, at in rows:
-        answers[objective_id][student_id].append((correct, ineligible, at))
+    ).values_list("objective_id", "student_id", "correct", "ineligible", "submitted_at",
+                  "question_id", "question__kind")
+    for objective_id, student_id, *answer in rows:
+        answers[objective_id][student_id].append(answer)
 
-    def total(objective):
+    def total(objective, need):
         by_student = answers.get(objective.pk, {})
         if len(by_student) < SMALLEST_REPORTED_GROUP:
             return ObjectiveTotal(objective)
         coverage = mastery = 0.0
         for attempts in by_student.values():
-            successes = [at for correct, ineligible, at in attempts if correct and not ineligible]
-            coverage += coverage_at(max(successes, default=None), now, course.half_life_days)
-            mastery += sum(1 for correct, _, _ in attempts if correct) / len(attempts)
+            successes = [(question, kind, at) for correct, ineligible, at, question, kind in attempts
+                         if correct and not ineligible]
+            coverage += tally(successes, need, now, course.half_life_days).coverage
+            mastery += sum(1 for attempt in attempts if attempt[0]) / len(attempts)
         # Coverage counts every student, as nothing shown is zero. Mastery needs an answer, and
         # each student weighs the same, so one keen student cannot dominate it.
         return ObjectiveTotal(objective, round(100 * coverage / len(students)),
                               round(100 * mastery / len(by_student)))
 
-    return [(block, [total(o) for o in block.objectives.all()])
-            for block in course.blocks.prefetch_related("objectives")]
+    totals = []
+    for block in course.blocks.prefetch_related("objectives"):
+        objectives = list(block.objectives.all())
+        block.course = course
+        wanted = needs(block, objectives)
+        totals.append((block, [total(o, wanted[o.pk]) for o in objectives]))
+    return totals

@@ -4,7 +4,6 @@ from django.conf import settings
 from django.utils import timezone
 
 from practice.models import Serving
-from practice.numerical import answer as number
 
 
 class BadAnswer(Exception):
@@ -30,28 +29,13 @@ def submit(serving, positions, now=None):
         raise BadAnswer("Choose an answer first.")
     if not positions <= set(range(len(serving.option_order))):
         raise BadAnswer("Choose from the options shown.")
-    if serving.question.kind == "mcq" and len(positions) != 1:
+    if serving.question.kind != "maq" and len(positions) != 1:
         raise BadAnswer("Choose one answer.")
     chosen = sorted(serving.option_order[p] for p in positions)
     right = [i for i, o in enumerate(serving.question.options) if o["correct"]]
     # Exact match only: no partial credit. A second submission changes nothing.
     Serving.objects.filter(pk=serving.pk, submitted_at=None).update(
         chosen=chosen, correct=chosen == right, submitted_at=now or timezone.now()
-    )
-
-
-def submit_number(serving, text, power="", now=None):
-    unit = serving.question.numeric["unit"]
-    try:
-        typed = number.read(text, power, unit)
-    except number.Unreadable as problem:
-        raise BadAnswer(str(problem)) from None
-    shown = text.strip()[:number.MAX_CHARS]
-    if power.strip():
-        shown += f" × 10^{power.strip()[:5]}"
-    Serving.objects.filter(pk=serving.pk, submitted_at=None).update(
-        response=shown, chosen={"value": typed[0]},
-        correct=number.is_right(typed, serving.question.numeric["answer"]), submitted_at=now or timezone.now(),
     )
 
 
@@ -63,5 +47,6 @@ def shown_options(serving):
         if serving.submitted_at:
             option["correct"] = serving.question.options[index]["correct"]
             option["chosen"] = index in serving.chosen
+            option["why"] = serving.question.options[index].get("why", "") if option["chosen"] else ""
         shown.append(option)
     return shown

@@ -18,25 +18,21 @@
     <h2>A good answer</h2>
     {{ model_answer|rich }}
   {% endif %}
-  {% if is_number %}
-    <p><strong>Your answer:</strong> {{ serving.response }} {{ unit_label|inline_code }}</p>
-    <p><strong>Answer:</strong> {{ right_answer|inline_code }}</p>
-    {% for comment in comments %}<p class="warning">{{ comment|inline_code }}</p>{% endfor %}
-    <h2>Worked solution</h2>
-  {% endif %}
   {% if options %}
   <ul class="marked">
     {% for option in options %}
     <li class="option{% if option.correct %} right{% elif option.chosen %} wrong{% endif %}">
       {# Shows what was picked. The words below say the same, so it is hidden from screen readers. #}
-      <input type="{% if question.kind == 'mcq' %}radio{% else %}checkbox{% endif %}" disabled aria-hidden="true" {% if option.chosen %}checked{% endif %}>
+      <input type="{% if question.kind == 'maq' %}checkbox{% else %}radio{% endif %}" disabled aria-hidden="true" {% if option.chosen %}checked{% endif %}>
       <div class="said">{{ option.text|inline_code }}
-        <span class="verdict">{% if option.correct %}Correct answer{% else %}Not correct{% endif %}{% if option.chosen %} · you chose this{% endif %}</span></div>
+        <span class="verdict">{% if option.correct %}Correct answer{% else %}Not correct{% endif %}{% if option.chosen %} · you chose this{% endif %}</span>
+        {% if option.why %}<span class="small">{{ option.why|inline_code }}</span>{% endif %}</div>
       {% if option.correct %}<span class="sign" aria-hidden="true">✓</span>{% elif option.chosen %}<span class="sign" aria-hidden="true">✗</span>{% endif %}
     </li>
     {% endfor %}
   </ul>
   {% endif %}
+  {% if question.kind == "num" %}<h2>Worked solution</h2>{% endif %}
   {{ question.explanation|rich }}
   {% if serving.ineligible %}
     <p class="warning">This answer counts towards mastery but not coverage, because {{ serving.get_ineligible_display }}. Answer another question on this objective to build coverage.</p>
@@ -77,22 +73,13 @@
       <progress max="3" value="0" aria-label="How close your answer is"></progress>
       <p class="small" role="status" data-alignment-text>Keep writing.</p>
     </div>
-    {% elif is_number %}
-    <p class="number">
-      <label for="answer">Your answer</label>
-      <input type="text" id="answer" name="answer" value="{{ typed }}" maxlength="40" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="stem{% if unit_label %} unit{% endif %} how">
-      <span class="power"><span aria-hidden="true">× 10</span><label class="unseen" for="power">Power of ten, optional</label>
-      <input type="text" id="power" name="power" value="{{ power }}" maxlength="5" autocomplete="off"></span>
-      {% if unit_label %}<span id="unit">{{ unit_label|inline_code }}</span>{% endif %}
-    </p>
-    <p class="small" id="how">The small box is for a power of ten, if you need one. You can also type 3.2e-4. Give 2 or 3 significant figures.</p>
     {% else %}
     <fieldset aria-describedby="stem">
       <legend>{{ question.get_kind_display }}</legend>
       {% for option in options %}
       <p class="option">
-        <input type="{% if question.kind == 'mcq' %}radio{% else %}checkbox{% endif %}" name="option" value="{{ option.position }}" id="o{{ option.position }}"
-          {% if option.position in picked %}checked{% endif %} {% if question.kind == 'mcq' %}required{% endif %}>
+        <input type="{% if question.kind == 'maq' %}checkbox{% else %}radio{% endif %}" name="option" value="{{ option.position }}" id="o{{ option.position }}"
+          {% if option.position in picked %}checked{% endif %} {% if question.kind != 'maq' %}required{% endif %}>
         <label for="o{{ option.position }}">{{ option.text|inline_code }}</label>
       </p>
       {% endfor %}

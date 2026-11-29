@@ -4,7 +4,7 @@
 {% block content %}
 <p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
 <h1>Numerical questions</h1>
-{% if unit.numerical_percent %}<p class="warning">Students are asked these: about {{ unit.numerical_percent }}% of their non-written questions. STYK also writes more as they practise. The automatic checks miss things, so remove any that are wrong.</p>{% else %}<p class="warning">Students are not asked these while the numerical share for this block is 0%. The automatic checks miss things.</p>{% endif %}
+{% if course.calculations %}<p class="warning">Students are asked these, as multiple choice. STYK also writes more as they practise. The automatic checks miss things, so remove any that are wrong.</p>{% else %}<p class="warning">Students are not asked these while the course does not include calculations. The automatic checks miss things.</p>{% endif %}
 <p class="small">Each is a template. STYK chooses the numbers and calculates the answer. Three versions are shown: the smallest answer, the largest and one between.</p>
 
 {% if writing %}

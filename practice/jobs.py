@@ -21,7 +21,8 @@ def run(objective_id, student_id):
         payer = budget.Payer(course=course, creator=course.creator, student=student)
         existing = list(objective.questions.exclude(kind=Question.Kind.NUM).values_list("stem", flat=True))
         written = objective.block.written_on
-        how = {"written": written, "maths": block_is_mathematical(objective.block)}
+        how = {"written": written, "maths": block_is_mathematical(objective.block),
+               "no_sums": course.calculations}
         made = generate(objective.text, objective.notes, existing, payer, **how)
         if not made:
             made = generate(objective.text, objective.notes, existing, payer, **how)

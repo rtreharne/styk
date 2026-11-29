@@ -12,8 +12,8 @@ The first creators STYK is designed for are **lecturers**. Any signed-in user ca
 uploads within the spending limits; multiple-choice and multiple-answer practice with scoring,
 coverage decay and the integrity rules; and written-answer questions with the alignment bar and
 their on/off switches. Physics checkpoints 1 to 5 are done: maths display; equations in uploads and
-maths-aware drafting; numerical templates; students answering them; and the numerical share per
-course and block. Build one step at a time, and only when asked.
+maths-aware drafting; numerical templates; students answering them as multiple choice; and the
+number of right answers each objective needs. Build one step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
@@ -232,13 +232,16 @@ STYK must read code in uploads and render it properly.
 Per student, per block:
 
 - **Mastery** = correct attempts / all submitted attempts.
-- **Coverage** = how recently the student has shown they know each LO. For each LO it is
-  `0.5 ^ (age / half_life)`, where `age` is the time since their latest correct, eligible answer on
-  that LO, and 0 if there is none. Block coverage is the mean over all its LOs.
+- **Coverage** = how recently the student has shown they know each LO. Each right, eligible answer
+  is worth `0.5 ^ (age / half_life)`, where `age` is the time since it was given. An LO's coverage
+  is the sum of the best answers up to the number it needs, divided by that number. Block coverage is the mean over all its LOs.
 - **Overall score** = mastery × coverage (both as fractions, shown as a percentage).
 - With no attempts, all three are 0.
 - A course score is the unweighted mean of its block scores.
-- One correct, eligible answer fully covers an LO. That target and the MCQ / MAQ balance are
+- Each LO needs a number of right, eligible answers, **conceptual** (MCQ, MAQ, WAQ) and
+  **numerical** (see "Numbers needed per objective"). By default it is one conceptual answer, which
+  then fully covers it. With more, each counts equally and fades by itself, and one question counts
+  once. The MCQ / MAQ balance is
   **fixed** in the first version. For WAQ, creators can turn it on or off and set how often it is
   asked (see "Turning WAQ on and off").
 - When a creator changes objectives, **scores are recalculated** against the current ones.
@@ -252,7 +255,7 @@ do not copy that.
 
 - The **creator** sets the half-life, once per course. Default **14 days** (50% coverage two weeks
   after a correct answer). The creator can turn decay off, which leaves a covered LO at 100%.
-- A new correct, eligible answer restores that LO to 100%. A wrong answer does not reset it (it
+- A new correct, eligible answer restores its share of that LO. A wrong answer does not reset it (it
   already lowers mastery). An ineligible answer does not refresh it.
 - **Mastery does not decay.**
 - Compute coverage from attempt timestamps when it is read. Do not store decayed values or rely on
@@ -428,11 +431,10 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
 - Before a template enters the bank: units are dimensionally consistent, every allowed set of
   values gives a finite and physically sensible answer, and a second model call solves a filled-in
   version from the question alone and agrees.
-- Marking is code only, with no model cost: accept decimals and standard form (`3.2e-4`,
-  `3.2 x 10^-4`, a power entry), allow a relative tolerance, and comment on significant figures.
+- Marking is code only, with no model cost. They are answered as multiple choice (see "Question
+  mix").
 - Show the worked solution after submission. Never send the formula or answer before it.
-- Common-mistake formulae give targeted feedback, and distractors when the question is printed as
-  MCQ on a paper exam (Print Scan Grade marks bubbles only).
+- Common-mistake formulae give the wrong options and targeted feedback.
 - One answer per question in the first version. No multi-part questions.
 
 **Built (checkpoint 3):** `practice/numerical/`, with templates kept in their own table and seen
@@ -448,28 +450,34 @@ answers found. Not yet the owner's judgement. About $0.04 and six minutes for an
 **Built (checkpoints 4 and 5, November 2026).** The owner declined to review batches of templates:
 numerical questions are **written automatically and go live without approval**, like other
 questions. Do not add a review step. The safeguards are the checks, student reports and retiring
-(which retires the whole template).
-
-- Each template is stored with 8 filled-in versions (`practice/numerical/bank.py`), made in the
-  worker, so choosing a question never computes anything.
-- The unit is shown beside the answer box (not typed); there is a separate power-of-ten box.
-- Right means within 1% of the answer, or the answer correctly rounded to 2 or more figures typed.
-- While calculations are being written, another unseen question is served if there is one.
-- `Course.numerical_share`, `Block.numerical_share` (empty follows the course) and
-  `Objective.numerical` (empty: STYK decides, from maths in the block, until writing finds nothing
-  to calculate). Drafting does not mark objectives; writing discovers it.
-- The share cannot be met where few objectives can be calculated: coverage still decides which
-  objective comes next.
+(which retires the whole template). Each template is stored with 8 filled-in versions
+(`practice/numerical/bank.py`), made in the worker, so choosing a question never computes
+anything. What an objective needs is in `practice/needs.py`.
 
 ### Question mix
 
-- Per course, the **numerical share** of non-written questions, 0 to 100%, default 0 so that
-  existing courses do not change. 85% was right for physics in the owner's earlier app. A block
-  may override it. WAQ keeps its own 1 in N setting.
-- Drafting marks which objectives can be examined numerically, and the creator can change this.
-  The share is met across those objectives.
-- New numbers in a template the student has seen count as a seen question, except once the LO's
-  coverage has decayed.
+Decided with the owner (November 2026), replacing a percentage share that was built and removed
+the same day. **The original system is to be kept**: a course without calculations behaves as
+before.
+
+#### Numbers needed per objective
+
+- A course switch, **Include calculations** (off by default), and a course default for conceptual
+  and numerical right answers needed (1 and 1). The creator can change either number, 0 to 5, for
+  any objective. No block level.
+- Numerical is 0 where calculations are off, or where STYK finds nothing to calculate (and the
+  creator has not set a number). Every objective needs at least 1.
+- **Numerical questions are multiple choice.** Code works out the wrong options from likely
+  mistakes and near misses (`options_for`); a chosen mistake is explained after submission, with
+  the worked solution. There is no typed numerical answer.
+- With calculations on, MCQ, MAQ and WAQ test ideas with **no calculating**.
+- Different kinds of calculation (templates) are asked first; new numbers count when there are no
+  others, while another template is written.
+- Order: interleaved across objectives, the idea before the sum on each (1c, 2c, 1n, 3c, 2n, 3n).
+  After a wrong answer, move on and come back later. Students carry on after 100%.
+- One score: no numeric rounds and no separate numeric score.
+- Written answers keep their 1 in N setting, counted among conceptual questions.
+- Changing what is needed tells students why their score changed.
 
 ### Figures and graphs
 
@@ -494,8 +502,8 @@ courses unchanged.
 | 1 | Maths displays in notes and questions, including what a creator types | Equations on a phone and a laptop |
 | 2 | Uploads keep equations; drafting and MCQ / MAQ suit A level physics | Draft a real block |
 | 3 | Numerical templates are generated and checked, visible to the creator only | Review a batch |
-| 4 | Students answer numerical questions; code marks them; worked solutions and scores | Answer in several number formats |
-| 5 | Numerical share per course and block; which objectives are numerical | Practise a block at 85% |
+| 4 | Students answer numerical questions as multiple choice; worked solutions and scores | Practise calculations |
+| 5 | Right answers needed per objective, conceptual and numerical | Practise a physics block |
 | 6 | Line graphs with text alternatives | Graphs and the answers read from them |
 | 7 | Paper exams with maths and graphs | Print one and mark it |
 | 8 | Ready for under-18s: assessments, terms, AI disclosure, safeguards | Say yes to opening |
@@ -607,6 +615,4 @@ Ask before assuming any of these.
 4. Long-term hosting (the landing page runs on this machine for now).
 5. Physics: the minimum age (suggested 16), and who carries out the assessments for under-18s.
 6. Physics: confirm OCR Physics A (B is being withdrawn).
-7. Physics: whether a correct conceptual answer covers an LO that is also examined numerically, as
-   the current coverage rule does.
-8. Physics: whether it comes before or after build steps 6 to 8.
+7. Physics: whether it comes before or after build steps 6 to 8.

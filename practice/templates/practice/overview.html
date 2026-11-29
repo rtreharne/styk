@@ -4,7 +4,7 @@
 {% block content %}
 <p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
 <h1>{{ unit.title }}</h1>
-{% if changed %}<p class="warning" role="status">The creator has changed this block's objectives, so your score has been recalculated.</p>{% endif %}
+{% if changed %}<p class="warning" role="status">The creator has changed this block's objectives or what they ask for, so your score has been recalculated.</p>{% endif %}
 
 {% with p=score.percents %}
 <dl class="scores">
@@ -33,12 +33,12 @@
 <ul class="list">
   {% for item in score.objectives %}
   <li>{{ item.objective.text|inline_code }}
-    <span class="small">Coverage {{ item.percent }}%{% if item.fading %} · fading: answer another to top it up{% elif not item.coverage %} · not yet shown{% endif %}</span></li>
+    <span class="small">Coverage {{ item.percent }}%{% if item.progress %} · {{ item.progress }}{% endif %}{% if item.fading %} · fading: answer another to top it up{% elif not item.coverage %} · not yet shown{% endif %}</span></li>
   {% endfor %}
 </ul>
 
 <h2 id="how">How scores work</h2>
-<p class="small"><strong>Mastery</strong> is the share of your answers that were right. <strong>Coverage</strong> is how recently you have shown you know each objective. Your <strong>score</strong> is the two multiplied together.</p>
+<p class="small"><strong>Mastery</strong> is the share of your answers that were right. <strong>Coverage</strong> is how recently you have shown you know each objective.{% if several %} Some objectives need more than one right answer, to different questions: each counts equally.{% endif %} Your <strong>score</strong> is the two multiplied together.</p>
 {% if course.half_life_days %}
 <p class="small"><strong>Scores fall over time.</strong> After {{ course.half_life_days }} day{{ course.half_life_days|pluralize }}, coverage from a right answer is down to half. Another right answer restores it.</p>
 {% else %}
