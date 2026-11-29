@@ -102,7 +102,10 @@ WRITTEN_SYSTEM = (
 def generate(objective_text, notes, existing_stems, payer, written=False):
     """Return the questions that passed, as dicts ready to save. May be empty."""
     avoid = "".join(f"<existing>{s}</existing>\n" for s in existing_stems[-10:])
+    # Left to itself the model favours three, so the number is drawn here.
+    right = random.choice((2, 3))
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"
+              f"In the maq, exactly {right} of the 5 options are correct.\n"
               f"Write questions different from these:\n{avoid}")
     pair = client.ask("questions", system=SYSTEM + (WRITTEN_SYSTEM if written else ""), user=prompt,
                       schema=Trio if written else Pair, payer=payer, max_tokens=8_000 if written else 6_000)

@@ -454,6 +454,12 @@ class GenerationTests(PracticeTestCase):
         self.assertIn("```r\nx <- 2\nif (x > 1) {\n  print(x)\n}\n```", made[0]["stem"])
         self.assertNotIn("correct", ask.call_args_list[1].kwargs["user"].lower())
 
+    def test_the_model_is_told_how_many_maq_options_are_correct(self):
+        for number in (2, 3):
+            with mock.patch("random.choice", return_value=number):
+                _, ask = self.run_generate(PAIR)
+            self.assertIn(f"exactly {number} of the 5 options", ask.call_args_list[0].kwargs["user"])
+
     def test_a_wrong_key_or_unanswerable_question_is_dropped(self):
         verdicts = Verdicts(verdicts=[Verdict(chosen=[3], answerable_without_other_material=True),
                                       Verdict(chosen=[1, 2], answerable_without_other_material=False)])
