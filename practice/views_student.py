@@ -11,6 +11,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from courses.models import Block
 from practice import answers, marking, scoring, selection, written
 from practice.models import Progress, Report, Serving
+from practice.numerical import answer as number
+from practice.numerical.template import quantity
 
 
 def _member_block(user, course_pk, block_pk):
@@ -61,12 +63,12 @@ def next_question(request, pk, block_pk):
     if serving is None:
         choice = selection.choose(request.user, block)
         if choice.state == selection.WRITING:
-            selection.request_questions(request.user, choice.objective)
+            selection.request_questions(request.user, choice.objective, numerical=choice.numerical)
             return overview(request, pk, block_pk, writing=True)
         if choice.state == selection.NOTHING:
             return overview(request, pk, block_pk, nothing=True)
         if choice.top_up:
-            selection.request_questions(request.user, choice.top_up)
+            selection.request_questions(request.user, choice.top_up, numerical=choice.numerical)
         serving = selection.serve(request.user, block, choice.question)
         selection.prepare_next(request.user, block, serving.objective_id)
     return redirect("question", serving_pk=serving.pk)
@@ -85,7 +87,8 @@ def question(request, serving_pk):
     if serving.set_aside_at:
         return redirect("practise", pk=block.course_id, block_pk=block.pk)
     is_written = serving.question.kind == "waq"
-    error, picked, typed = None, [], serving.response
+    is_number = serving.question.kind == "num"
+    error, picked, typed, power = None, [], serving.response, ""
     if request.method == "POST" and not serving.submitted_at:
         picked = request.POST.getlist("option")
         try:
@@ -94,6 +97,9 @@ def question(request, serving_pk):
                 if not typed:
                     raise answers.BadAnswer("Write an answer first.")
                 written.submit(serving, typed)
+            elif is_number:
+                typed, power = request.POST.get("answer", ""), request.POST.get("power", "")
+                answers.submit_number(serving, typed, power)
             else:
                 answers.submit(serving, picked)
             return redirect("question", serving_pk=serving.pk)
@@ -119,7 +125,10 @@ def question(request, serving_pk):
             "get_kind_display": serving.question.get_kind_display(),
             "explanation": serving.question.explanation if serving.submitted_at else "",
         },
-        "options": [] if is_written else answers.shown_options(serving),
+        "options": [] if is_written or is_number else answers.shown_options(serving),
+        "is_number": is_number,
+        "power": power,
+        **(_number_context(serving) if is_number else {}),
         "is_written": is_written,
         "standing": scoring.standing(request.user, serving, block),
         "away_counts": settings.PAGE_AWAY_COUNTS,
@@ -132,6 +141,16 @@ def question(request, serving_pk):
         "reasons": Report.Reason.choices,
         "reported": Report.objects.filter(question=serving.question, student=request.user).exists(),
     })
+
+
+def _number_context(serving):
+    """The unit to show and, only once submitted, the answer and what to say about theirs."""
+    numeric = serving.question.numeric
+    context = {"unit_label": number.unit_label(numeric["unit"])}
+    if serving.submitted_at:
+        context["right_answer"] = "$" + quantity(numeric["answer"], numeric["unit"], 3) + "$"
+        context["comments"] = number.feedback(serving.question, serving.response)
+    return context
 
 
 @login_required

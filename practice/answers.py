@@ -4,6 +4,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from practice.models import Serving
+from practice.numerical import answer as number
 
 
 class BadAnswer(Exception):
@@ -36,6 +37,21 @@ def submit(serving, positions, now=None):
     # Exact match only: no partial credit. A second submission changes nothing.
     Serving.objects.filter(pk=serving.pk, submitted_at=None).update(
         chosen=chosen, correct=chosen == right, submitted_at=now or timezone.now()
+    )
+
+
+def submit_number(serving, text, power="", now=None):
+    unit = serving.question.numeric["unit"]
+    try:
+        typed = number.read(text, power, unit)
+    except number.Unreadable as problem:
+        raise BadAnswer(str(problem)) from None
+    shown = text.strip()[:number.MAX_CHARS]
+    if power.strip():
+        shown += f" × 10^{power.strip()[:5]}"
+    Serving.objects.filter(pk=serving.pk, submitted_at=None).update(
+        response=shown, chosen={"value": typed[0]},
+        correct=number.is_right(typed, serving.question.numeric["answer"]), submitted_at=now or timezone.now(),
     )
 
 

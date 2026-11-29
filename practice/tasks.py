@@ -2,11 +2,17 @@ from celery import shared_task
 
 from practice import jobs
 from practice.numerical import jobs as numerical_jobs
+from practice.numerical import jobs_student
 
 
 @shared_task(ignore_result=True)
 def write_questions(objective_id, student_id):
     jobs.run(objective_id, student_id)
+
+
+@shared_task(ignore_result=True)
+def write_numerical(objective_id, student_id):
+    jobs_student.run(objective_id, student_id)
 
 
 @shared_task(ignore_result=True)

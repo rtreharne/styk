@@ -19,7 +19,7 @@ def run(objective_id, student_id):
         course = objective.block.course
         student = course.memberships.get(user_id=student_id).user
         payer = budget.Payer(course=course, creator=course.creator, student=student)
-        existing = list(objective.questions.values_list("stem", flat=True))
+        existing = list(objective.questions.exclude(kind=Question.Kind.NUM).values_list("stem", flat=True))
         written = objective.block.written_on
         how = {"written": written, "maths": block_is_mathematical(objective.block)}
         made = generate(objective.text, objective.notes, existing, payer, **how)
@@ -32,7 +32,7 @@ def run(objective_id, student_id):
             if written and not any(q["kind"] == "waq" for q in made):
                 _failed(objective_id)  # So that an old question is not topped up on every visit.
             else:
-                Generation.objects.filter(objective_id=objective_id).delete()
+                Generation.objects.filter(objective_id=objective_id, numerical=False).delete()
         else:
             _failed(objective_id)
     except (budget.BudgetExceeded, client.ModelError) as error:
@@ -44,4 +44,4 @@ def run(objective_id, student_id):
 
 
 def _failed(objective_id):
-    Generation.objects.filter(objective_id=objective_id).update(failed_at=timezone.now())
+    Generation.objects.filter(objective_id=objective_id, numerical=False).update(failed_at=timezone.now())

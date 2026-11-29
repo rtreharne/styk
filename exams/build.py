@@ -51,7 +51,7 @@ def step(exam_id):
     # Practice questions come first: only the latest few are shown to the model, and every one is
     # checked against for repeats.
     existing = [
-        *Question.objects.filter(objective=objective).values_list("stem", flat=True),
+        *Question.objects.filter(objective=objective).exclude(kind=Question.Kind.NUM).values_list("stem", flat=True),
         *ExamQuestion.objects.filter(objective=objective).values_list("stem", flat=True),
     ]
     course = exam.course

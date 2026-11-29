@@ -13,6 +13,7 @@ class Question(models.Model):
         MCQ = "mcq", "Choose one"
         MAQ = "maq", "Choose all that apply"
         WAQ = "waq", "Write your answer"
+        NUM = "num", "Calculate"
 
     objective = models.ForeignKey("courses.Objective", models.CASCADE, related_name="questions")
     kind = models.CharField(max_length=3, choices=Kind)
@@ -23,6 +24,12 @@ class Question(models.Model):
     # Never sent to a student before they submit.
     rubric = models.JSONField(null=True, blank=True)
     explanation = models.TextField(max_length=4_000, blank=True)
+    # Calculations only: one filled-in version of a template, with
+    # {"answer": float, "unit": str, "mistakes": [{"value": float, "why": str}]}.
+    # Never sent to a student before they submit.
+    template = models.ForeignKey("NumericalTemplate", models.CASCADE, null=True, blank=True,
+                                 related_name="variants")
+    numeric = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     retired_at = models.DateTimeField(null=True, blank=True)
 
@@ -81,11 +88,15 @@ class Grade(models.Model):
 
 
 class Generation(models.Model):
-    """At most one per objective, so concurrent students do not each pay for the same gap."""
+    """At most one of each sort per objective, so concurrent students do not each pay for the same gap."""
 
-    objective = models.OneToOneField("courses.Objective", models.CASCADE, related_name="generation")
+    objective = models.ForeignKey("courses.Objective", models.CASCADE, related_name="generations")
+    numerical = models.BooleanField(default=False)
     started_at = models.DateTimeField()
     failed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["objective", "numerical"], name="one_generation")]
 
 
 class Progress(models.Model):
@@ -122,7 +133,7 @@ class Report(models.Model):
 class NumericalTemplate(models.Model):
     """A numerical question whose numbers code chooses. Checked before it is saved.
 
-    Only the creator sees these. Like a question, it is retired rather than changed.
+    Students see only its filled-in versions. Like a question, it is retired rather than changed.
     """
 
     objective = models.ForeignKey("courses.Objective", models.CASCADE, related_name="numerical_templates")

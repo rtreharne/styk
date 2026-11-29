@@ -9,7 +9,7 @@ from django.utils import timezone
 from courses.models import Objective
 from llm import budget, client
 from practice.models import NumericalRun, NumericalTemplate
-from practice.numerical import writer
+from practice.numerical import bank, writer
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ def _keep(run_id, objective, passed, rejected):
     run = NumericalRun.objects.select_for_update().get(pk=run_id)
     # The creator may have corrected the objective while the model was writing.
     if Objective.objects.filter(pk=objective.pk, text=objective.text, notes=objective.notes).exists():
-        NumericalTemplate.objects.bulk_create(NumericalTemplate(objective=objective, data=d) for d in passed)
+        bank.store(objective, passed)
         run.kept += len(passed)
     run.rejected = dict(Counter(run.rejected) + Counter(rejected))
     run.save(update_fields=["kept", "rejected"])

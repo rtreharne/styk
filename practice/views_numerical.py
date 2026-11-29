@@ -1,4 +1,4 @@
-"""The creator asking for numerical templates and reviewing them. Students see none of this."""
+"""The creator asking for numerical templates and reviewing them. Students see only filled-in versions."""
 
 import json
 import logging
@@ -17,7 +17,7 @@ from courses.views_creator import creator_only
 from llm import budget
 from practice import tasks
 from practice.models import NumericalRun, NumericalTemplate
-from practice.numerical import jobs, template
+from practice.numerical import bank, jobs, template
 from practice.numerical.formula import Bad
 
 log = logging.getLogger(__name__)
@@ -102,7 +102,6 @@ def status(request, course, block_pk):
 def retire(request, course, block_pk, template_pk):
     item = get_object_or_404(NumericalTemplate, pk=template_pk, retired_at=None,
                              objective__block_id=block_pk, objective__block__course=course)
-    item.retired_at = timezone.now()
-    item.save(update_fields=["retired_at"])
+    bank.retire(item)
     messages.success(request, "Removed.")
     return redirect("numerical", pk=course.pk, block_pk=block_pk)

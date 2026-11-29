@@ -24,6 +24,7 @@
   <section class="objective">
     <h3>{{ objective.text|inline_code }}</h3>
     {% if objective.maths_problem %}<p class="warning">{{ objective.maths_problem }}</p>{% endif %}
+    {% if unit.numerical_percent %}<p class="small">{% if objective.calculated %}Calculation questions: yes{% else %}Calculation questions: no{% if objective.no_calculation %} (STYK found nothing to calculate){% endif %}{% endif %}</p>{% endif %}
     <details>
       <summary>Notes</summary>
       {{ objective.notes|rich }}
@@ -57,6 +58,15 @@
     <option value="off" {% if unit.written_answers is False %}selected{% endif %}>Off</option>
   </select>
   <button class="linklike" type="submit">Save</button>
+</form>
+
+<h2>Calculation questions</h2>
+<form method="post" action="{% url 'block_share' course.pk unit.pk %}">
+  {% csrf_token %}
+  <label for="share">Percentage in this block, of the questions that are not written answers</label><br>
+  <input type="number" id="share" name="share" min="0" max="100" value="{{ unit.numerical_share|default_if_none:'' }}" aria-describedby="share-help">
+  <button class="linklike" type="submit">Save</button>
+  <p class="small" id="share-help">Leave empty to follow the course ({{ course.numerical_share }}%). STYK writes and checks them as students practise.</p>
 </form>
 
 {% if not drafting %}

@@ -36,6 +36,8 @@ class Course(models.Model):
     )
     written_answers = models.BooleanField(default=True)
     written_every = models.PositiveSmallIntegerField(choices=WRITTEN_EVERY, default=3)
+    # Percentage of the questions that are not written answers which are calculations.
+    numerical_share = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(100)])
     share_token = models.CharField(max_length=32, unique=True, default=new_share_token)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -76,6 +78,8 @@ class Block(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     # None follows the course; True or False wins over it.
     written_answers = models.BooleanField(null=True, blank=True)
+    # None follows the course.
+    numerical_share = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
     # Raised when objectives are added or removed, which changes students' scores.
     objectives_version = models.PositiveIntegerField(default=0)
 
@@ -85,6 +89,10 @@ class Block(models.Model):
     @property
     def written_on(self):
         return self.course.written_answers if self.written_answers is None else self.written_answers
+
+    @property
+    def numerical_percent(self):
+        return self.course.numerical_share if self.numerical_share is None else self.numerical_share
 
     def objectives_changed(self):
         Block.objects.filter(pk=self.pk).update(objectives_version=models.F("objectives_version") + 1)
@@ -101,6 +109,10 @@ class Objective(models.Model):
     # Markdown paragraphs and fenced code. Questions will be written from these.
     notes = models.TextField(max_length=20_000)
     position = models.PositiveIntegerField()
+    # The creator's word on whether this is examined by calculation. None leaves it to STYK.
+    numerical = models.BooleanField(null=True, blank=True)
+    # Set when writing found nothing to calculate. Cleared when the text or notes change.
+    no_calculation = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["position", "pk"]

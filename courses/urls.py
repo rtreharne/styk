@@ -18,6 +18,7 @@ urlpatterns = [
     path("courses/<int:pk>/blocks/<int:block_pk>/upload/", views_content.upload, name="block_upload"),
     path("courses/<int:pk>/blocks/<int:block_pk>/status/", views_content.status, name="block_status"),
     path("courses/<int:pk>/blocks/<int:block_pk>/written/", views_content.written, name="block_written"),
+    path("courses/<int:pk>/blocks/<int:block_pk>/share/", views_content.numerical_share, name="block_share"),
     path("courses/<int:pk>/blocks/<int:block_pk>/publish/", views_content.publish, name="block_publish"),
     path("courses/<int:pk>/blocks/<int:block_pk>/unpublish/", views_content.unpublish, name="block_unpublish"),
     path(

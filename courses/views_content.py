@@ -9,20 +9,23 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from courses.forms import ObjectiveForm
+from courses.forms import ObjectiveForm, ShareForm
 from courses.views_creator import creator_only
 from drafting.forms import UploadForm
 from courses.templatetags.richtext import maths_problem
 from drafting.science import looks_mathematical
 from drafting.start import CannotStart, start
+from practice.numerical import mix
 from practice.reports import reported_questions_by_block
 
 
 def _render_block(request, course, block, upload_form=None):
     job = block.jobs.first()
     objectives = list(block.objectives.all())
+    calculated = mix.capable(block, objectives)
     for objective in objectives:
         objective.maths_problem = maths_problem(objective.text, objective.notes)
+        objective.calculated = objective.pk in calculated
     return render(
         request,
         "courses/block.html",
@@ -30,7 +33,8 @@ def _render_block(request, course, block, upload_form=None):
             "course": course,
             "unit": block,
             "objectives": objectives,
-            "mathematical": any(looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),
+            "mathematical": block.numerical_percent or any(
+                looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),
             "job": job,
             "drafting": bool(job and job.is_active),
             "upload_form": upload_form or UploadForm(),
@@ -83,6 +87,8 @@ def edit_objective(request, course, block_pk, objective_pk=None):
             form.instance.block = block
             form.instance.position = (block.objectives.aggregate(last=Max("position"))["last"] or 0) + 1
         with transaction.atomic():
+            if {"text", "notes"} & set(form.changed_data):
+                form.instance.no_calculation = False
             form.save()
             if objective is None:
                 block.objectives_changed()
@@ -137,6 +143,20 @@ def written(request, course, block_pk):
         block.written_answers = choices[request.POST["written"]]
         block.save(update_fields=["written_answers"])
         messages.success(request, "Saved.")
+    return redirect("block", pk=course.pk, block_pk=block.pk)
+
+
+@creator_only
+@require_POST
+def numerical_share(request, course, block_pk):
+    block = _block(course, block_pk)
+    form = ShareForm(request.POST)
+    if form.is_valid():
+        block.numerical_share = form.cleaned_data["share"]
+        block.save(update_fields=["numerical_share"])
+        messages.success(request, "Saved.")
+    else:
+        messages.error(request, "Give a whole number from 0 to 100, or leave it empty.")
     return redirect("block", pk=course.pk, block_pk=block.pk)
 
 

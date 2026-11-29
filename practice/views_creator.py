@@ -4,7 +4,8 @@ from collections import Counter
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Prefetch
+from django.http import Http404
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
@@ -14,6 +15,7 @@ from courses.views_creator import creator_only
 from practice import reports, totals
 from practice.forms import QuestionForm, WrittenQuestionForm
 from practice.models import Question, Report
+from practice.numerical import bank
 
 
 def _question(course, block_pk, question_pk):
@@ -27,7 +29,9 @@ def _question(course, block_pk, question_pk):
 def question_list(request, course, block_pk):
     block = get_object_or_404(course.blocks, pk=block_pk)
     questions = list(
-        Question.objects.filter(objective__block=block, retired_at=None)
+        # Calculations come in many versions, so only reported ones are listed here.
+        Question.objects.filter(~Q(kind=Question.Kind.NUM) | Q(pk__in=reports.waiting().values("question")),
+                                objective__block=block, retired_at=None)
         .select_related("objective")
         .prefetch_related(Prefetch("reports", queryset=reports.waiting(), to_attr="waiting_reports"))
         .order_by("objective__position", "pk")
@@ -45,6 +49,9 @@ def question_list(request, course, block_pk):
 @require_http_methods(["GET", "POST"])
 def edit_question(request, course, block_pk, question_pk):
     question = _question(course, block_pk, question_pk)
+    # An edit could part the answer from the numbers.
+    if question.kind == Question.Kind.NUM:
+        raise Http404
     form_class = WrittenQuestionForm if question.kind == "waq" else QuestionForm
     form = form_class(request.POST or None, question=question)
     if form.is_valid():
@@ -67,8 +74,12 @@ def edit_question(request, course, block_pk, question_pk):
 @require_POST
 def retire_question(request, course, block_pk, question_pk):
     question = _question(course, block_pk, question_pk)
-    question.retired_at = timezone.now()
-    question.save(update_fields=["retired_at"])
+    if question.template:
+        # Every version, since the fault is likely in the template.
+        bank.retire(question.template)
+    else:
+        question.retired_at = timezone.now()
+        question.save(update_fields=["retired_at"])
     messages.success(request, "Question retired. Students will not be asked it again.")
     return redirect("questions", pk=course.pk, block_pk=block_pk)
 

@@ -15,7 +15,7 @@
 {% endwith %}
 
 {% if writing %}
-  <p role="status" data-waiting="{% url 'practise_status' course.pk unit.pk %}">Writing a new question for you. This can take up to half a minute.</p>
+  <p role="status" data-waiting="{% url 'practise_status' course.pk unit.pk %}">Writing a new question for you. This can take a minute or two.</p>
 {% elif nothing %}
   <p class="warning" role="alert">There is no question to give you just now. Please try again in a few minutes.</p>
 {% endif %}

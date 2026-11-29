@@ -4,7 +4,7 @@
 {% block content %}
 <p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
 <h1>Questions</h1>
-<p class="small">Questions are written as students practise, and shared between them. Reports are anonymous.</p>
+<p class="small">Questions are written as students practise, and shared between them. Reports are anonymous. Calculations are listed under Numerical questions; one appears here only if reported.</p>
 {% for question in questions %}
 <section class="objective">
   <p class="small">{{ question.objective.text|inline_code }} · {{ question.get_kind_display }}</p>
@@ -20,7 +20,7 @@
   <ul>{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ul>
   {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}
   <div class="actions">
-    <a href="{% url 'question_edit' course.pk unit.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>
+    {% if question.kind != "num" %}<a href="{% url 'question_edit' course.pk unit.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>{% else %}<span class="small">Retiring removes all its versions.</span>{% endif %}
     <form method="post" action="{% url 'question_retire' course.pk unit.pk question.pk %}">
       {% csrf_token %}<button class="linklike" type="submit" aria-label="Retire question {{ forloop.counter }}">Retire</button>
     </form>

@@ -152,7 +152,7 @@ class WritingTests(TestCase):
         self.assertEqual((run.kept, run.rejected), (1, {}))
         self.assertIsNotNone(run.finished_at)
         self.assertContains(self.client.get(self.url("numerical")), "Calculate its wavelength")
-        self.assertFalse(Question.objects.exists())
+        self.assertEqual(set(Question.objects.values_list("kind", flat=True)), {"num"})
 
     def test_the_second_reading_can_reject(self):
         for verdict, words in ((solved(real=False), "unrealistic"), (solved(clear=False), "unclear"),

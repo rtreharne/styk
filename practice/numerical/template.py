@@ -246,7 +246,8 @@ def filled(data, values, answer):
         except Bad:
             continue
         if abs(wrong - answer) > 0.02 * abs(answer):
-            mistakes.append({"why": mistake["why"], "answer": "$" + quantity(wrong, data["answer_unit"], 3) + "$"})
+            mistakes.append({"why": mistake["why"], "value": wrong,
+                             "answer": "$" + quantity(wrong, data["answer_unit"], 3) + "$"})
     version = {
         "question": fill(data["stem"], values, units),
         "answer": answer,
@@ -267,3 +268,18 @@ def sample(data, count=3, seed=1):
     rng = random.Random(seed)
     chosen += rng.sample(ordered[1:-1], min(count - 2, len(ordered) - 2))
     return [filled(data, values, answer) for values, answer in chosen[:count]]
+
+
+def draw(data, count, seed=None):
+    """Up to `count` different versions, chosen at random from every usable one."""
+    good = versions_of(data)
+    random.Random(seed).shuffle(good)
+    made, seen = [], set()
+    for values, answer in good:
+        version = filled(data, values, answer)
+        if version["question"] not in seen:
+            seen.add(version["question"])
+            made.append(version)
+        if len(made) == count:
+            break
+    return made

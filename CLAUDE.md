@@ -11,9 +11,9 @@ The first creators STYK is designed for are **lecturers**. Any signed-in user ca
 **Status:** build steps 1 to 5 are done: sign-in; courses and share links; drafting objectives from
 uploads within the spending limits; multiple-choice and multiple-answer practice with scoring,
 coverage decay and the integrity rules; and written-answer questions with the alignment bar and
-their on/off switches. Physics checkpoints 1
-(maths display) 2 (equations in uploads, maths-aware drafting and questions)
-and 3 (numerical templates, creator only) are done. Checkpoint 4 waits for the owner's review of a batch. Build one step at a time, and only when asked.
+their on/off switches. Physics checkpoints 1 to 5 are done: maths display; equations in uploads and
+maths-aware drafting; numerical templates; students answering them; and the numerical share per
+course and block. Build one step at a time, and only when asked.
 
 1. Sign-in and accounts (done)
 2. Courses, blocks and share links (done)
@@ -335,7 +335,7 @@ back on). Copy, cut, paste and drop still apply.
 - Keep secrets in `.env`, which is never committed.
 - Test scoring, eligibility rules, permissions, usage limits and upload deletion thoroughly.
 
-## Planned: OCR A level Physics (checkpoints 1 to 3 built)
+## Planned: OCR A level Physics (checkpoints 1 to 5 built)
 
 The next direction is a physics course for OCR A level, with **numerical** questions, properly set
 maths and generated graphs. This section is a plan. Build nothing more from it until asked, and settle
@@ -444,6 +444,22 @@ The owner approved running checkpoints 2 to 5, **pausing after 3 for their revie
 Claude's reading of two test batches from original waves notes: of 16 kept, 11 good, 3 with wording
 faults and 2 beyond A level; after changes to the checks and instructions, 15 kept with no wrong
 answers found. Not yet the owner's judgement. About $0.04 and six minutes for an 8-objective block.
+
+**Built (checkpoints 4 and 5, November 2026).** The owner declined to review batches of templates:
+numerical questions are **written automatically and go live without approval**, like other
+questions. Do not add a review step. The safeguards are the checks, student reports and retiring
+(which retires the whole template).
+
+- Each template is stored with 8 filled-in versions (`practice/numerical/bank.py`), made in the
+  worker, so choosing a question never computes anything.
+- The unit is shown beside the answer box (not typed); there is a separate power-of-ten box.
+- Right means within 1% of the answer, or the answer correctly rounded to 2 or more figures typed.
+- While calculations are being written, another unseen question is served if there is one.
+- `Course.numerical_share`, `Block.numerical_share` (empty follows the course) and
+  `Objective.numerical` (empty: STYK decides, from maths in the block, until writing finds nothing
+  to calculate). Drafting does not mark objectives; writing discovers it.
+- The share cannot be met where few objectives can be calculated: coverage still decides which
+  objective comes next.
 
 ### Question mix
 
@@ -591,7 +607,6 @@ Ask before assuming any of these.
 4. Long-term hosting (the landing page runs on this machine for now).
 5. Physics: the minimum age (suggested 16), and who carries out the assessments for under-18s.
 6. Physics: confirm OCR Physics A (B is being withdrawn).
-7. Physics: whether students type the unit or are shown it (suggested: shown, at first).
-8. Physics: whether a correct conceptual answer covers an LO that is also examined numerically, as
-   the current coverage rule would.
-9. Physics: whether it comes before or after build steps 6 to 8.
+7. Physics: whether a correct conceptual answer covers an LO that is also examined numerically, as
+   the current coverage rule does.
+8. Physics: whether it comes before or after build steps 6 to 8.
