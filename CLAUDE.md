@@ -31,7 +31,8 @@ at a time, and only when asked.
 - Develop on a separate copy at http://localhost:8021:
   `STYK_PORT=8021 docker compose -p styk-dev up -d --build`
 - Test: `docker compose -p styk-dev build web && docker compose -p styk-dev run --rm web python manage.py test`
-- Deploy to the live site (port 8020): `docker compose up -d --build`. Ask first.
+- Deploy to the live site (port 8020): `docker compose up -d --build`. Ask first, except for the
+  physics checkpoints (see "Deploying checkpoints").
 - **https://styk.uniwebdev.co.uk is live** from this machine, so a rebuild publishes changes.
 - Tunnel: user service `cloudflared-styk`, config in `~/.config/cloudflared/styk/`.
 - The landing image is three burdock burrs: knowledge that sticks.
@@ -333,6 +334,192 @@ back on). Copy, cut, paste and drop still apply.
 - Keep secrets in `.env`, which is never committed.
 - Test scoring, eligibility rules, permissions, usage limits and upload deletion thoroughly.
 
+## Planned: OCR A level Physics (not built)
+
+The next direction is a physics course for OCR A level, with **numerical** questions, properly set
+maths and generated graphs. This section is a plan. Build nothing from it until asked, and settle
+"Who it is for" before any under-18 uses STYK.
+
+### Who it is for
+
+**Decided: students under 18** (owner, November 2026). Most A level students are 16 to 18. The
+live app stays 18+ (see "Accounts and access") until the work below is done and the owner says to
+open it. Do not change the sign-up tick or the terms before then.
+
+- Suggested minimum age: 16 (not yet agreed).
+- Model provider (support article 9307344, updated 16 March 2026): users **must** be told they are
+  interacting with AI. It also says organisations **should** add safety features suited to their
+  use (examples: age checks, moderation, reporting), use its child-safety system prompt if one is
+  provided, and publish how they comply with child safety and data law. The Usage Policy applies.
+  Check the article again before opening.
+- UK: the ICO Children's Code, a data protection impact assessment and an Online Safety Act
+  assessment (creators' content is shown to other users), then new terms and privacy wording
+  written for young people. These need the owner's judgement and possibly legal advice.
+- Written answers are the one place a student's own words reach the model. Review that first.
+
+### Specification and copyright
+
+- **OCR is withdrawing Physics B (H557)**: last first teaching September 2026, last A level exams
+  June 2028. Build for **Physics A (H556)** unless the owner says otherwise.
+- Do not copy OCR specification statements, past papers, mark schemes or textbook figures.
+  Objectives and questions are written in new words from the creator's own material.
+- Do not suggest that OCR endorses STYK or a course.
+
+### Principle
+
+**The model proposes; code computes, draws and checks.** The model never supplies the number that
+a student is marked against, and never produces an image.
+
+### Lessons from the earlier engine
+
+In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_questions.py`,
+`structured_maths.py` and `static/standalone/js/math-render.js`.
+
+- Worth borrowing: its formula evaluator, which walks the syntax tree over an allowed list.
+- It repaired formatting afterwards: guessing symbols from the wording, per-topic feedback code and
+  fixing stray LaTeX. Instead, have the model give each variable's symbol and unit as data, and
+  **reject** what does not render. Never patch it up, and never write topic-specific code.
+- Its template schema gives one value per variable. Use ranges.
+- Do not use SymPy's `parse_expr` on any text: it can execute code.
+
+### Maths and units
+
+- Write maths as LaTeX between delimiters inside the existing Markdown subset, in notes, stems,
+  options and explanations.
+- **Everything scientific is LaTeX** (owner, November 2026): symbols, values with their units,
+  units named on their own, and point labels. Units are upright (`\mathrm{m\,s^{-1}}`). No Unicode
+  superscripts, subscripts, Greek letters or unit signs in question text. Code writes values and
+  units from its own table, and rejects text that breaks this.
+- Convert it to **MathML on the server** (`latex2mathml` is the candidate). No maths script in the
+  browser: KaTeX needs inline styles, which the content security policy blocks.
+- Every expression must convert before a question or note is saved; otherwise reject or show the
+  creator the error. Never fall back to raw HTML.
+- LaTeX backslashes inside JSON are easily corrupted (`\t`, `\f`). Reject control characters in
+  model replies and test this.
+- Units and physical constants come from tables in code, not from the model.
+- Paper exams need their own maths rendering (reportlab cannot draw MathML; matplotlib mathtext
+  is the candidate).
+- Extraction must keep equations. **Confirmed for DOCX** (November 2026): the current reader drops every
+  typed equation, including inline values. PDF keeps the symbols but scrambles fractions and
+  powers. PPTX is probably the same as DOCX, but is untested. Test with real physics material. If extraction is
+  not good enough, send the PDF itself to the model in the request (never its file storage) and
+  cost that first.
+
+### Numerical questions
+
+- A fourth kind. The model writes a **template**: stem with placeholders, variables with ranges,
+  units and sensible steps, the formula for the answer, the answer's unit, a worked solution with
+  placeholders, and a few common mistakes as formulae.
+- Code draws the values, computes the answer and fills in the text. Each filled-in version is an
+  ordinary question that is never changed, linked to its template. Flagging or retiring applies to
+  the template.
+- Evaluate formulae with our own small parser over an allowed list of operations. **Never `eval`**,
+  including indirectly through a library's expression parser.
+- Before a template enters the bank: units are dimensionally consistent, every allowed set of
+  values gives a finite and physically sensible answer, and a second model call solves a filled-in
+  version from the question alone and agrees.
+- Marking is code only, with no model cost: accept decimals and standard form (`3.2e-4`,
+  `3.2 x 10^-4`, a power entry), allow a relative tolerance, and comment on significant figures.
+- Show the worked solution after submission. Never send the formula or answer before it.
+- Common-mistake formulae give targeted feedback, and distractors when the question is printed as
+  MCQ on a paper exam (Print Scan Grade marks bubbles only).
+- One answer per question in the first version. No multi-part questions.
+
+### Question mix
+
+- Per course, the **numerical share** of non-written questions, 0 to 100%, default 0 so that
+  existing courses do not change. 85% was right for physics in the owner's earlier app. A block
+  may override it. WAQ keeps its own 1 in N setting.
+- Drafting marks which objectives can be examined numerically, and the creator can change this.
+  The share is met across those objectives.
+- New numbers in a template the student has seen count as a seen question, except once the LO's
+  coverage has decayed.
+
+### Figures and graphs
+
+- The model returns a **figure description** as data (kind, axes, units, segments or points); our
+  code draws it as SVG, under the current content security policy.
+- The answer is computed from that same data (gradient, area, intercept), so figure and answer
+  cannot disagree.
+- First: line graphs (motion, I-V, decay, straight line with points). Later, one at a time: vector
+  and force diagrams, circuits. Ray and field diagrams are not planned.
+- Every figure has a text alternative that gives the information needed to answer without giving
+  the answer, with a data table where that helps. Check labels do not overlap.
+- Figures from uploads are still never kept or copied.
+
+### Checkpoints
+
+One at a time, each started when the owner asks. Each leaves the live site working and existing
+courses unchanged.
+
+| # | Checkpoint | The owner checks |
+|---|---|---|
+| 0 | Trial: extraction and about 50 templates from one real block. No change to the site | Whether the questions are good physics; which model |
+| 1 | Maths displays in notes and questions, including what a creator types | Equations on a phone and a laptop |
+| 2 | Uploads keep equations; drafting and MCQ / MAQ suit A level physics | Draft a real block |
+| 3 | Numerical templates are generated and checked, visible to the creator only | Review a batch |
+| 4 | Students answer numerical questions; code marks them; worked solutions and scores | Answer in several number formats |
+| 5 | Numerical share per course and block; which objectives are numerical | Practise a block at 85% |
+| 6 | Line graphs with text alternatives | Graphs and the answers read from them |
+| 7 | Paper exams with maths and graphs | Print one and mark it |
+| 8 | Ready for under-18s: assessments, terms, AI disclosure, safeguards | Say yes to opening |
+
+- The assessments in checkpoint 8 take time, so start them early.
+- Opening to under-18s needs its own explicit yes. Deploying other checkpoints does not open it.
+- Never commit the creator's trial material or text taken from it.
+
+### Deploying checkpoints
+
+The owner has agreed that **each finished checkpoint is committed, deployed and pushed without
+asking again**. This covers these checkpoints only. In order:
+
+1. All tests pass. Try the change on the development copy (port 8021).
+2. Commit. Check that no secrets or uploaded material are included.
+3. Back up the live database (`ops/backup.sh`).
+4. Deploy (`docker compose up -d --build`) and check that the live site and worker are healthy.
+5. Push `main` to GitHub, then report what changed and what the owner should check.
+
+Stop and ask instead if a test fails, the backup fails, a migration would delete or rewrite
+existing data, spending limits would change, or the live site is unhealthy afterwards.
+
+### Trial results (November 2026)
+
+Haiku at low effort wrote 50 templates from original notes on superposition and stationary waves,
+for about $0.04. Code rejected 4 and the second solver 2. Of the 44 that passed, Claude's reading
+flagged 19. The owner's judgement is still to come. Checkpoint 3 must handle:
+
+- **Check more than one filled-in version.** Four "highest order" templates passed but give wrong
+  answers for some values: `floor` of a number that should be whole. Make rounding safe, reject
+  values on a boundary, and test every combination (or a large sample) against it.
+- **Linked values.** Independent ranges gave impossible data (two resonance lengths). Templates
+  need derived values and constraints between variables.
+- Reject a unit written after a placeholder that already carries it.
+- One question per template; keep to the specification; avoid near-duplicates.
+
+#### Haiku against Sonnet (November 2026)
+
+Same instructions, 50 templates each; graded blind by Claude (Sonnet 5.5), not yet by the owner.
+
+| Writer | Passed checks | Good | Fixable | Wrong |
+|---|---|---|---|---|
+| `claude-haiku-5-5` | 46 | 33 | 4 | 9 |
+| `claude-sonnet-5-5` | 31 | 22 | 3 | 6 |
+
+- **Recommendation: stay on Haiku.** Sonnet was no more accurate and cost at least ten times as
+  much. One chapter and one run at low effort, so not conclusive.
+- **All 15 wrong questions had impossible physics** (speed of sound 150 m/s, ultraviolet "laser
+  light", impossible resonance lengths). Neither check noticed. Code needs plausible limits by
+  kind of quantity, and linked values must be derived.
+- Let values sit inside maths, with code writing them as LaTeX; guard against `3[[v]]` reading
+  as one number.
+
+#### LaTeX rerun (November 2026)
+
+Haiku, 50 templates, with the LaTeX rule above: 37 passed (10 rejected by code, 3 by the second
+solver). Of the rejections, 5 were point labels outside maths. Passing questions still included
+impossible physics, so plausibility limits remain necessary. Code must also bracket a substituted
+quantity that is raised to a power.
+
 ## Later
 
 Not to be built yet, but do not design them out:
@@ -382,3 +569,9 @@ Ask before assuming any of these.
 2. Email sending service for verifying work addresses.
 3. Wording for terms, privacy notice and takedown.
 4. Long-term hosting (the landing page runs on this machine for now).
+5. Physics: the minimum age (suggested 16), and who carries out the assessments for under-18s.
+6. Physics: confirm OCR Physics A (B is being withdrawn).
+7. Physics: whether students type the unit or are shown it (suggested: shown, at first).
+8. Physics: whether a correct conceptual answer covers an LO that is also examined numerically, as
+   the current coverage rule would.
+9. Physics: whether it comes before or after build steps 6 to 8.
