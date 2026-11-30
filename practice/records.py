@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from django.db.models import Count, Max
 from django.utils import timezone
 
+from practice import sprint
 from practice.models import Record, Serving, SprintRun
 from practice.scoring import block_score, course_score
 
@@ -44,6 +45,10 @@ def make(student, course, now=None):
         for row in SprintRun.objects.filter(student=student, block__in=blocks).values("block")
         .annotate(runs=Count("pk"), points=Max("points"), right=Max("right"))
     }
+    # The place is as it stood when the record was made.
+    for block in blocks:
+        if block.pk in sprints:
+            sprints[block.pk]["rank"] = sprint.place(student, block)
     return Record.objects.create(student=student, course=course, created_at=now, data={
         "name": student.name,
         "course": course.title,
@@ -80,6 +85,48 @@ def calendar(data):
             column.append(None if day > end else {"date": day, "count": count, "shade": _shade(count)})
         weeks.append(column)
     return weeks
+
+
+def sprint_best(block):
+    """"1989 (5)": the best run and its place when the record was made, or a dash."""
+    found = block.get("sprint")
+    if not found:
+        return "–"
+    return f"{found['points']} ({found['rank']})" if found.get("rank") else str(found["points"])
+
+
+def month_labels(weeks):
+    """[(column, "Sep"), ...] where each month starts."""
+    labels, month = [], None
+    for column, week in enumerate(weeks):
+        if week[0] and week[0]["date"].month != month:
+            # Skip a month that only just shows at the left edge, which would collide with the next.
+            if month is not None or week[0]["date"].day <= 14:
+                labels.append((column, f"{week[0]['date']:%b}"))
+            month = week[0]["date"].month
+    return labels
+
+
+# The online calendar, in the units of its drawing.
+CELL, STEP, LEFT, TOP = 11, 13, 28, 14
+LEGEND = ("0", "1–4", "5–9", "10–19", "20+")
+
+
+def drawing(data):
+    """Where everything goes in the online calendar, laid out as the PDF is."""
+    weeks = calendar(data)
+    foot = TOP + 7 * STEP + 6
+    return {
+        "width": LEFT + WEEKS * STEP, "height": foot + CELL + 2, "cell": CELL,
+        "days": [(LEFT + column * STEP, TOP + row * STEP, day)
+                 for column, week in enumerate(weeks) for row, day in enumerate(week) if day],
+        "months": [(LEFT + column * STEP, label) for column, label in month_labels(weeks)],
+        "weekdays": [(TOP + row * STEP + CELL - 2, label) for row, label in ((0, "Mon"), (2, "Wed"), (4, "Fri"))],
+        "foot": foot, "foot_text": foot + CELL - 2,
+        "legend": [(LEFT + 110 + shade * 44, LEFT + 124 + shade * 44, shade, label)
+                   for shade, label in enumerate(LEGEND)],
+        "legend_title": LEFT,
+    }
 
 
 def summary(data):

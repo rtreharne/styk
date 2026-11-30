@@ -38,8 +38,9 @@
   </form>
   <script src="{% static 'practice/sprint.js' %}" defer></script>
 {% else %}
-  <h1>{% if lost %}Game over{% else %}You cleared them all{% endif %}</h1>
+  <h1>{% if lost %}Game over{% else %}No more questions yet{% endif %}</h1>
   <p><strong>{{ run.points }} points</strong>, with {{ run.right }} right. Your best: {{ best }} points.</p>
+  {% if not lost %}<p class="small">You used every question there is for now. More are being written.</p>{% endif %}
   <p class="small">On the scoreboard you are <strong>{{ name }}</strong>.</p>
   <form method="post" action="{% url 'sprint_start' course.pk unit.pk %}">{% csrf_token %}<button class="button" type="submit">Sprint again</button></form>
   <p><a href="{% url 'practise' course.pk unit.pk %}">Back to practice</a></p>

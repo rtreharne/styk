@@ -225,3 +225,14 @@ class SprintName(models.Model):
 
     student = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name="sprint_name")
     name = models.CharField(max_length=60, unique=True)
+
+
+class SprintStock(models.Model):
+    """Writing under way to give a block enough questions for sprints. One at a time."""
+
+    block = models.OneToOneField("courses.Block", models.CASCADE, related_name="+")
+    target = models.PositiveSmallIntegerField()
+    misses = models.PositiveSmallIntegerField(default=0)
+    progressed_at = models.DateTimeField()
+    # Set when it stopped short; not tried again for a while.
+    failed_at = models.DateTimeField(null=True, blank=True)

@@ -253,14 +253,23 @@ select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
 
 /* Practice records. The calendar is a column a week; the table below it says the same in words. */
 .record .share input { margin: 0.3rem 0; }
-.headline strong { font-size: 3rem; font-weight: 400; margin-right: 0.5rem; }
-.calendar { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr); gap: 2px; max-width: 28rem; }
-.calendar span { aspect-ratio: 1; border-radius: 1px; }
-.calendar .shade0 { background: var(--chip); }
-.calendar .shade1 { background: var(--good); opacity: 0.3; }
-.calendar .shade2 { background: var(--good); opacity: 0.5; }
-.calendar .shade3 { background: var(--good); opacity: 0.75; }
-.calendar .shade4 { background: var(--good); }
+.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0 1.5rem; }
+.headline { margin: 0.6rem 0 0 auto; text-align: right; line-height: 1.4; }
+.headline strong { font-size: 3.2rem; line-height: 1.1; }
+/* Drawn as in the PDF, and scaled to the width of the page. */
+.calendar { display: block; width: 100%; max-width: 36rem; height: auto; margin: 0.8rem 0 0.3rem; }
+.calendar text { fill: var(--muted); font-size: 9px; }
+.calendar .shade0 { fill: var(--chip); }
+.calendar .shade1 { fill: var(--good); opacity: 0.3; }
+.calendar .shade2 { fill: var(--good); opacity: 0.5; }
+.calendar .shade3 { fill: var(--good); opacity: 0.75; }
+.calendar .shade4 { fill: var(--good); }
+.scroll { overflow-x: auto; }
+.record-blocks { font-size: 0.85rem; }
+.record-blocks th[scope="row"] { min-width: 9rem; }
+.bar-score { display: block; width: 100%; height: 0.45rem; margin-top: 0.2rem; }
+.bar-score .track { fill: var(--line); }
+.bar-score .fill { fill: var(--good); }
 
 /* A course's blocks, as the creator adds them. */
 .blocks .working { display: flex; gap: 0.6rem; align-items: center; color: var(--muted); font-size: 0.85rem; }

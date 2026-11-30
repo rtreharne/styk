@@ -76,14 +76,11 @@ def _calendar(canvas, y, data, about):
     left = LEFT + 10 * mm
     for row, label in ((0, "Mon"), (2, "Wed"), (4, "Fri")):
         _text(canvas, LEFT, top - row * (cell + gap) - cell + 1.2 * mm, label, 7, colour=MUTED)
-    month = None
-    for column, week in enumerate(records.calendar(data)):
+    weeks = records.calendar(data)
+    for column, label in records.month_labels(weeks):
+        _text(canvas, left + column * (cell + gap), top + 1.5 * mm, label, 7, colour=MUTED)
+    for column, week in enumerate(weeks):
         x = left + column * (cell + gap)
-        if week[0] and week[0]["date"].month != month:
-            # Skip a month that only just shows at the left edge, which would collide with the next.
-            if month is not None or week[0]["date"].day <= 14:
-                _text(canvas, x, top + 1.5 * mm, f"{week[0]['date']:%b}", 7, colour=MUTED)
-            month = week[0]["date"].month
         for row, day in enumerate(week):
             if day:
                 canvas.setFillColor(SHADES[day["shade"]])
@@ -91,7 +88,7 @@ def _calendar(canvas, y, data, about):
     below = top - 7 * (cell + gap) - 4 * mm
     _text(canvas, left, below, f"Last {records.WEEKS} weeks. Answers in a day:", 7, colour=MUTED)
     x = left + 55 * mm
-    for shade, label in zip(SHADES, ("0", "1–4", "5–9", "10–19", "20+")):
+    for shade, label in zip(SHADES, records.LEGEND):
         canvas.setFillColor(shade)
         canvas.rect(x, below - 0.3 * mm, 3 * mm, 3 * mm, stroke=0, fill=1)
         _text(canvas, x + 4 * mm, below, label, 7, colour=MUTED)
@@ -100,24 +97,22 @@ def _calendar(canvas, y, data, about):
 
 
 def _blocks(canvas, y, blocks):
-    columns = (RIGHT - 63 * mm, RIGHT - 48 * mm, RIGHT - 31 * mm, RIGHT - 16 * mm, RIGHT)
+    columns = (RIGHT - 67 * mm, RIGHT - 53 * mm, RIGHT - 38 * mm, RIGHT - 24 * mm, RIGHT)
     _text(canvas, LEFT, y, "Blocks", 13)
-    for x, heading in zip(columns, ("Score", "Mastery", "Coverage", "Answered", "Sprint best")):
+    for x, heading in zip(columns, ("Score", "Mastery", "Coverage", "Answered", "Sprint best (rank)")):
         _text(canvas, x, y, heading, 7, colour=MUTED, right=True)
     y -= 3 * mm
     _rule(canvas, y)
     shown = blocks if len(blocks) <= MOST_ROWS else blocks[:MOST_ROWS - 1]
     for block in shown:
         y -= 5 * mm
-        _text(canvas, LEFT, y, block["title"], 9, width=62 * mm)
+        _text(canvas, LEFT, y, block["title"], 9, width=60 * mm)
         canvas.setFillColor(LINE)
-        canvas.rect(LEFT + 65 * mm, y, 28 * mm, 2.4 * mm, stroke=0, fill=1)
+        canvas.rect(LEFT + 62 * mm, y, 26 * mm, 2.4 * mm, stroke=0, fill=1)
         canvas.setFillColor(GREEN)
-        canvas.rect(LEFT + 65 * mm, y, 28 * mm * block["overall"] / 100, 2.4 * mm, stroke=0, fill=1)
-        # Records made before sprints were recorded have none to show.
-        sprint = block.get("sprint")
+        canvas.rect(LEFT + 62 * mm, y, 26 * mm * block["overall"] / 100, 2.4 * mm, stroke=0, fill=1)
         figures = (f"{block['overall']}%", f"{block['mastery']}%", f"{block['coverage']}%", str(block["answered"]),
-                   str(sprint["points"]) if sprint else "–")
+                   records.sprint_best(block))
         for x, figure in zip(columns, figures):
             _text(canvas, x, y, figure, 9, right=True)
     if len(blocks) > len(shown):

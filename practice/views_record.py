@@ -77,8 +77,9 @@ def record_public(request, token):
         response = render(request, "practice/record_public.html", {
             "data": record.data,
             "about": records.summary(record.data),
-            "weeks": records.calendar(record.data),
+            "drawing": records.drawing(record.data),
             "weeks_shown": records.WEEKS,
+            "blocks": [block | {"sprint_best": records.sprint_best(block)} for block in record.data["blocks"]],
         })
     response["X-Robots-Tag"] = "noindex, nofollow"
     response["Cache-Control"] = "no-store"

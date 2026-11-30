@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from practice import answers, sprint
+from practice import answers, sprint, stock
 from practice.models import SprintRun
 from practice.names import name_for
 from practice.views_student import _member_block
@@ -27,7 +27,9 @@ def start(request, pk, block_pk):
         if run:
             return redirect("sprint", run_pk=run.pk)
         return redirect("sprint_start", pk=pk, block_pk=block_pk)
-    met = sprint.pool(request.user, block).count()
+    met = sprint.got_right(request.user, block)
+    if met >= sprint.NEARLY:
+        stock.request(block)
     return render(request, "practice/sprint_start.html", {
         "course": block.course, "unit": block,
         "running": sprint.current(request.user, block),

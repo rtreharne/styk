@@ -64,7 +64,7 @@
   </div>
   {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
   {% if history.links|length == 1 %}
-  <p class="small">Before you start: {% if course.half_life_days %}scores fade over time. {% endif %}{% if away_counts %}Leaving the page, copying or pasting{% else %}Copying or pasting{% endif %} stops an answer raising your coverage. The creator sees only anonymous totals, unless you share a practice record. AI writes and marks questions, and can be wrong.{% if is_written %} Leave personal details out of your answer.{% endif %}</p>
+  <p class="small">Before you start: {% if course.half_life_days %}scores fade over time. {% endif %}{% if away_counts %}Leaving the page, copying or pasting{% else %}Copying or pasting{% endif %} stops an answer raising your coverage. The creator sees only anonymous totals, unless you share a practice record. AI writes the questions and marks written answers. It can make mistakes.{% if is_written %} Leave personal details out of your answer.{% endif %}</p>
   {% endif %}
   <form method="post" data-question="{% url 'question_left' serving.pk %}"{% if away_counts %} data-away{% endif %}>
     {% csrf_token %}

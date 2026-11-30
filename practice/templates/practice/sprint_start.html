@@ -6,7 +6,7 @@
 <p>Answer against the clock. You have {{ lives }} lives: a wrong answer, or running out of time, costs one.</p>
 <p>You start with {{ first }} seconds a question. Each right answer shortens the time for the next, quickly at first and then ever more slowly, towards {{ last }} seconds.</p>
 <p>A right answer scores 100 points, plus up to 100 more for answering quickly.</p>
-<p class="small">It uses multiple-choice questions you last got right in this block, and moves straight on after each answer. A sprint does not change your score, mastery or coverage. It is optional: if timed tasks do not suit you, ordinary practice has no time limit.</p>
+<p class="small">It uses multiple-choice questions from this block, both ones you last got right and new ones, never the same one twice in a run, and moves straight on after each answer. A sprint does not change your score, mastery or coverage. It is optional: if timed tasks do not suit you, ordinary practice has no time limit.</p>
 <p>On the scoreboard you are <strong>{{ name }}</strong>. <span class="small">Only you can see that it is you, unless you tell someone.</span></p>
 {% if best is not None %}<p><strong>Your best: {{ best }} points</strong></p>{% endif %}
 {% if running %}

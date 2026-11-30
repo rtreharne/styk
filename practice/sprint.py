@@ -1,15 +1,17 @@
-"""A sprint: against the clock, three lives, only questions already got right in practice.
+"""A sprint: against the clock, three lives, no question twice in a run.
 
 The server keeps the time and does the marking. Nothing here counts towards mastery or coverage.
 """
 
 import random
+from collections import Counter
 from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from practice import stock
 from practice.models import Question, Report, Serving, SprintItem, SprintName, SprintRun
 from practice.names import name_for
 
@@ -19,6 +21,10 @@ POINTS = 100
 BOARD = 10
 # Questions got right in practice before a sprint is offered.
 NEEDED = 10
+# With this many right, writing the block's reserve starts, so that it is there on unlocking.
+NEARLY = 5
+# Fewer unused than this in a run asks for more.
+LOW = 10
 # Seconds allowed: an exponential fall from FIRST towards LAST, a quarter of the way left for each
 # right answer.
 FIRST, LAST, KEPT = 60, 15, 0.75
@@ -30,19 +36,33 @@ def allowed(right):
     return round(LAST + (FIRST - LAST) * KEPT ** right)
 
 
-def pool(student, block):
-    """Multiple-choice questions whose latest practice answer was right, still in use and not reported.
-
-    One got wrong is left for practice to bring back: a sprint does not ask it.
-    """
-    latest = dict(
-        Serving.objects.filter(student=student, block=block, submitted_at__isnull=False)
-        .order_by("submitted_at", "pk").values_list("question_id", "correct")
+def _latest(student, block):
+    """{question: whether the latest practice answer was right; None while it is open}."""
+    return dict(
+        Serving.objects.filter(student=student, block=block).order_by("opened_at", "pk")
+        .values_list("question_id", "correct")
     )
-    return Question.objects.filter(
-        pk__in=[pk for pk, correct in latest.items() if correct],
-        retired_at=None, objective__block=block, kind="mcq",
-    ).exclude(pk__in=Report.objects.filter(student=student).values("question_id"))
+
+
+def _choice_questions(student, block):
+    return Question.objects.filter(retired_at=None, objective__block=block, kind="mcq").exclude(
+        pk__in=Report.objects.filter(student=student).values("question_id"))
+
+
+def got_right(student, block):
+    """How many questions count towards unlocking."""
+    right = [pk for pk, correct in _latest(student, block).items() if correct]
+    return _choice_questions(student, block).filter(pk__in=right).count()
+
+
+def pool(student, block):
+    """Multiple-choice questions a sprint may ask: got right in practice, or not met there at all.
+
+    One got wrong is left for practice to bring back, and one open in practice is left out, or the
+    sprint would tell the student its answer.
+    """
+    barred = [pk for pk, correct in _latest(student, block).items() if not correct]
+    return _choice_questions(student, block).exclude(pk__in=barred)
 
 
 def best(student, block):
@@ -55,12 +75,22 @@ def worth(item, now):
     return POINTS + round(POINTS * min(max(left / item.seconds, 0), 1))
 
 
-def scoreboard(student, block):
-    """Best run of each current member, under their three words. The reader's own row is always shown."""
-    ranked = list(
+def _ranked(block):
+    """The best run of each current member who has scored, highest first."""
+    return list(
         SprintRun.objects.filter(block=block, points__gt=0, student__memberships__course=block.course_id)
         .values("student").annotate(best=Max("points")).order_by("-best", "student")
     )
+
+
+def place(student, block):
+    """The student's place on the block's scoreboard, or None."""
+    return next((n for n, row in enumerate(_ranked(block), 1) if row["student"] == student.pk), None)
+
+
+def scoreboard(student, block):
+    """Best run of each current member, under their three words. The reader's own row is always shown."""
+    ranked = _ranked(block)
     names = dict(SprintName.objects.filter(student__in=[row["student"] for row in ranked])
                  .values_list("student_id", "name"))
     rows = [{"place": place, "name": names.get(row["student"], ""), "points": row["best"],
@@ -84,11 +114,18 @@ def _serve(run, now):
     """The next question, or the end of the run when there is none left."""
     asked = run.items.values("question_id")
     left = list(pool(run.student, run.block).exclude(pk__in=asked))
+    if len(left) < LOW:
+        # Written in the background, once this transaction is safely saved.
+        transaction.on_commit(lambda: stock.request(run.block, more=LOW))
     if not left:
         run.ended_at = now
         run.save(update_fields=["ended_at"])
         return
-    question = random.choice(left)
+    # Those this student has sprinted on least, so that one run differs from the last.
+    before = Counter(SprintItem.objects.filter(run__student=run.student, run__block=run.block)
+                     .values_list("question_id", flat=True))
+    fewest = min(before[q.pk] for q in left)
+    question = random.choice([q for q in left if before[q.pk] == fewest])
     order = list(range(len(question.options)))
     random.shuffle(order)
     SprintItem.objects.create(run=run, question=question, option_order=order, seconds=allowed(run.right), asked_at=now)
@@ -101,7 +138,7 @@ def start(student, block, now=None):
     running = SprintRun.objects.select_for_update().filter(student=student, block=block, ended_at=None).first()
     if running:
         return running
-    if pool(student, block).count() < NEEDED:
+    if got_right(student, block) < NEEDED:
         return None
     name_for(student)
     run = SprintRun.objects.create(student=student, block=block, started_at=now)

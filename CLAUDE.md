@@ -294,14 +294,18 @@ A timed run a student starts on one block (owner, November 2026). Code is in `pr
 - Three lives; a wrong answer or running out of time costs one.
 - 60 seconds, falling exponentially towards 15 after each right answer:
   `15 + 45 × 0.75^right`, rounded. A wrong answer does not shorten it. The server keeps the time; the clock stops between questions.
-- Only MCQ whose latest practice answer was right, each once a run. Offered once there are
-  ten. Never generates questions. A question got wrong is not asked in a sprint.
+- MCQ only, none twice in a run: those the student last got right in practice, and ones not yet met
+  there. Never one got wrong or open in practice. Offered once ten have been got right.
+- A reserve of 40 MCQ per block is written in the background (`practice/stock.py`) once a student
+  has five right, and up to 60 when a run has fewer than ten left. Only MCQs are written for it, and they join the shared bank. They are asked to be short (about 15
+  seconds to answer), varied, and without code to trace unless the objective needs it.
+  **Paid from the course and creator allowances, not the student's** (owner, November 2026).
 - No feedback: only whether the last answer was correct, with the next question shown at once.
 - **Does not affect mastery or coverage.** Creators see nothing.
 - Points: 100 for a right answer plus up to 100 for the share of time left. A scoreboard per block
   lists current members' best runs under a random three-word name (two adjectives and an animal),
   shown to the student on the sprint and account pages. Never put that name beside a real one: the
-  practice record shows sprint results but not the name.
+  practice record shows sprint results, with the block rank when it was made, but not the name.
 
 ## Practice records
 

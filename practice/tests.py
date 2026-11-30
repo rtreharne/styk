@@ -14,10 +14,10 @@ from courses.models import Course, Membership, Objective
 from courses.takedown import take_down
 from llm import budget, client
 from llm.models import LlmCall
-from practice import answers, checks, jobs, marking, names, scoring, selection, sprint, totals, written
-from practice.generate import Open, Option, Pair, Trio, Verdicts, Written, generate
+from practice import answers, checks, jobs, marking, names, scoring, selection, sprint, stock, totals, written
+from practice.generate import Open, Option, Pair, Single, Trio, Verdicts, Written, generate
 from practice.generate import Verdict as _Verdict
-from practice.models import Generation, Question, Record, Report, Serving, SprintItem, SprintRun
+from practice.models import Generation, Question, Record, Report, Serving, SprintItem, SprintRun, SprintStock
 
 NOW = timezone.now()
 DAY = timedelta(days=1)
@@ -41,6 +41,9 @@ class PracticeTestCase(TestCase):
         delay = mock.patch("practice.tasks.write_questions.delay")
         self.delay = delay.start()
         self.addCleanup(delay.stop)
+        fill = mock.patch("practice.tasks.fill_stock.delay")
+        self.fill = fill.start()
+        self.addCleanup(fill.stop)
 
     def objective(self, text, position):
         return Objective.objects.create(block=self.block, text=text, notes=f"Notes {text}", position=position)
@@ -531,14 +534,21 @@ class SprintTests(PracticeTestCase):
         self.reply(run, right=False)
         self.assertEqual((self.score().percents, Serving.objects.count()), before)
 
-    def test_only_questions_already_met_each_once_until_cleared(self):
+    def test_new_and_right_ones_are_asked_each_once_until_there_are_no_more(self):
         unmet = self.question(self.first, stem="Never seen")
+        size = sprint.NEEDED + 4
         run = self.begin()
-        for _ in range(sprint.NEEDED + 3):
+        for _ in range(size):
             self.reply(run)
-        asked = set(run.items.values_list("question_id", flat=True))
-        self.assertEqual((len(asked), unmet.pk in asked, run.wrong), (sprint.NEEDED + 3, False, 0))
-        self.assertContains(self.client.get(reverse("sprint", args=[run.pk])), "You cleared them all")
+        asked = list(run.items.values_list("question_id", flat=True))
+        self.assertEqual((len(asked), len(set(asked)), unmet.pk in asked, run.wrong), (size, size, True, 0))
+        self.assertContains(self.client.get(reverse("sprint", args=[run.pk])), "No more questions yet")
+
+    def test_a_question_open_in_practice_is_not_asked(self):
+        waiting = self.question(self.second, stem="Open now")
+        Serving.objects.create(student=self.student, block=self.block, objective=self.second,
+                               question=waiting, option_order=[0, 1, 2, 3], opened_at=NOW)
+        self.assertNotIn(waiting, sprint.pool(self.student, self.block))
 
     def test_locked_until_enough_have_been_answered_and_private(self):
         run = self.begin()
@@ -622,13 +632,85 @@ class ScoreboardTests(PracticeTestCase):
         self.assertEqual((record.data["sprints"], record.data["sprint_best"]), (1, 450))
         page = self.client.get(reverse("record_public", args=[record.token]))
         self.assertContains(page, "best 450 points")
+        self.assertEqual(record.data["blocks"][0]["sprint"]["rank"], 1)
+        self.assertContains(page, "450 (1)")
         self.assertNotContains(page, names.name_for(self.student))
         pdf = self.client.get(reverse("record_download", args=[record.pk]))
         with pdfplumber.open(BytesIO(pdf.content)) as document:
             text = document.pages[0].extract_text()
         self.assertEqual(len(document.pages), 1)
-        self.assertIn("450", text)
+        self.assertIn("450 (1)", text)
         self.assertNotIn(names.name_for(self.student), text)
+
+
+class StockTests(PracticeTestCase):
+    def pair(self, n):
+        return [{"kind": "mcq", "stem": f"New {n}", "options": [{"text": "a", "correct": True}], "explanation": ""}]
+
+    def held(self):
+        return Question.objects.filter(kind="mcq", retired_at=None).count()
+
+    def test_writing_starts_when_a_student_is_nearly_there_and_only_once(self):
+        overview = reverse("practise", args=[self.course.pk, self.block.pk])
+        for n in range(sprint.NEARLY - 1):
+            self.attempt(question=self.question(self.first, stem=f"Met {n}"))
+        self.client.get(overview)
+        self.fill.assert_not_called()
+        self.attempt(question=self.question(self.first, stem="Fifth"))
+        self.client.get(overview)
+        self.client.get(overview)
+        self.fill.assert_called_once_with(self.block.pk)
+        self.assertEqual(SprintStock.objects.get().target, stock.RESERVE)
+
+    def test_it_fills_the_thinnest_objective_until_there_are_enough(self):
+        stock.request(self.block)
+        made = iter(range(100))
+        with mock.patch.object(stock, "generate", side_effect=lambda *a, **k: self.pair(next(made))) as write:
+            while stock.step(self.block.pk):
+                pass
+        self.assertEqual(self.held(), stock.RESERVE)
+        per = [Question.objects.filter(objective=o).count() for o in (self.first, self.second)]
+        self.assertEqual(per, [20, 20])
+        self.assertFalse(SprintStock.objects.exists())
+        self.assertTrue(write.call_args.kwargs["choice_only"])
+        # The course pays, not a student.
+        self.assertIsNone(write.call_args.args[3].student)
+
+    def test_only_a_multiple_choice_question_is_asked_for_and_kept(self):
+        replies = [Single(mcq=PAIR.mcq), Verdicts(verdicts=[])]
+        with mock.patch.object(client, "ask", side_effect=replies) as ask:
+            generate("Objective", "Notes", [], budget.Payer(), choice_only=True)
+        writing = ask.call_args_list[0].kwargs
+        self.assertIs(writing["schema"], Single)
+        self.assertNotIn("maq", writing["system"] + writing["user"])
+
+    def test_it_gives_up_when_nothing_new_comes_and_waits_a_day(self):
+        stock.request(self.block, now=NOW)
+        with mock.patch.object(stock, "generate", return_value=[]) as write:
+            while stock.step(self.block.pk):
+                pass
+        self.assertEqual(write.call_count, stock.GIVE_UP_AFTER)
+        self.fill.reset_mock()
+        stock.request(self.block)
+        self.fill.assert_not_called()
+        stock.request(self.block, now=timezone.now() + stock.RETRY_AFTER)
+        self.fill.assert_called_once()
+
+    def test_reaching_a_limit_stops_it(self):
+        stock.request(self.block)
+        with mock.patch.object(stock, "generate", side_effect=budget.BudgetExceeded("course")):
+            self.assertFalse(stock.step(self.block.pk))
+        self.assertIsNotNone(SprintStock.objects.get().failed_at)
+
+    def test_running_low_asks_for_more_but_never_past_the_most(self):
+        Question.objects.bulk_create(
+            Question(objective=self.first, kind="mcq", stem=str(n), options=[]) for n in range(stock.RESERVE))
+        stock.request(self.block)
+        self.fill.assert_not_called()
+        stock.request(self.block, more=sprint.LOW)
+        self.assertEqual(SprintStock.objects.get().target, stock.RESERVE + sprint.LOW)
+        stock.request(self.block, more=500, now=timezone.now() + stock.LOST_AFTER)
+        self.assertEqual(SprintStock.objects.get().target, stock.MOST)
 
 
 class RetryTests(PracticeTestCase):
