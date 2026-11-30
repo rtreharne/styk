@@ -16,7 +16,7 @@ from django.utils import timezone
 from courses.models import Objective
 from llm import budget
 from practice import scoring, tasks
-from practice.models import Generation, NumericalTemplate, Question, Serving
+from practice.models import Generation, NumericalTemplate, Question, Report, Serving
 from practice.needs import needs
 from practice.numerical import bank as templates_bank
 from practice.numerical.jobs import MOST_PER_OBJECTIVE as MOST_TEMPLATES
@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 # A question answered correctly may come round again once coverage has fallen this far.
 REUSE_BELOW = 0.9
 MOST_PER_OBJECTIVE = 24
+# A question got wrong comes round again once this many others have been answered.
+RETRY_AFTER_OTHERS = 3
 GIVE_UP_AFTER = timedelta(minutes=5)
 RETRY_AFTER = timedelta(minutes=2)
 # Longer, as there is an old question to serve in the meantime.
@@ -112,7 +114,49 @@ class _Chooser:
             order.insert(0, oldest)
         return order
 
+    def _retry(self, skip):
+        """The oldest mistake that is due to come round again, or None.
+
+        A calculation is its template, so it comes back with other numbers. Never two retries in a
+        row, or a few mistakes could keep a student from ever meeting anything new.
+        """
+        answered = sorted((h for h in self.history if h[7]), key=lambda h: h[7])
+        keys = [("template", h[4]) if h[4] else ("question", h[0]) for h in answered]
+        if not keys:
+            return None
+        earlier = [i for i, key in enumerate(keys[:-1]) if key == keys[-1]]
+        if earlier and not answered[earlier[-1]][2]:
+            return None
+        latest = {key: i for i, key in enumerate(keys)}
+        due = sorted((i, key) for key, i in latest.items()
+                     if not answered[i][2] and len(keys) - 1 - i >= RETRY_AFTER_OTHERS)
+        if not due:
+            return None
+        # A student who reported a question is not made to meet it again.
+        reported = Report.objects.filter(student=self.student, question__objective__block=self.block)
+        gone = {("template", t) if t else ("question", q)
+                for q, t in reported.values_list("question_id", "question__template_id")}
+        for _, (sort, pk) in due:
+            if (sort, pk) in gone:
+                continue
+            for item in self.score.objectives:
+                objective = item.objective
+                if objective.pk == skip:
+                    continue
+                if sort == "template":
+                    versions = [v for v in self.versions.get(objective.pk, []) if v.template_id == pk]
+                    if versions and item.tally.need[1]:
+                        return Choice(READY, _new_numbers(versions, self.history), objective)
+                elif item.tally.need[0]:
+                    # The banks leave out written questions that are switched off or too soon.
+                    for question in self.banks.get(objective.pk, []):
+                        if question.pk == pk:
+                            return Choice(READY, question, objective)
+        return None
+
     def choose(self, skip):
+        if choice := self._retry(skip):
+            return choice
         writing, stuck = None, []
         for item in self.ordered():
             if item.objective.pk == skip:

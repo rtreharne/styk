@@ -145,6 +145,16 @@ class OrderTests(CalculationTestCase):
         asked = [self.answer(right=False) for _ in range(6)]
         self.assertEqual({position for position, _ in asked}, {1, 2, 3})
 
+    def test_a_missed_calculation_returns_with_new_numbers(self):
+        self.answer(), self.answer()
+        self.answer(right=False)
+        missed = Serving.objects.order_by("pk").last().question
+        for _ in range(4):
+            self.answer()
+        versions = [s.question for s in Serving.objects.order_by("pk") if s.question.template_id == missed.template_id]
+        self.assertEqual(len(versions), 2)
+        self.assertNotEqual(versions[1], missed)
+
     def test_students_carry_on_after_everything_is_covered(self):
         asked = [self.answer() for _ in range(10)]
         self.assertEqual({kind for _, kind in asked[6:]}, {"c", "n"})

@@ -49,7 +49,7 @@
 </ul>
 
 <h2 id="how">How scores work</h2>
-<p class="small"><strong>Mastery</strong> is the share of your answers that were right. <strong>Coverage</strong> is how recently you have shown you know each objective.{% if several %} Some objectives need more than one right answer, to different questions: each counts equally.{% endif %} Your <strong>score</strong> is the two multiplied together.</p>
+<p class="small"><strong>Mastery</strong> is the share of your answers that were right. <strong>Coverage</strong> is how recently you have shown you know each objective.{% if several %} Some objectives need more than one right answer, to different questions: each counts equally.{% endif %} Your <strong>score</strong> is the two multiplied together. A question you get wrong comes round again after at least three others.</p>
 {% if course.half_life_days %}
 <p class="small"><strong>Scores fall over time.</strong> After {{ course.half_life_days }} day{{ course.half_life_days|pluralize }}, coverage from a right answer is down to half. Another right answer restores it.</p>
 {% else %}

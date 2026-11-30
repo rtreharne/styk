@@ -445,6 +445,58 @@ class StandingTests(PracticeTestCase):
         self.assertNotContains(self.client.get(url), "up 100")
 
 
+class RetryTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.missed = self.question(self.first, stem="Missed")
+        self.attempt(question=self.missed, correct=False, ago=timedelta(hours=1))
+        self.minutes = 50
+
+    def another(self, correct=True, question=None):
+        self.minutes -= 1
+        question = question or self.question(self.second, stem=f"Other {self.minutes}")
+        self.attempt(question=question, correct=correct, ago=timedelta(minutes=self.minutes))
+        return question
+
+    def next(self):
+        self.question(self.second, stem=f"Unseen {self.minutes}")
+        return selection.choose(self.student, self.block, NOW).question
+
+    def test_a_mistake_returns_after_three_others_and_not_before(self):
+        for _ in range(2):
+            self.another()
+        self.assertNotEqual(self.next(), self.missed)
+        self.another()
+        self.assertEqual(self.next(), self.missed)
+
+    def test_it_stops_once_got_right(self):
+        for _ in range(3):
+            self.another()
+        self.another(question=self.missed)
+        for _ in range(3):
+            self.another()
+        self.assertNotEqual(self.next(), self.missed)
+
+    def test_retries_are_never_back_to_back(self):
+        second = self.another(correct=False)
+        for _ in range(3):
+            self.another()
+        self.another(correct=False, question=self.missed)
+        # The other mistake is due, but a retry has just been asked.
+        self.assertNotIn(self.next(), (self.missed, second))
+        self.another()
+        self.assertEqual(self.next(), second)
+
+    def test_retired_and_reported_questions_do_not_return(self):
+        for _ in range(3):
+            self.another()
+        Report.objects.create(question=self.missed, student=self.student, reason="wrong")
+        self.assertNotEqual(self.next(), self.missed)
+        Report.objects.all().delete()
+        Question.objects.filter(pk=self.missed.pk).update(retired_at=NOW)
+        self.assertNotEqual(self.next(), self.missed)
+
+
 class RecordTests(PracticeTestCase):
     def setUp(self):
         super().setUp()
