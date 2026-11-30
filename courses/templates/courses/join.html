@@ -4,7 +4,7 @@
 <h1>{{ course.title }}</h1>
 <p class="small">by {{ course.creator_name }} · <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a></p>
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
-<p>The creator can see how many people have joined and anonymous totals of how the group is doing. They cannot see who you are, or your answers or scores.</p>
+<p>The creator can see how many people have joined and anonymous totals of how the group is doing. They cannot see who you are, or your answers or scores, unless you give them a practice record.</p>
 <p>Questions are written and written answers marked by AI, which can be wrong.</p>
 <form method="post">{% csrf_token %}<button class="button" type="submit">Join course</button></form>
 {% if legal_open %}<p class="small"><a href="{% url 'takedown' %}?course={{ course.pk }}">Report this course</a></p>{% endif %}

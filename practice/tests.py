@@ -1,5 +1,8 @@
 from datetime import timedelta
+from io import BytesIO
 from unittest import mock
+
+import pdfplumber
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -8,12 +11,13 @@ from django.utils import timezone
 from accounts.models import User
 from courses.blocks import add_block
 from courses.models import Course, Membership, Objective
+from courses.takedown import take_down
 from llm import budget, client
 from llm.models import LlmCall
 from practice import answers, checks, jobs, marking, scoring, selection, totals, written
 from practice.generate import Open, Option, Pair, Trio, Verdicts, Written, generate
 from practice.generate import Verdict as _Verdict
-from practice.models import Generation, Question, Report, Serving
+from practice.models import Generation, Question, Record, Report, Serving
 
 NOW = timezone.now()
 DAY = timedelta(days=1)
@@ -439,6 +443,68 @@ class StandingTests(PracticeTestCase):
         self.assertContains(self.client.get(url), "up 100")
         self.attempt(self.second, correct=False)
         self.assertNotContains(self.client.get(url), "up 100")
+
+
+class RecordTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.attempt(ago=DAY)
+        self.url = reverse("course_records", args=[self.course.pk])
+
+    def make(self):
+        self.client.post(self.url, {"agree": "on"})
+        return Record.objects.get()
+
+    def test_a_record_needs_the_tick(self):
+        self.client.post(self.url)
+        self.assertFalse(Record.objects.exists())
+
+    def test_anyone_with_the_link_sees_the_frozen_record_and_no_email(self):
+        record = self.make()
+        self.attempt(self.second, correct=False)
+        self.client.logout()
+        page = self.client.get(reverse("record_public", args=[record.token]))
+        self.assertContains(page, "sam")
+        self.assertContains(page, "1 question answered on 1 day")
+        self.assertNotContains(page, "sam@example.org")
+        self.assertEqual(page["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_the_download_is_one_page_with_the_link(self):
+        for number in range(40):
+            block = add_block(self.course, f"Extra {number} " + "long title " * 8)
+            block.published_at = NOW
+            block.save()
+        record = self.make()
+        response = self.client.get(reverse("record_download", args=[record.pk]))
+        with pdfplumber.open(BytesIO(response.content)) as pdf:
+            self.assertEqual(len(pdf.pages), 1)
+            text = pdf.pages[0].extract_text()
+        self.assertIn(f"/r/{record.token}/", text)
+        self.assertIn("more blocks", text)
+        self.assertIn(f"{record.data['score']}%", text)
+
+    def test_only_the_owner_downloads_or_deletes_and_deleting_ends_the_link(self):
+        record = self.make()
+        self.client.force_login(self.creator)
+        self.assertEqual(self.client.get(reverse("record_download", args=[record.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("record_delete", args=[record.pk])).status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.client.force_login(self.student)
+        self.client.post(reverse("record_delete", args=[record.pk]))
+        self.assertEqual(self.client.get(reverse("record_public", args=[record.token])).status_code, 404)
+
+    def test_a_student_who_left_can_still_delete_but_not_make(self):
+        self.make()
+        Membership.objects.all().delete()
+        self.assertContains(self.client.get(self.url), "Delete, so the link stops working")
+        self.client.post(self.url, {"agree": "on"})
+        self.assertEqual(Record.objects.count(), 1)
+        self.assertContains(self.client.get(reverse("account")), self.url)
+
+    def test_a_taken_down_course_hides_its_records(self):
+        record = self.make()
+        take_down(self.course, "Reported")
+        self.assertEqual(self.client.get(reverse("record_public", args=[record.token])).status_code, 404)
 
 
 class BlockLinkTests(PracticeTestCase):

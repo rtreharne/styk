@@ -1,0 +1,43 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block title %}Practice record{% endblock %}
+{% block content %}
+<p class="small">{% if member %}<a href="{% url 'course' course.pk %}">{{ course.title }}</a>{% else %}{{ course.title }}{% endif %}</p>
+<h1>Your practice record</h1>
+<p>A one-page PDF of your scores and activity, with a link where anyone you give it to can check it online.</p>
+
+{% for record in records %}
+<section class="record" aria-labelledby="record-{{ record.pk }}">
+  <h2 id="record-{{ record.pk }}">{{ record.data.score }}% on {{ record.created_at|date:"j F Y, H:i" }}</h2>
+  <p><a class="button" href="{% url 'record_download' record.pk %}">Download PDF</a></p>
+  <p class="share">
+    <label for="link-{{ record.pk }}">Link to check it</label>
+    <input id="link-{{ record.pk }}" type="text" readonly value="{{ record.url }}">
+    <button type="button" class="button" data-copy="link-{{ record.pk }}" hidden>Copy</button>
+    <span class="small" role="status" data-copied></span>
+  </p>
+  <p class="actions">
+    <a href="{{ record.url }}">View online</a>
+    <form method="post" action="{% url 'record_delete' record.pk %}">
+      {% csrf_token %}<button class="linklike" type="submit">Delete, so the link stops working</button>
+    </form>
+  </p>
+</section>
+{% endfor %}
+
+{% if can_make %}
+<h2>Make a new record</h2>
+<p>It is a snapshot: later practice does not change it, so make a new one when you want it up to date.</p>
+<form method="post">
+  {% csrf_token %}
+  <p class="check"><input type="checkbox" name="agree" id="agree" required> <label for="agree">I understand that anyone with its link can see my name, scores and activity for this course, without signing in, until I delete it.</label></p>
+  <p class="small">It shows your name as it is on <a href="{% url 'account' %}">your account page</a>: {{ user.name|default:"not set" }}.</p>
+  <button class="button" type="submit">Make record</button>
+</form>
+{% elif full %}
+<p class="small">You have the most records one course allows. Delete one to make another.</p>
+{% elif member %}
+<p class="small">Answer a question in this course first.</p>
+{% endif %}
+<script src="{% static 'courses/copy.js' %}" defer></script>
+{% endblock %}

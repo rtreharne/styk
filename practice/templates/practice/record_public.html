@@ -1,0 +1,33 @@
+{% extends "web/base.html" %}
+{% block title %}Practice record{% endblock %}
+{% block content %}
+<p class="small">Practice record held by STYK, read only</p>
+<h1>{{ data.name }}</h1>
+<p>{{ data.course }}<br><span class="small">Course by {{ data.creator }}</span></p>
+<p class="headline"><strong>{{ data.score }}%</strong> course score <span class="small">as at {{ about.as_at|date:"j F Y" }}</span></p>
+
+<h2>Engagement</h2>
+<p>{{ data.answered }} question{{ data.answered|pluralize }} answered on {{ about.active_days }} day{{ about.active_days|pluralize }}{% if about.first %}, from {{ about.first|date:"j F Y" }} to {{ about.latest|date:"j F Y" }}{% endif %}.</p>
+<div class="calendar" aria-hidden="true">
+  {% for week in weeks %}{% for day in week %}<span class="{% if day %}shade{{ day.shade }}{% else %}after{% endif %}"{% if day %} title="{{ day.date|date:'j F' }}: {{ day.count }}"{% endif %}></span>{% endfor %}{% endfor %}
+</div>
+<p class="small">The last {{ weeks_shown }} weeks, a column for each, Monday at the top. Darker means more answers that day.</p>
+<details>
+  <summary>Answers by day</summary>
+  <table class="totals"><thead><tr><th scope="col">Day</th><th scope="col">Answers</th></tr></thead>
+    <tbody>{% for day, count in about.by_day %}<tr><th scope="row">{{ day|date:"j F Y" }}</th><td>{{ count }}</td></tr>{% endfor %}</tbody></table>
+</details>
+
+<h2>Blocks</h2>
+<table class="totals">
+  <thead><tr><th scope="col">Block</th><th scope="col">Score</th><th scope="col">Mastery</th><th scope="col">Coverage</th><th scope="col">Answered</th></tr></thead>
+  <tbody>
+    {% for block in data.blocks %}
+    <tr><th scope="row">{{ block.title }}</th><td>{{ block.overall }}%</td><td>{{ block.mastery }}%</td><td>{{ block.coverage }}%</td><td>{{ block.answered }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<p class="small">Mastery is the share of answers that were right. Coverage is how recently each objective has been shown. Score is the two multiplied; the course score is the mean of its blocks. {% if data.half_life %}Coverage halves {{ data.half_life }} day{{ data.half_life|pluralize }} after a right answer, so these figures are for the date above.{% else %}Coverage in this course does not fade.{% endif %}</p>
+<p class="small">This is a record of practice, not a qualification. The name was chosen by the account holder. Practice is not supervised, so the record does not prove who answered or what help they had.</p>
+{% endblock %}

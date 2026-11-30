@@ -22,7 +22,10 @@ def account(request):
     providers = [
         PROVIDER_NAMES.get(a.provider, a.provider) for a in request.user.socialaccount_set.all()
     ]
-    return render(request, "accounts/account.html", {"providers": providers, "form": form})
+    # So that records stay within reach after leaving a course.
+    recorded = {r.course_id: r.course for r in request.user.records.select_related("course")}
+    return render(request, "accounts/account.html", {
+        "providers": providers, "form": form, "recorded": recorded.values()})
 
 
 @login_required

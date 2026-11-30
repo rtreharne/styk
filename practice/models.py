@@ -1,3 +1,5 @@
+import secrets
+
 from django.conf import settings
 from django.db import models
 
@@ -160,3 +162,24 @@ class NumericalRun(models.Model):
 
     class Meta:
         ordering = ["-pk"]
+
+
+def new_record_token():
+    return secrets.token_urlsafe(12)
+
+
+class Record(models.Model):
+    """A student's practice record for a course, frozen when they made it.
+
+    Anyone with the token can read it, so only the student makes one, and deleting it ends that.
+    It keeps its own copy of everything it shows: later practice and edits do not change it.
+    """
+
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="records")
+    course = models.ForeignKey("courses.Course", models.CASCADE, related_name="records")
+    token = models.CharField(max_length=24, unique=True, default=new_record_token, editable=False)
+    data = models.JSONField()
+    created_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

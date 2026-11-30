@@ -11,5 +11,9 @@
   {{ form.as_p }}
   <button class="button" type="submit">Save name</button>
 </form>
+{% if recorded %}
+<h2>Practice records</h2>
+<ul class="list">{% for course in recorded %}<li><a href="{% url 'course_records' course.pk %}">{{ course.title }}</a></li>{% endfor %}</ul>
+{% endif %}
 <p><a href="{% url 'account_delete' %}">Delete my account</a></p>
 {% endblock %}

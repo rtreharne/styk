@@ -5,7 +5,7 @@
 <h1>{{ course.title }}</h1>
 <p class="small">by {{ course.creator_name }} · <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a></p>
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
-{% if course_percent is not None %}<p><strong>Your course score: {{ course_percent }}%</strong></p>{% endif %}
+{% if course_percent is not None %}<p><strong>Your course score: {{ course_percent }}%</strong> · <a href="{% url 'course_records' course.pk %}">Practice record</a></p>{% endif %}
 {% for block in blocks %}
 <section class="unit" aria-labelledby="block-{{ block.pk }}">
   <h2 id="block-{{ block.pk }}">{{ block.title }}</h2>

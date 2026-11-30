@@ -55,7 +55,8 @@ Out for now:
 
 - **Payments** of any kind (see "Later").
 - A public course catalogue or search.
-- Password accounts, certificates, online exam or validation sessions.
+- Password accounts, certificates, online exam or validation sessions. (Practice records are not
+  certificates: see "Practice records".)
 
 ## Domain terms
 
@@ -275,6 +276,16 @@ do not copy that.
 - Hide totals for very small groups, so individuals cannot be picked out: an objective's totals
   show only once at least 5 current students have answered it.
 - Flags shown to creators are anonymous.
+
+## Practice records
+
+A student can make a one-page PDF of their record in a course (owner, November 2026).
+
+- **Frozen** when made: scores, per-day answer counts and the account name. Never the email.
+- It carries a link anyone can open, read only, without signing in. Made only on the student's
+  explicit tick, never listed or indexed; deleting the record ends the link.
+- Call it a **practice record**, never a certificate or transcript. Say that it does not prove who
+  answered.
 
 ## Paper exams
 
