@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.models import Block
-from practice import answers, history, marking, scoring, selection, written
+from practice import answers, history, marking, scoring, selection, sprint, written
 from practice.models import Progress, Report, Serving
 from practice.needs import needs
 
@@ -54,6 +54,9 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
         "nothing": nothing,
         "away_counts": settings.PAGE_AWAY_COUNTS,
         "history": history.chain(request.user, block),
+        # Right answers still wanted before a sprint; none while one is under way.
+        "sprint_short": 0 if sprint.current(request.user, block) else
+                        max(sprint.NEEDED - sprint.pool(request.user, block).count(), 0),
         # Any member may pass the block on.
         "share_url": request.build_absolute_uri(
             reverse("join_block", args=[block.course.share_token, block.pk])),

@@ -33,7 +33,11 @@
   <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Start practising{% endif %}</button>
 </form>
 
+{% if sprint_short %}
+<p class="locked">{% include "practice/padlock.html" %} <a href="{% url 'sprint_start' course.pk unit.pk %}">Sprint<span class="unseen">, locked</span></a> <span class="small">· get {{ sprint_short }} more multiple-choice question{{ sprint_short|pluralize }} right to unlock</span></p>
+{% else %}
 <p><a href="{% url 'sprint_start' course.pk unit.pk %}">Sprint</a> <span class="small">· against the clock, with three lives</span></p>
+{% endif %}
 
 <p class="small">Questions are written and written answers marked by AI, which can be wrong. You can report a question after answering it.</p>
 

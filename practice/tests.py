@@ -553,6 +553,20 @@ class SprintTests(PracticeTestCase):
         self.assertEqual(SprintRun.objects.filter(student=other).count(), 0)
 
 
+class SprintLockTests(PracticeTestCase):
+    def overview(self):
+        return self.client.get(reverse("practise", args=[self.course.pk, self.block.pk]))
+
+    def test_a_padlock_shows_until_enough_are_right(self):
+        for n in range(sprint.NEEDED - 1):
+            self.attempt(question=self.question(self.first, stem=f"Met {n}"))
+        page = self.overview()
+        self.assertContains(page, "padlock")
+        self.assertContains(page, "get 1 more multiple-choice question right to unlock")
+        self.attempt(question=self.question(self.first, stem="The last"))
+        self.assertNotContains(self.overview(), "padlock")
+
+
 class ScoreboardTests(PracticeTestCase):
     def setUp(self):
         super().setUp()
