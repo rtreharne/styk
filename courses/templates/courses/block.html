@@ -24,25 +24,29 @@
   <section class="objective" id="o{{ objective.pk }}">
     <h3>{{ objective.text|inline_code }}</h3>
     {% if objective.maths_problem %}<p class="warning">{{ objective.maths_problem }}</p>{% endif %}
-    <details>
-      <summary>Notes</summary>
-      {{ objective.notes|rich }}
-    </details>
-    <form class="needs" method="post" action="{% url 'objective_needs' course.pk unit.pk objective.pk %}">
-      {% csrf_token %}
-      <fieldset>
-        <legend class="small">Right answers needed: {{ objective.needs_conceptual }} conceptual{% if course.calculations %}, {{ objective.needs_numerical }} numerical{% if objective.no_calculation and objective.numerical_needed is None %} (STYK found nothing to calculate){% endif %}{% endif %}</legend>
-        <label for="c{{ objective.pk }}">Conceptual</label>
-        <input type="number" id="c{{ objective.pk }}" name="conceptual" min="0" max="5" value="{{ objective.conceptual_needed|default_if_none:'' }}" placeholder="{{ course.conceptual_needed }}">
-        {% if course.calculations %}<label for="n{{ objective.pk }}">Numerical</label>
-        <input type="number" id="n{{ objective.pk }}" name="numerical" min="0" max="5" value="{{ objective.numerical_needed|default_if_none:'' }}" placeholder="auto">{% endif %}
-        <button class="linklike" type="submit" aria-label="Save numbers for objective {{ forloop.counter }}">Save</button>
-      </fieldset>
-    </form>
-    <p class="actions">
-      <a href="{% url 'objective_edit' course.pk unit.pk objective.pk %}" aria-label="Edit objective {{ forloop.counter }}">Edit</a>
-      <a href="{% url 'objective_delete' course.pk unit.pk objective.pk %}" aria-label="Delete objective {{ forloop.counter }}">Delete</a>
-    </p>
+    <div class="meta">
+      <details>
+        <summary aria-label="Notes for objective {{ forloop.counter }}">Notes</summary>
+        {{ objective.notes|rich }}
+      </details>
+      <form class="needs" method="post" action="{% url 'objective_needs' course.pk unit.pk objective.pk %}">
+        {% csrf_token %}
+        <fieldset>
+          <legend class="unseen">Right answers needed: {{ objective.needs_conceptual }} conceptual{% if course.calculations %}, {{ objective.needs_numerical }} numerical{% endif %}</legend>
+          <span aria-hidden="true">Needs</span>
+          <input type="number" id="c{{ objective.pk }}" name="conceptual" min="0" max="5" value="{{ objective.conceptual_needed|default_if_none:'' }}" placeholder="{{ objective.needs_conceptual }}">
+          <label for="c{{ objective.pk }}">conceptual</label>
+          {% if course.calculations %}<input type="number" id="n{{ objective.pk }}" name="numerical" min="0" max="5" value="{{ objective.numerical_needed|default_if_none:'' }}" placeholder="{{ objective.needs_numerical }}">
+          <label for="n{{ objective.pk }}">numerical</label>
+          {% if objective.no_calculation and objective.numerical_needed is None %}<span>(nothing to calculate)</span>{% endif %}{% endif %}
+          <button class="linklike" type="submit" aria-label="Save numbers for objective {{ forloop.counter }}">Save</button>
+        </fieldset>
+      </form>
+      <p class="actions">
+        <a href="{% url 'objective_edit' course.pk unit.pk objective.pk %}" aria-label="Edit objective {{ forloop.counter }}">Edit</a>
+        <a href="{% url 'objective_delete' course.pk unit.pk objective.pk %}" aria-label="Delete objective {{ forloop.counter }}">Delete</a>
+      </p>
+    </div>
   </section>
   {% endfor %}
 {% else %}
@@ -100,4 +104,5 @@
 <script src="{% static 'drafting/status.js' %}" defer></script>
 <script src="{% static 'courses/copy.js' %}" defer></script>
 <script src="{% static 'courses/pdf-option.js' %}" defer></script>
+<script src="{% static 'courses/needs.js' %}" defer></script>
 {% endblock %}

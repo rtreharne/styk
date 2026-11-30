@@ -136,8 +136,15 @@ math { font-family: "STYK Maths", math; font-size: 1.05em; }
 math .bold { font-weight: 700; }
 /* A long equation scrolls on its own rather than widening the page. */
 .equation { display: block; overflow-x: auto; overflow-y: hidden; padding: 0.3rem 0; }
-.objective: 1px solid var(--line); padding: 0.3rem 0; }
-.objective h3 { font-weight: 400; font-size: 1.02rem; margin: 0.8rem 0 0.4rem; }
+/* Reviewing objectives: the text, then one quiet line of controls. Open notes take their own space, where they are. */
+.objective { border-bottom: 1px solid var(--line); padding: 0.6rem 0 0.4rem; }
+.page .objective h3 { font-weight: 400; font-size: 0.95rem; line-height: 1.55; margin: 0; }
+.objective .warning { margin: 0.4rem 0; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; font-size: 0.82rem; color: var(--muted); }
+.meta summary { font-size: inherit; padding: 0.25rem 0; }
+.meta details[open] { flex-basis: 100%; color: var(--ink); font-size: 0.9rem; }
+.meta .actions { margin: 0 0 0 auto; font-size: inherit; }
+.warning > p { margin: 0.2rem 0; }
 summary { cursor: pointer; font-size: 0.9rem; }
 .warning { border-left: 3px solid var(--caution); padding: 0.4rem 0.9rem; background: var(--caution-paper); }
 .stack textarea { line-height: 1.5; }
@@ -213,9 +220,10 @@ textarea#answer { display: block; width: 100%; font: inherit; font-size: 1rem; l
 .answer { white-space: pre-wrap; }
 select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
 /* Right answers an objective needs */
-.needs fieldset { border: 0; padding: 0; margin: 0.4rem 0; }
-.needs input { width: 4.5rem; font: inherit; font-size: 1rem; padding: 0.25rem 0.4rem; margin: 0 0.6rem 0 0.2rem; border: 1px solid var(--edge); border-radius: 2px; background: var(--paper); color: var(--ink); }
-
+.needs { margin: 0; }
+.needs fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; border: 0; padding: 0; margin: 0; }
+.needs input { width: 3rem; font: inherit; padding: 0.1rem 0.3rem; border: 1px solid var(--edge); border-radius: 2px; background: var(--paper); color: var(--ink); }
+.needs button { padding: 0.15rem 0; }
 /* The way back through answered questions: small squares, solid if right and hollow if wrong, so that
    colour is not the only difference. Each link is 24px, larger than its square, to be easy to tap. */
 .history { margin: 0.5rem 0; }
