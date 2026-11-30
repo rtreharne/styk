@@ -191,6 +191,7 @@ class SprintRun(models.Model):
     student = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="sprints")
     block = models.ForeignKey("courses.Block", models.CASCADE, related_name="sprints")
     right = models.PositiveSmallIntegerField(default=0)
+    points = models.PositiveIntegerField(default=0)
     wrong = models.PositiveSmallIntegerField(default=0)
     started_at = models.DateTimeField()
     ended_at = models.DateTimeField(null=True, blank=True)
@@ -209,6 +210,7 @@ class SprintItem(models.Model):
     chosen = models.JSONField(default=list, blank=True)
     correct = models.BooleanField(null=True, blank=True)
     timed_out = models.BooleanField(default=False)
+    points = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["pk"]
@@ -216,3 +218,10 @@ class SprintItem(models.Model):
             models.UniqueConstraint(fields=["run"], condition=models.Q(submitted_at=None), name="one_open_sprint_item"),
             models.UniqueConstraint(fields=["run", "question"], name="asked_once_a_run"),
         ]
+
+
+class SprintName(models.Model):
+    """The three words a student appears under on scoreboards, in place of anything about them."""
+
+    student = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name="sprint_name")
+    name = models.CharField(max_length=60, unique=True)

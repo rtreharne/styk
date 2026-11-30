@@ -25,7 +25,8 @@ def account(request):
     # So that records stay within reach after leaving a course.
     recorded = {r.course_id: r.course for r in request.user.records.select_related("course")}
     return render(request, "accounts/account.html", {
-        "providers": providers, "form": form, "recorded": recorded.values()})
+        "providers": providers, "form": form, "recorded": recorded.values(),
+        "sprint_name": getattr(request.user, "sprint_name", None)})
 
 
 @login_required

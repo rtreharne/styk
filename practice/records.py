@@ -3,9 +3,10 @@
 from collections import Counter
 from datetime import date, timedelta
 
+from django.db.models import Count, Max
 from django.utils import timezone
 
-from practice.models import Record, Serving
+from practice.models import Record, Serving, SprintRun
 from practice.scoring import block_score, course_score
 
 WEEKS = 26
@@ -37,6 +38,12 @@ def make(student, course, now=None):
     answered = list(_answered(student, blocks).values_list("block_id", "submitted_at"))
     per_block = Counter(block for block, _ in answered)
     days = Counter(timezone.localdate(at) for _, at in answered)
+    # Never the three words: the record carries a real name, and would give away who they are.
+    sprints = {
+        row["block"]: {"runs": row["runs"], "points": row["points"], "right": row["right"]}
+        for row in SprintRun.objects.filter(student=student, block__in=blocks).values("block")
+        .annotate(runs=Count("pk"), points=Max("points"), right=Max("right"))
+    }
     return Record.objects.create(student=student, course=course, created_at=now, data={
         "name": student.name,
         "course": course.title,
@@ -45,10 +52,13 @@ def make(student, course, now=None):
         "half_life": course.half_life_days,
         "score": round(course_score(scores) * 100),
         "blocks": [
-            {"title": block.title, "answered": per_block[block.pk], **score.percents}
+            {"title": block.title, "answered": per_block[block.pk], "sprint": sprints.get(block.pk),
+             **score.percents}
             for block, score in zip(blocks, scores)
         ],
         "answered": len(answered),
+        "sprints": sum(s["runs"] for s in sprints.values()),
+        "sprint_best": max((s["points"] for s in sprints.values()), default=0),
         "days": {day.isoformat(): count for day, count in sorted(days.items())},
     })
 

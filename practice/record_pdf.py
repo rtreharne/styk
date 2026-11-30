@@ -67,6 +67,10 @@ def _calendar(canvas, y, data, about):
     if about["first"]:
         line += f", from {about['first']:%-d %B %Y} to {about['latest']:%-d %B %Y}"
     _text(canvas, LEFT, y - 6 * mm, line, 9, colour=MUTED)
+    if data.get("sprints"):
+        _text(canvas, LEFT, y - 10.5 * mm, f"Sprints: {data['sprints']}, best run {data['sprint_best']} points", 9,
+              colour=MUTED)
+        y -= 4.5 * mm
     cell, gap = 4.6 * mm, 0.9 * mm
     top = y - 14 * mm
     left = LEFT + 10 * mm
@@ -96,21 +100,24 @@ def _calendar(canvas, y, data, about):
 
 
 def _blocks(canvas, y, blocks):
-    columns = (RIGHT - 48 * mm, RIGHT - 31 * mm, RIGHT - 15 * mm, RIGHT)
+    columns = (RIGHT - 63 * mm, RIGHT - 48 * mm, RIGHT - 31 * mm, RIGHT - 16 * mm, RIGHT)
     _text(canvas, LEFT, y, "Blocks", 13)
-    for x, heading in zip(columns, ("Score", "Mastery", "Coverage", "Answered")):
+    for x, heading in zip(columns, ("Score", "Mastery", "Coverage", "Answered", "Sprint best")):
         _text(canvas, x, y, heading, 7, colour=MUTED, right=True)
     y -= 3 * mm
     _rule(canvas, y)
     shown = blocks if len(blocks) <= MOST_ROWS else blocks[:MOST_ROWS - 1]
     for block in shown:
         y -= 5 * mm
-        _text(canvas, LEFT, y, block["title"], 9, width=66 * mm)
+        _text(canvas, LEFT, y, block["title"], 9, width=62 * mm)
         canvas.setFillColor(LINE)
-        canvas.rect(LEFT + 69 * mm, y, 40 * mm, 2.4 * mm, stroke=0, fill=1)
+        canvas.rect(LEFT + 65 * mm, y, 28 * mm, 2.4 * mm, stroke=0, fill=1)
         canvas.setFillColor(GREEN)
-        canvas.rect(LEFT + 69 * mm, y, 40 * mm * block["overall"] / 100, 2.4 * mm, stroke=0, fill=1)
-        figures = (f"{block['overall']}%", f"{block['mastery']}%", f"{block['coverage']}%", str(block["answered"]))
+        canvas.rect(LEFT + 65 * mm, y, 28 * mm * block["overall"] / 100, 2.4 * mm, stroke=0, fill=1)
+        # Records made before sprints were recorded have none to show.
+        sprint = block.get("sprint")
+        figures = (f"{block['overall']}%", f"{block['mastery']}%", f"{block['coverage']}%", str(block["answered"]),
+                   str(sprint["points"]) if sprint else "–")
         for x, figure in zip(columns, figures):
             _text(canvas, x, y, figure, 9, right=True)
     if len(blocks) > len(shown):
@@ -144,7 +151,8 @@ def make_record(data, url):
               "further practice. " if data["half_life"] else "Coverage in this course does not fade. ")
     notes = (
         "Mastery is the share of answers that were right. Coverage is how recently each objective has been "
-        "shown. Score is the two multiplied; the course score is the mean of its blocks. " + fading +
+        "shown. Score is the two multiplied; the course score is the mean of its blocks. Sprint points are "
+        "from optional timed runs and do not count towards the score. " + fading +
         "This is a record of practice, not a qualification. The name was chosen by the account holder. "
         "Practice is not supervised, so the record does not prove who answered or what help they had."
     )

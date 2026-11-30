@@ -10,23 +10,28 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from practice.models import Question, Report, Serving, SprintItem, SprintRun
+from practice.models import Question, Report, Serving, SprintItem, SprintName, SprintRun
+from practice.names import name_for
 
 LIVES = 3
+# A right answer is worth this, and up to as much again for the share of the time left.
+POINTS = 100
+BOARD = 10
 # Questions got right in practice before a sprint is offered.
 NEEDED = 10
-# Seconds allowed after 0, 1, 2 ... right answers: from 60 to 10 along a curve.
-SECONDS = (60, 50, 42, 35, 29, 24, 20, 17, 14, 12, 10)
+# Seconds allowed: an exponential fall from FIRST towards LAST, a quarter of the way left for each
+# right answer.
+FIRST, LAST, KEPT = 60, 15, 0.75
 # For the time a submission spends on its way.
 GRACE = timedelta(seconds=2)
 
 
 def allowed(right):
-    return SECONDS[min(right, len(SECONDS) - 1)]
+    return round(LAST + (FIRST - LAST) * KEPT ** right)
 
 
 def pool(student, block):
-    """Choice questions whose latest practice answer was right, still in use and not reported.
+    """Multiple-choice questions whose latest practice answer was right, still in use and not reported.
 
     One got wrong is left for practice to bring back: a sprint does not ask it.
     """
@@ -36,12 +41,31 @@ def pool(student, block):
     )
     return Question.objects.filter(
         pk__in=[pk for pk, correct in latest.items() if correct],
-        retired_at=None, objective__block=block, kind__in=["mcq", "maq"],
+        retired_at=None, objective__block=block, kind="mcq",
     ).exclude(pk__in=Report.objects.filter(student=student).values("question_id"))
 
 
 def best(student, block):
-    return SprintRun.objects.filter(student=student, block=block).aggregate(best=Max("right"))["best"]
+    """The most points in one run, or None before the first."""
+    return SprintRun.objects.filter(student=student, block=block).aggregate(best=Max("points"))["best"]
+
+
+def worth(item, now):
+    left = (deadline(item) - now).total_seconds()
+    return POINTS + round(POINTS * min(max(left / item.seconds, 0), 1))
+
+
+def scoreboard(student, block):
+    """Best run of each current member, under their three words. The reader's own row is always shown."""
+    ranked = list(
+        SprintRun.objects.filter(block=block, points__gt=0, student__memberships__course=block.course_id)
+        .values("student").annotate(best=Max("points")).order_by("-best", "student")
+    )
+    names = dict(SprintName.objects.filter(student__in=[row["student"] for row in ranked])
+                 .values_list("student_id", "name"))
+    rows = [{"place": place, "name": names.get(row["student"], ""), "points": row["best"],
+             "you": row["student"] == student.pk} for place, row in enumerate(ranked, 1)]
+    return rows[:BOARD] + [row for row in rows[BOARD:] if row["you"]]
 
 
 def current(student, block):
@@ -79,6 +103,7 @@ def start(student, block, now=None):
         return running
     if pool(student, block).count() < NEEDED:
         return None
+    name_for(student)
     run = SprintRun.objects.create(student=student, block=block, started_at=now)
     _serve(run, now)
     return run
@@ -86,14 +111,16 @@ def start(student, block, now=None):
 
 def _mark(run, item, chosen, correct, timed_out, now):
     item.chosen, item.correct, item.timed_out, item.submitted_at = chosen, correct, timed_out, now
-    item.save(update_fields=["chosen", "correct", "timed_out", "submitted_at"])
+    item.points = worth(item, now) if correct else 0
+    item.save(update_fields=["chosen", "correct", "timed_out", "submitted_at", "points"])
     if correct:
         run.right += 1
+        run.points += item.points
     else:
         run.wrong += 1
         if run.wrong >= LIVES:
             run.ended_at = now
-    run.save(update_fields=["right", "wrong", "ended_at"])
+    run.save(update_fields=["right", "points", "wrong", "ended_at"])
     # Straight on, with no feedback in between.
     if not run.ended_at:
         _serve(run, now)

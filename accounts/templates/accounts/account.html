@@ -5,6 +5,7 @@
 <dl>
   <dt>Email</dt><dd>{{ user.email }}</dd>
   <dt>Sign-in</dt><dd>{{ providers|join:", " }}</dd>
+  {% if sprint_name %}<dt>Your name on sprint scoreboards</dt><dd>{{ sprint_name.name }}</dd>{% endif %}
 </dl>
 <form method="post" class="stack">
   {% csrf_token %}

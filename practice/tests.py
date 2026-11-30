@@ -14,7 +14,7 @@ from courses.models import Course, Membership, Objective
 from courses.takedown import take_down
 from llm import budget, client
 from llm.models import LlmCall
-from practice import answers, checks, jobs, marking, scoring, selection, sprint, totals, written
+from practice import answers, checks, jobs, marking, names, scoring, selection, sprint, totals, written
 from practice.generate import Open, Option, Pair, Trio, Verdicts, Written, generate
 from practice.generate import Verdict as _Verdict
 from practice.models import Generation, Question, Record, Report, Serving, SprintItem, SprintRun
@@ -481,13 +481,18 @@ class SprintTests(PracticeTestCase):
         self.attempt(question=missed, ago=-timedelta(minutes=1))
         self.assertIn(missed, sprint.pool(self.student, self.block))
 
-    def test_the_time_falls_from_sixty_to_ten_only_with_right_answers(self):
-        self.assertEqual([sprint.allowed(n) for n in (0, 1, 5, 10, 30)], [60, 50, 24, 10, 10])
+    def test_only_multiple_choice_is_asked(self):
+        several = self.question(self.first, kind="maq")
+        self.attempt(question=several)
+        self.assertNotIn(several, sprint.pool(self.student, self.block))
+
+    def test_the_time_falls_from_sixty_towards_fifteen_only_with_right_answers(self):
+        self.assertEqual([sprint.allowed(n) for n in (0, 1, 2, 5, 10, 30)], [60, 49, 40, 26, 18, 15])
         run = self.begin()
         self.reply(run, right=False)
         self.assertEqual(run.items.last().seconds, 60)
         self.reply(run)
-        self.assertEqual(run.items.last().seconds, 50)
+        self.assertEqual(run.items.last().seconds, 49)
 
     def test_three_wrong_answers_end_it(self):
         run = self.begin()
@@ -543,9 +548,73 @@ class SprintTests(PracticeTestCase):
         other = make_user("new@example.org")
         Membership.objects.create(course=self.course, user=other)
         self.client.force_login(other)
-        self.assertContains(self.client.get(self.url), "10 more choice questions right")
+        self.assertContains(self.client.get(self.url), "10 more multiple-choice questions right")
         self.client.post(self.url)
         self.assertEqual(SprintRun.objects.filter(student=other).count(), 0)
+
+
+class ScoreboardTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        for n in range(sprint.NEEDED):
+            self.attempt(question=self.question(self.first, stem=f"Met {n}"), ago=DAY)
+        self.url = reverse("sprint_start", args=[self.course.pk, self.block.pk])
+
+    def run_of(self, student, points):
+        names.name_for(student)
+        return SprintRun.objects.create(student=student, block=self.block, points=points, started_at=NOW, ended_at=NOW)
+
+    def test_the_name_is_two_adjectives_and_an_animal_and_stays(self):
+        name = names.name_for(self.student)
+        first, second, animal = name.split()
+        self.assertTrue(first in names.ADJECTIVES and second in names.ADJECTIVES and animal in names.ANIMALS)
+        self.assertNotEqual(first, second)
+        self.assertEqual(names.name_for(self.student), name)
+        self.assertContains(self.client.get(self.url), name)
+        self.assertContains(self.client.get(reverse("account")), name)
+
+    def test_a_taken_name_is_not_given_twice(self):
+        taken = names.name_for(self.student)
+        with mock.patch.object(names, "three_words", side_effect=[taken, "Calm Kind Wren"]):
+            self.assertEqual(names.name_for(self.creator), "Calm Kind Wren")
+
+    def test_faster_right_answers_score_more_and_wrong_ones_nothing(self):
+        run = sprint.start(self.student, self.block, NOW)
+        for right, seconds, points in ((True, 0, 200), (True, 49, 100), (False, 0, 0)):
+            item = run.items.last()
+            wanted = [p for p, i in enumerate(item.option_order) if item.question.options[i]["correct"] == right]
+            sprint.answer(run, item.pk, wanted[:1], item.asked_at + timedelta(seconds=seconds))
+            item.refresh_from_db()
+            self.assertEqual(item.points, points, (right, seconds))
+        run.refresh_from_db()
+        self.assertEqual(run.points, 300)
+
+    def test_the_board_shows_best_runs_by_three_words_and_only_members(self):
+        other, gone = make_user("ola@example.org"), make_user("gus@example.org")
+        Membership.objects.create(course=self.course, user=other)
+        self.run_of(self.student, 300), self.run_of(self.student, 500), self.run_of(other, 900)
+        self.run_of(gone, 5000)
+        board = sprint.scoreboard(self.student, self.block)
+        self.assertEqual([(row["points"], row["you"]) for row in board], [(900, False), (500, True)])
+        page = self.client.get(self.url)
+        self.assertContains(page, names.name_for(other))
+        for private in ("ola", "ola@example.org", names.name_for(gone)):
+            self.assertNotContains(page, private)
+
+    def test_a_practice_record_shows_sprints_but_never_the_three_words(self):
+        self.run_of(self.student, 450)
+        self.client.post(reverse("course_records", args=[self.course.pk]), {"agree": "on"})
+        record = Record.objects.get()
+        self.assertEqual((record.data["sprints"], record.data["sprint_best"]), (1, 450))
+        page = self.client.get(reverse("record_public", args=[record.token]))
+        self.assertContains(page, "best 450 points")
+        self.assertNotContains(page, names.name_for(self.student))
+        pdf = self.client.get(reverse("record_download", args=[record.pk]))
+        with pdfplumber.open(BytesIO(pdf.content)) as document:
+            text = document.pages[0].extract_text()
+        self.assertEqual(len(document.pages), 1)
+        self.assertIn("450", text)
+        self.assertNotIn(names.name_for(self.student), text)
 
 
 class RetryTests(PracticeTestCase):
@@ -679,8 +748,8 @@ class BlockLinkTests(PracticeTestCase):
         self.assertRedirects(response, reverse("question", args=[serving.pk]), fetch_redirect_response=False)
         page = self.client.get(response["Location"])
         self.assertContains(page, "You have joined G")
-        self.assertContains(page, "scores here fall over time")
-        self.assertContains(page, "never who you are")
+        self.assertContains(page, "scores fade over time")
+        self.assertContains(page, "only anonymous totals")
         # Following it again returns to the same question.
         self.assertEqual(self.client.get(self.link())["Location"], response["Location"])
         self.assertEqual(Membership.objects.filter(user=self.newcomer).count(), 1)

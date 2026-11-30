@@ -296,3 +296,5 @@ input[type="file"]::file-selector-button:hover { background: var(--chip); }
 .clock progress { flex: 1; height: 0.6rem; accent-color: var(--good); }
 .clock.low { color: var(--bad); font-weight: 700; }
 .clock.low progress { accent-color: var(--bad); }
+.board .you > * { font-weight: 700; background: var(--chip); }
+.board th, .board td { padding-left: 0.4rem; }

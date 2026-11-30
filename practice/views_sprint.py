@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from practice import answers, sprint
 from practice.models import SprintRun
+from practice.names import name_for
 from practice.views_student import _member_block
 
 
@@ -32,7 +33,9 @@ def start(request, pk, block_pk):
         "running": sprint.current(request.user, block),
         "short": max(sprint.NEEDED - met, 0),
         "best": sprint.best(request.user, block),
-        "lives": sprint.LIVES, "first": sprint.SECONDS[0], "last": sprint.SECONDS[-1],
+        "name": name_for(request.user),
+        "board": sprint.scoreboard(request.user, block),
+        "lives": sprint.LIVES, "first": sprint.FIRST, "last": sprint.LAST,
     })
 
 
@@ -49,6 +52,8 @@ def _page(request, run, block, error=None):
         "all_lives": range(sprint.LIVES),
         "lost": run.wrong >= sprint.LIVES,
         "best": sprint.best(request.user, block),
+        "name": name_for(request.user),
+        "board": sprint.scoreboard(request.user, block) if run.ended_at else [],
         "error": error,
     })
 

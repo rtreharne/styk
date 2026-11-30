@@ -1,0 +1,13 @@
+<h2>Scoreboard</h2>
+{% if board %}
+<table class="totals board">
+  <thead><tr><th scope="col">Place</th><th scope="col">Name</th><th scope="col">Best run</th></tr></thead>
+  <tbody>
+    {% for row in board %}
+    <tr{% if row.you %} class="you"{% endif %}><td>{{ row.place }}</td><th scope="row">{{ row.name }}{% if row.you %} (you){% endif %}</th><td>{{ row.points }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">No one has scored yet.</p>
+{% endif %}

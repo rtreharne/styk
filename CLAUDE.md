@@ -292,12 +292,16 @@ do not copy that.
 A timed run a student starts on one block (owner, November 2026). Code is in `practice/sprint.py`.
 
 - Three lives; a wrong answer or running out of time costs one.
-- 60 seconds, shortening along a curve after each right answer to 10 seconds after ten. A wrong
-  answer does not shorten it. The server keeps the time; the clock stops between questions.
-- Only MCQ and MAQ whose latest practice answer was right, each once a run. Offered once there are
+- 60 seconds, falling exponentially towards 15 after each right answer:
+  `15 + 45 × 0.75^right`, rounded. A wrong answer does not shorten it. The server keeps the time; the clock stops between questions.
+- Only MCQ whose latest practice answer was right, each once a run. Offered once there are
   ten. Never generates questions. A question got wrong is not asked in a sprint.
 - No feedback: only whether the last answer was correct, with the next question shown at once.
-- **Does not affect mastery or coverage.** It shows a personal best per block. Creators see nothing.
+- **Does not affect mastery or coverage.** Creators see nothing.
+- Points: 100 for a right answer plus up to 100 for the share of time left. A scoreboard per block
+  lists current members' best runs under a random three-word name (two adjectives and an animal),
+  shown to the student on the sprint and account pages. Never put that name beside a real one: the
+  practice record shows sprint results but not the name.
 
 ## Practice records
 

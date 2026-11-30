@@ -5,12 +5,12 @@
 <p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
 <p class="sprint-status">
   <span class="lives" role="img" aria-label="{{ lives }} li{{ lives|pluralize:'fe,ves' }} left">{% for n in all_lives %}<span class="life{% if forloop.counter > lives %} gone{% endif %}" aria-hidden="true"></span>{% endfor %}</span>
-  <span>{{ run.right }} right</span>
+  <span>{{ run.points }} points · {{ run.right }} right</span>
 </p>
 
 {# How the last one went. No feedback: the next question is already here. #}
 {% if previous %}
-<p class="flash {% if previous.correct %}right{% else %}wrong{% endif %}" role="status"><span aria-hidden="true">{% if previous.correct %}✓{% else %}✗{% endif %}</span> {% if previous.correct %}Correct{% elif previous.timed_out %}Out of time{% else %}Not correct{% endif %}</p>
+<p class="flash {% if previous.correct %}right{% else %}wrong{% endif %}" role="status"><span aria-hidden="true">{% if previous.correct %}✓{% else %}✗{% endif %}</span> {% if previous.correct %}Correct, +{{ previous.points }}{% elif previous.timed_out %}Out of time{% else %}Not correct{% endif %}</p>
 {% endif %}
 
 {% if asking %}
@@ -26,10 +26,10 @@
     {% csrf_token %}<input type="hidden" name="item" value="{{ asking.pk }}">
     <div class="stem" id="stem">{{ asking.question.stem|rich }}</div>
     <fieldset aria-describedby="stem">
-      <legend>{{ asking.question.get_kind_display }}</legend>
+      <legend>Choose one</legend>
       {% for option in options %}
       <p class="option">
-        <input type="{% if asking.question.kind == 'maq' %}checkbox{% else %}radio{% endif %}" name="option" value="{{ option.position }}" id="o{{ option.position }}" {% if asking.question.kind != 'maq' %}required{% endif %}>
+        <input type="radio" name="option" value="{{ option.position }}" id="o{{ option.position }}" required>
         <label for="o{{ option.position }}">{{ option.text|inline_code }}</label>
       </p>
       {% endfor %}
@@ -39,8 +39,10 @@
   <script src="{% static 'practice/sprint.js' %}" defer></script>
 {% else %}
   <h1>{% if lost %}Game over{% else %}You cleared them all{% endif %}</h1>
-  <p><strong>{{ run.right }} right.</strong> Your best: {{ best }}.</p>
+  <p><strong>{{ run.points }} points</strong>, with {{ run.right }} right. Your best: {{ best }} points.</p>
+  <p class="small">On the scoreboard you are <strong>{{ name }}</strong>.</p>
   <form method="post" action="{% url 'sprint_start' course.pk unit.pk %}">{% csrf_token %}<button class="button" type="submit">Sprint again</button></form>
   <p><a href="{% url 'practise' course.pk unit.pk %}">Back to practice</a></p>
+  {% include "practice/scoreboard.html" %}
 {% endif %}
 {% endblock %}

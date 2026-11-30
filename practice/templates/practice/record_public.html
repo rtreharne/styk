@@ -18,12 +18,14 @@
     <tbody>{% for day, count in about.by_day %}<tr><th scope="row">{{ day|date:"j F Y" }}</th><td>{{ count }}</td></tr>{% endfor %}</tbody></table>
 </details>
 
+{% if data.sprints %}<p>{{ data.sprints }} sprint{{ data.sprints|pluralize }}, best {{ data.sprint_best }} points. <span class="small">Optional timed runs, which do not count towards the score.</span></p>{% endif %}
+
 <h2>Blocks</h2>
 <table class="totals">
-  <thead><tr><th scope="col">Block</th><th scope="col">Score</th><th scope="col">Mastery</th><th scope="col">Coverage</th><th scope="col">Answered</th></tr></thead>
+  <thead><tr><th scope="col">Block</th><th scope="col">Score</th><th scope="col">Mastery</th><th scope="col">Coverage</th><th scope="col">Answered</th><th scope="col">Sprint best</th></tr></thead>
   <tbody>
     {% for block in data.blocks %}
-    <tr><th scope="row">{{ block.title }}</th><td>{{ block.overall }}%</td><td>{{ block.mastery }}%</td><td>{{ block.coverage }}%</td><td>{{ block.answered }}</td></tr>
+    <tr><th scope="row">{{ block.title }}</th><td>{{ block.overall }}%</td><td>{{ block.mastery }}%</td><td>{{ block.coverage }}%</td><td>{{ block.answered }}</td><td>{{ block.sprint.points|default:"–" }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
