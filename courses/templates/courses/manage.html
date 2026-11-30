@@ -61,7 +61,7 @@
   <p><label for="{{ block_form.title.id_for_label }}">{{ block_form.title.label }}</label>{{ block_form.title }}</p>
   {{ block_form.rights.errors }}
   <p class="check">{{ block_form.rights }} <label for="{{ block_form.rights.id_for_label }}">{{ block_form.rights.label }}</label></p>
-  <p class="check">{{ block_form.whole_pdf }} <label for="{{ block_form.whole_pdf.id_for_label }}">{{ block_form.whole_pdf.label }}</label></p>
+  <p class="check" data-pdf-only>{{ block_form.whole_pdf }} <label for="{{ block_form.whole_pdf.id_for_label }}">{{ block_form.whole_pdf.label }}</label></p>
   <button class="button" type="submit">Add block</button>
 </form>
 <p class="small">STYK does not keep your file, the web address or the page. The text is sent to Anthropic's Claude to draft objectives and notes, so remove names and other personal details first. Being public on the web does not make a page free to reuse.</p>
@@ -100,4 +100,5 @@
 <p><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
 <script src="{% static 'courses/copy.js' %}" defer></script>
 <script src="{% static 'courses/blocks.js' %}" defer></script>
+<script src="{% static 'courses/pdf-option.js' %}" defer></script>
 {% endblock %}

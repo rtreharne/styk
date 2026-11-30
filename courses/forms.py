@@ -79,7 +79,7 @@ class AddBlockForm(forms.Form):
     )
     whole_pdf = forms.BooleanField(
         required=False,
-        label="PDF with equations: send the whole file, pictures included (20 pages at most)",
+        label="This PDF has equations (sends the whole file, pictures included; 20 pages at most)",
     )
 
     def clean_material(self):

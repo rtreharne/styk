@@ -93,10 +93,11 @@
   <p><label for="{{ upload_form.material.id_for_label }}">{{ upload_form.material.label }}</label><br>{{ upload_form.material }}</p>
   {{ upload_form.rights.errors }}
   <p class="check">{{ upload_form.rights }} <label for="{{ upload_form.rights.id_for_label }}">{{ upload_form.rights.label }}</label></p>
-  <p class="check">{{ upload_form.whole_pdf }} <label for="{{ upload_form.whole_pdf.id_for_label }}">{{ upload_form.whole_pdf.label }}</label></p>
+  <p class="check" data-pdf-only>{{ upload_form.whole_pdf }} <label for="{{ upload_form.whole_pdf.id_for_label }}">{{ upload_form.whole_pdf.label }}</label></p>
   <button class="button" type="submit">Upload and draft</button>
 </form>
 {% endif %}
 <script src="{% static 'drafting/status.js' %}" defer></script>
 <script src="{% static 'courses/copy.js' %}" defer></script>
+<script src="{% static 'courses/pdf-option.js' %}" defer></script>
 {% endblock %}
