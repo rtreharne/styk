@@ -3,6 +3,7 @@
 import logging
 import math
 import random
+from collections import Counter
 
 from django.db import transaction
 from django.utils import timezone
@@ -27,14 +28,36 @@ def objectives_of(exam):
                 .order_by("block__position", "block_id", "position", "pk"))
 
 
+def _held(exam, objectives):
+    """Questions in the paper by block and by objective."""
+    block_of = {o.pk: o.block_id for o in objectives}
+    by_objective = Counter(exam.questions.values_list("objective_id", flat=True))
+    by_block = Counter()
+    for objective_id, count in by_objective.items():
+        by_block[block_of.get(objective_id)] += count
+    return by_block, by_objective
+
+
 def _next_objective(exam, objectives):
-    """The one with fewest questions, then fewest tries. None when all have had their tries."""
-    have = {}
-    for objective_id in exam.questions.values_list("objective_id", flat=True):
-        have[objective_id] = have.get(objective_id, 0) + 1
-    most_tries = math.ceil(exam.wanted / max(len(objectives), 1)) + SPARE_TRIES
-    open_ = [o for o in objectives if exam.tries.get(str(o.pk), 0) < most_tries]
-    return min(open_, key=lambda o: (have.get(o.pk, 0), exam.tries.get(str(o.pk), 0)), default=None)
+    """From the block with fewest questions, a random one of its least asked objectives.
+
+    So the blocks get equal shares, and a paper with fewer questions than there are objectives
+    takes a random spread of them. None when all have had their tries.
+    """
+    blocks = Counter(o.block_id for o in objectives)
+
+    def tries(o):
+        return exam.tries.get(str(o.pk), 0)
+
+    open_ = [o for o in objectives
+             if tries(o) < math.ceil(exam.wanted / (len(blocks) * blocks[o.block_id])) + SPARE_TRIES]
+    if not open_:
+        return None
+    by_block, by_objective = _held(exam, objectives)
+    fewest = min(by_block[o.block_id] for o in open_)
+    block = random.choice(sorted({o.block_id for o in open_ if by_block[o.block_id] == fewest}))
+    return min((o for o in open_ if o.block_id == block),
+               key=lambda o: (by_objective[o.pk], tries(o), random.random()))
 
 
 def step(exam_id):
@@ -75,7 +98,13 @@ def _keep(exam_id, objective, made):
     exam = Exam.objects.select_for_update().filter(pk=exam_id, status=Exam.Status.WRITING).first()
     if exam is None:
         return False
-    room = exam.wanted - exam.questions.count()
+    # A call may bring two. Both are kept only while the block is short of an equal share, so that
+    # no block runs ahead of the others by taking pairs.
+    objectives = objectives_of(exam)
+    blocks = {o.block_id for o in objectives}
+    share = exam.wanted // max(len(blocks), 1)
+    room = min(exam.wanted - exam.questions.count(),
+               max(share - _held(exam, objectives)[0][objective.block_id], 1))
     # The kind there is less of goes in first, which matters when there is room for only one.
     made = sorted((q for q in made if q["kind"] in ExamQuestion.Kind.values),
                   key=lambda q: (exam.questions.filter(kind=q["kind"]).count(), random.random()))

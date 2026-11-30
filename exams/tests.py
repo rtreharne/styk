@@ -76,10 +76,58 @@ class WritingTests(ExamTestCase):
         payer = generate.call_args.args[3]
         self.assertEqual((payer.creator, payer.course, payer.student), (self.creator, self.course, None))
 
+    def more_blocks(self, count, objectives=3):
+        blocks = [self.block]
+        for number in range(count):
+            block = add_block(self.course, f"Extra {number}")
+            for position in range(1, objectives + 1):
+                Objective.objects.create(block=block, text=f"o{number}{position}", notes="n", position=position)
+            blocks.append(block)
+        return blocks
+
+    def shares(self, exam, blocks):
+        return sorted(exam.questions.filter(objective__block=block).count() for block in blocks)
+
+    def test_blocks_get_equal_shares(self):
+        blocks = self.more_blocks(2)
+        for wanted, expected in ((2, [0, 1, 1]), (4, [1, 1, 2]), (9, [3, 3, 3]), (11, [3, 4, 4])):
+            exam = Exam.objects.create(course=self.course, title="E", wanted=wanted,
+                                       block_ids=[b.pk for b in blocks])
+            self.write(exam)
+            self.assertEqual((exam.questions.count(), self.shares(exam, blocks)), (wanted, expected), wanted)
+
+    def test_a_short_paper_takes_a_random_spread_of_objectives(self):
+        blocks = self.more_blocks(1, objectives=8)
+        asked = set()
+        for _ in range(12):
+            exam = Exam.objects.create(course=self.course, title="E", wanted=2, block_ids=[blocks[1].pk])
+            self.write(exam, [[made(n)[0]] for n in range(10)])
+            asked |= set(exam.questions.values_list("objective_id", flat=True))
+        self.assertGreater(len(asked), 3)
+
+    def test_other_blocks_make_up_for_one_that_yields_nothing(self):
+        blocks = self.more_blocks(1)
+        exam = Exam.objects.create(course=self.course, title="E", wanted=4, block_ids=[b.pk for b in blocks])
+
+        def reply(text, *args, **kwargs):
+            return [] if text in ("First", "Second") else made(len(exam.questions.all()) + hash(text) % 90)
+
+        with mock.patch.object(build, "generate", side_effect=reply):
+            while build.step(exam.pk):
+                pass
+        self.assertEqual(self.shares(exam, blocks), [0, 4])
+
+    def test_the_creator_sees_which_block_each_question_is_from(self):
+        exam = self.exam(wanted=2)
+        self.write(exam)
+        page = self.client.get(self.url("exam", exam.pk))
+        self.assertContains(page, f"<strong>{self.block.title}</strong>", count=2)
+
     def test_the_model_is_shown_practice_questions_to_avoid(self):
         self.question(self.first, stem="Practice stem")
-        generate = self.write(self.exam(wanted=2))
-        self.assertIn("Practice stem", generate.call_args_list[0].args[2])
+        # One question a call, so that both objectives are asked, in whichever order.
+        generate = self.write(self.exam(wanted=2), [[made(n)[0]] for n in range(10)])
+        self.assertIn("Practice stem", [stem for call in generate.call_args_list for stem in call.args[2]])
 
     def test_never_more_than_asked_for(self):
         exam = self.exam(wanted=3)

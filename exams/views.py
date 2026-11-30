@@ -117,7 +117,9 @@ def edit_question(request, course, exam_pk, question_pk):
             setattr(question, name, form.cleaned_data[name])
         question.save(update_fields=["stem", "options", "explanation"])
         return _back(course, exam)
-    return render(request, "exams/question_form.html", {"course": course, "exam": exam, "form": form})
+    return render(request, "exams/question_form.html", {
+        "course": course, "exam": exam, "form": form,
+        "block": question.objective.block if question.objective else None})
 
 
 @creator_only

@@ -325,7 +325,8 @@ A student can make a one-page PDF of their record in a course (owner, November 2
 For real assessment. Code is in `exams/`.
 
 - The creator picks blocks and a number of questions (1 to 60, the most an answer sheet holds).
-  MCQ and MAQ only.
+  MCQ and MAQ only. Blocks get equal shares, and objectives within a block are picked at random
+  among those least asked.
 - Exam questions are **written fresh** and kept in their own table. They never enter the practice
   bank, and students never see them in STYK.
 - The creator must check, and may edit, replace or remove, every question before making the exam
