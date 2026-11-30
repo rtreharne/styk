@@ -22,9 +22,9 @@
 {% if exam.status == "final" %}
   <h2>Print</h2>
   <ol>
-    <li><a href="{% url 'exam_paper' course.pk exam.pk %}">Question paper</a>: one for each student.</li>
-    <li><a href="{% url 'exam_sheet' course.pk exam.pk %}">Answer sheet</a>: one for each student.</li>
-    <li><a href="{% url 'exam_key' course.pk exam.pk %}">Answer key</a>: print one, keep it away from students, and scan it with their sheets.</li>
+    <li><a href="{% url 'exam_paper' course.pk exam.pk %}?made={% now 'U' %}">Question paper</a>: one for each student.</li>
+    <li><a href="{% url 'exam_sheet' course.pk exam.pk %}?made={% now 'U' %}">Answer sheet</a>: one for each student.</li>
+    <li><a href="{% url 'exam_key' course.pk exam.pk %}?made={% now 'U' %}">Answer key</a>: print one, keep it away from students, and scan it with their sheets.</li>
   </ol>
   <h2>Mark</h2>
   <p><a href="{{ exam.workspace_url }}" rel="noreferrer">Open this exam in Print Scan Grade</a>. The first time, it asks you to accept its usage policy. Anyone with that address can open it, so keep it to yourself.</p>

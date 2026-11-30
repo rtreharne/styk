@@ -138,6 +138,8 @@ def remove_question(request, course, exam_pk, question_pk):
 def _download(data, name):
     response = HttpResponse(data, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{name}.pdf"'
+    # Never kept by a browser or in between: it may be remade, and the key is private.
+    response["Cache-Control"] = "private, no-store"
     return response
 
 

@@ -243,6 +243,7 @@ class FinalisingTests(ExamTestCase):
             self.assertIn(expected, text)
         for hidden in ("SECRET-WHY", "(correct)"):
             self.assertNotIn(hidden, text)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
 
     def test_only_the_creator_gets_anywhere(self):
         question = self.item.questions.first()
