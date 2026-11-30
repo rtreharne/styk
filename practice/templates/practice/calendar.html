@@ -1,0 +1,7 @@
+<svg class="calendar" viewBox="0 0 {{ drawing.width }} {{ drawing.height }}" aria-hidden="true">
+  {% for x, label in drawing.months %}<text x="{{ x }}" y="9">{{ label }}</text>{% endfor %}
+  {% for y, label in drawing.weekdays %}<text x="0" y="{{ y }}">{{ label }}</text>{% endfor %}
+  {% for x, y, day in drawing.days %}<rect class="shade{{ day.shade }}" x="{{ x }}" y="{{ y }}" width="{{ drawing.cell }}" height="{{ drawing.cell }}"><title>{{ day.date|date:"j F" }}: {% if students and day.shade == 1 %}fewer than 5{% else %}{{ day.count }}{% endif %}</title></rect>{% endfor %}
+  <text x="{{ drawing.legend_title }}" y="{{ drawing.foot_text }}">{% if students %}Students in a day:{% else %}Answers in a day:{% endif %}</text>
+  {% for box, words, shade, label in drawing.legend %}<rect class="shade{{ shade }}" x="{{ box }}" y="{{ drawing.foot }}" width="{{ drawing.cell }}" height="{{ drawing.cell }}"/><text x="{{ words }}" y="{{ drawing.foot_text }}">{{ label }}</text>{% endfor %}
+</svg>

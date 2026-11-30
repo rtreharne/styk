@@ -25,6 +25,7 @@ urlpatterns = [
     path(BLOCK + "numerical/status/", views_numerical.status, name="numerical_status"),
     path(BLOCK + "numerical/<int:template_pk>/retire/", views_numerical.retire, name="numerical_retire"),
     path("courses/<int:pk>/progress/", views_creator.progress, name="progress"),
+    path("courses/<int:pk>/engagement/", views_creator.engagement_record, name="engagement"),
     path("courses/<int:pk>/record/", views_record.course_records, name="course_records"),
     path("records/<int:record_pk>/pdf/", views_record.record_download, name="record_download"),
     path("records/<int:record_pk>/delete/", views_record.record_delete, name="record_delete"),

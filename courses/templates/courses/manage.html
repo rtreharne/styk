@@ -8,7 +8,7 @@
 <p class="small">{% if course.half_life_days %}Coverage half-life: {{ course.half_life_days }} day{{ course.half_life_days|pluralize }}{% else %}Coverage does not fade{% endif %}</p>
 <p class="small">{% if course.written_answers %}Written answers: {{ course.get_written_every_display|lower }}{% else %}Written answers are off for the course{% endif %}</p>
 <p class="small">Each objective needs {{ course.conceptual_needed }} conceptual{% if course.calculations %} and, where there is something to calculate, {{ course.numerical_needed }} numerical{% endif %} right answer{% if course.calculations or course.conceptual_needed != 1 %}s{% endif %}</p>
-<p><a href="{% url 'course_edit' course.pk %}">Edit course settings</a> · <a href="{% url 'progress' course.pk %}">Cohort progress</a> · <a href="{% url 'exams' course.pk %}">Exam papers</a></p>
+<p><a href="{% url 'course_edit' course.pk %}">Edit course settings</a> · <a href="{% url 'progress' course.pk %}">Cohort progress</a> · <a href="{% url 'engagement' course.pk %}">Engagement record</a> · <a href="{% url 'exams' course.pk %}">Exam papers</a></p>
 
 {% if course.taken_down_at %}
 <div class="warning" role="alert">

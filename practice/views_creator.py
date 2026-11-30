@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.models import SMALLEST_REPORTED_GROUP
 from courses.views_creator import creator_only
-from practice import reports, totals
+from practice import engagement, reports, totals
 from practice.forms import QuestionForm, WrittenQuestionForm
 from practice.models import Question, Report
 from practice.numerical import bank
@@ -91,6 +91,13 @@ def dismiss_reports(request, course, block_pk, question_pk):
     reports.waiting().filter(question=question).update(dismissed_at=timezone.now())
     messages.success(request, "Reports dismissed. The question stays in use.")
     return redirect("questions", pk=course.pk, block_pk=block_pk)
+
+
+@creator_only
+def engagement_record(request, course):
+    return render(request, "practice/engagement.html", {
+        "course": course, "data": engagement.course_engagement(course), "smallest": SMALLEST_REPORTED_GROUP,
+    })
 
 
 @creator_only

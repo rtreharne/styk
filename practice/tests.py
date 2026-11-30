@@ -713,6 +713,61 @@ class StockTests(PracticeTestCase):
         self.assertEqual(SprintStock.objects.get().target, stock.MOST)
 
 
+class EngagementTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("engagement", args=[self.course.pk])
+        self.item = self.question(self.first)
+
+    def join(self, number, correct=True, ago=DAY):
+        for n in range(number):
+            student = make_user(f"zed{Membership.objects.count()}@example.org")
+            Membership.objects.create(course=self.course, user=student)
+            Serving.objects.create(
+                student=student, block=self.block, objective=self.first, question=self.item,
+                option_order=[0, 1, 2, 3], opened_at=NOW - ago, submitted_at=NOW - ago, chosen=[0], correct=correct)
+
+    def view(self):
+        self.client.force_login(self.creator)
+        return self.client.get(self.url)
+
+    def test_nothing_until_five_have_practised(self):
+        self.join(4)
+        page = self.view()
+        self.assertContains(page, "appears once at least 5")
+        self.assertIsNone(page.context["data"])
+
+    def test_totals_without_anyone_identified(self):
+        self.join(5)
+        self.join(1, ago=timedelta(days=40))
+        page = self.view()
+        data = page.context["data"]
+        self.assertEqual((data["practised"], data["answered"], data["week"], data["month"]), (6, 6, 5, 5))
+        self.assertEqual(data["blocks"][0]["students"], 6)
+        # The day with one student does not say it was one.
+        self.assertEqual(sorted(data["by_day"], key=lambda d: d[0])[0][1], None)
+        self.assertContains(page, "Fewer than 5")
+        self.assertNotContains(page, "zed")
+
+    def test_small_groups_of_scores_and_sprints_and_blocks_are_withheld(self):
+        self.join(5)
+        self.join(1, correct=False)
+        # One student would be alone in their band.
+        self.assertIsNone(self.view().context["data"]["spread"])
+        other = add_block(self.course, "Barely used")
+        other.published_at = NOW
+        other.save()
+        SprintRun.objects.create(student=Membership.objects.last().user, block=self.block, points=900, started_at=NOW)
+        data = self.view().context["data"]
+        self.assertIsNone(data["blocks"][0]["sprints"])
+        self.assertEqual(data["blocks"][1], {"title": "Barely used", "shown": False})
+
+    def test_only_the_creator_sees_it_and_the_course_page_links_to_it(self):
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.get(reverse("course", args=[self.course.pk])), self.url)
+
+
 class RetryTests(PracticeTestCase):
     def setUp(self):
         super().setUp()

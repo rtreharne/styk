@@ -254,6 +254,7 @@ select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
 /* Practice records. The calendar is a column a week; the table below it says the same in words. */
 .record .share input { margin: 0.3rem 0; }
 .masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0 1.5rem; }
+.masthead > div { flex: 1 1 14rem; }
 .headline { margin: 0.6rem 0 0 auto; text-align: right; line-height: 1.4; }
 .headline strong { font-size: 3.2rem; line-height: 1.1; }
 /* Drawn as in the PDF, and scaled to the width of the page. */

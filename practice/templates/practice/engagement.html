@@ -1,0 +1,55 @@
+{% extends "web/base.html" %}
+{% block title %}Engagement record: {{ course.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
+<div class="masthead">
+  <div>
+    <h1>Engagement record</h1>
+    <p class="small">{{ course.student_count_label }}. Anonymous totals: you cannot see any one student.</p>
+  </div>
+  {% if data %}<p class="headline"><strong>{{ data.score }}%</strong><br>Average course score<br><span class="small">as at {{ data.as_at|date:"j F Y" }}</span></p>{% endif %}
+</div>
+
+{% if not data %}
+<p>This appears once at least {{ smallest }} students have answered a question.</p>
+{% else %}
+<p class="small">The average is over the {{ data.practised }} students who have practised.</p>
+{% if data.spread %}
+<table class="totals">
+  <thead><tr><th scope="col">Course score</th><th scope="col">Students</th></tr></thead>
+  <tbody>{% for label, count in data.spread %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}
+<p class="small">The spread of scores is not shown while any group would have fewer than {{ smallest }} students.</p>
+{% endif %}
+
+<h2>Engagement</h2>
+<p>{{ data.answered }} question{{ data.answered|pluralize }} answered{% if data.sprint_runs %} and {{ data.sprint_runs }} sprint{{ data.sprint_runs|pluralize }} run{% endif %}. Students practising: {% if data.week %}{{ data.week }}{% else %}fewer than {{ smallest }}{% endif %} in the last 7 days, {% if data.month %}{{ data.month }}{% else %}fewer than {{ smallest }}{% endif %} in the last 30.</p>
+{% include "practice/calendar.html" with drawing=data.drawing students=True %}
+<p class="small">A column for each week. Darker means more students practising that day.</p>
+<details>
+  <summary>Students by day</summary>
+  <table class="totals"><thead><tr><th scope="col">Day</th><th scope="col">Students</th></tr></thead>
+    <tbody>{% for day, count in data.by_day %}<tr><th scope="row">{{ day|date:"j F Y" }}</th><td>{% if count %}{{ count }}{% else %}Fewer than {{ smallest }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+</details>
+
+<h2>Blocks</h2>
+<div class="scroll">
+<table class="totals record-blocks">
+  <thead><tr><th scope="col">Block</th><th scope="col">Score</th><th scope="col">Mastery</th><th scope="col">Coverage</th><th scope="col">Students</th><th scope="col">Answered</th><th scope="col">Sprints</th></tr></thead>
+  <tbody>
+    {% for block in data.blocks %}
+    {% if block.shown %}
+    <tr><th scope="row">{{ block.title }}
+        <svg class="bar-score" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="4"/><rect class="fill" width="{{ block.overall }}" height="4"/></svg></th>
+      <td>{{ block.overall }}%</td><td>{{ block.mastery }}%</td><td>{{ block.coverage }}%</td><td>{{ block.students }}</td><td>{{ block.answered }}</td><td>{{ block.sprints|default:"–" }}</td></tr>
+    {% else %}
+    <tr><th scope="row">{{ block.title }}</th><td colspan="6" class="small">Fewer than {{ smallest }} students have practised</td></tr>
+    {% endif %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small">Block figures are averages over the students who have practised that block. A dash under Sprints means fewer than {{ smallest }} students have sprinted. Scores fade over time, so these are for today. Only students currently in the course are counted. <a href="{% url 'progress' course.pk %}">Progress by objective</a></p>
+{% endif %}
+{% endblock %}

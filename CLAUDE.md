@@ -286,6 +286,9 @@ do not copy that.
 - Hide totals for very small groups, so individuals cannot be picked out: an objective's totals
   show only once at least 5 current students have answered it.
 - Flags shown to creators are anonymous.
+- The creator's **engagement record** (`practice/engagement.py`) is the cohort as one record
+  (owner, November 2026): nothing until 5 students have practised, and no figure resting on fewer.
+  No per-student rows, anonymous or not.
 
 ## Sprints
 
