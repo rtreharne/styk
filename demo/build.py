@@ -104,7 +104,7 @@ def _sprints(rng, course, students, start, now):
 
 
 @transaction.atomic
-def make(source, operator, count, average, start, now=None, seed=None):
+def make(source, operator, count, average, start, spread=18, now=None, seed=None):
     now = now or timezone.now()
     if source.creator_id != operator.pk or DemoCourse.objects.filter(course=source).exists():
         raise CannotDo("Demonstration copies are made only from your own real courses.")
@@ -143,8 +143,8 @@ def make(source, operator, count, average, start, now=None, seed=None):
     Membership.objects.bulk_update(joined, ["joined_at"])
 
     practising = users[: count - round(count * simulate.NEVER_SHARE)]
-    answers, reached = simulate.cohort(
-        seed, len(practising), average, block_of, need, start, now, course.half_life_days)
+    answers, reached, varied = simulate.cohort(
+        seed, len(practising), average, spread, block_of, need, start, now, course.half_life_days)
     servings = []
     for student, mine in zip(practising, answers):
         asked = {}
@@ -158,7 +158,7 @@ def make(source, operator, count, average, start, now=None, seed=None):
     runs = _sprints(rng, course, keen, start, now)
 
     demo.summary = {"students": count, "practised": len(practising), "answers": len(servings),
-                    "average": round(reached), "sprinters": len(keen) if runs else 0, "sprints": runs}
+                    "average": round(reached), "spread": round(varied), "sprinters": len(keen) if runs else 0, "sprints": runs}
     demo.save(update_fields=["summary"])
     return demo
 

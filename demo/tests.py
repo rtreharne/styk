@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.test import override_settings
 from django.urls import reverse
@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from courses.models import Course, Membership
-from demo import build
+from demo import build, simulate
 from demo.models import DemoCourse
 from practice import engagement, records, scoring
 from practice.models import Question, Serving, SprintName, SprintRun
@@ -49,12 +49,35 @@ class DemoTests(PracticeTestCase):
         self.assertLessEqual(max(times), timezone.now())
         self.assertGreaterEqual(timezone.localdate(min(times)), self.start_day)
         ago = [(timezone.now() - t).days for t in times]
-        self.assertGreater(sum(d < 7 for d in ago), sum(21 <= d < 28 for d in ago) * 3)
+        self.assertGreater(sum(d < 7 for d in ago), sum(21 <= d < 28 for d in ago) * 5)
 
-    def test_the_calendar_stretches_for_a_large_class_only(self):
-        self.assertEqual(engagement._student_shades(30), (records.SHADES, records.LEGEND))
-        shades, legend = engagement._student_shades(440)
-        self.assertEqual((shades, legend[-1], legend[1]), ((1, 5, 90, 220), "220+", "1–4"))
+    def test_use_is_lumpy_with_quiet_weekends_and_a_rush_at_the_end(self):
+        weights = dict(simulate.day_weights(date(2026, 10, 4), date(2026, 11, 30)))
+        weekend = [w for day, w in weights.items() if day.weekday() >= 5]
+        weekday = [w for day, w in weights.items() if day.weekday() < 5]
+        self.assertLess(sum(weekend) / len(weekend), 0.15 * sum(weekday) / len(weekday))
+        self.assertGreater(weights[date(2026, 11, 30)], 10 * weights[date(2026, 11, 3)])
+        self.assertEqual(weights, dict(simulate.day_weights(date(2026, 10, 4), date(2026, 11, 30))))
+
+    def test_the_average_and_spread_can_be_chosen(self):
+        now = timezone.now()
+        objectives = [0] * 8 + [1] * 7 + [2] * 8
+        for average, spread in ((65, 8), (65, 25), (48, 15), (75, 12)):
+            _, mean, found = simulate.cohort(1, 300, average, spread, objectives, [(1, 0)] * 23,
+                                             self.start_day, now, 14)
+            self.assertLess(abs(mean - average), 3, (average, spread, mean))
+            self.assertLess(abs(found - spread), 0.2 * spread + 2, (average, spread, found))
+
+    def test_the_record_counts_only_those_who_practised(self):
+        demo = self.make()
+        page = self.client.get(reverse("engagement", args=[demo.course.pk]))
+        self.assertContains(page, f"{demo.summary['practised']} students have practised")
+        self.assertNotContains(page, "120 students")
+
+    def test_the_calendar_shades_a_large_class_by_its_own_days(self):
+        self.assertEqual(engagement._student_shades([3, 30]), (records.SHADES, records.LEGEND))
+        shades, legend = engagement._student_shades([2] * 10 + list(range(10, 70)) + [400])
+        self.assertEqual((shades, legend[1]), ((1, 5, 40, 60), "1–4"))
 
     def test_the_bulk_scores_match_the_students_own(self):
         demo = self.make(30)
@@ -79,7 +102,7 @@ class DemoTests(PracticeTestCase):
     def test_one_copy_at_a_time_and_nothing_on_a_get(self):
         self.client.get(reverse("demo_make", args=[self.course.pk]))
         self.assertFalse(DemoCourse.objects.exists())
-        data = {"students": 80, "average": 65, "start": self.start_day.isoformat()}
+        data = {"students": 80, "average": 65, "spread": 18, "start": self.start_day.isoformat()}
         self.client.post(reverse("demo_make", args=[self.course.pk]), data)
         self.client.post(reverse("demo_make", args=[self.course.pk]), data)
         self.assertEqual(DemoCourse.objects.count(), 1)

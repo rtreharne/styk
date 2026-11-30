@@ -7,7 +7,7 @@
 {% for demo in demos %}
 <section aria-labelledby="demo-{{ demo.pk }}">
   <h2 id="demo-{{ demo.pk }}">{{ demo.course.title }}</h2>
-  <p class="small">{{ demo.summary.students }} students, {{ demo.summary.practised }} of whom practised · {{ demo.summary.answers }} answers · average course score {{ demo.summary.average }}% when made · {{ demo.summary.sprinters }} sprinters, {{ demo.summary.sprints }} runs. Made {{ demo.created_at|date:"j F, H:i" }}. Scores fade from then on.</p>
+  <p class="small">{{ demo.summary.students }} students, {{ demo.summary.practised }} of whom practised · {{ demo.summary.answers }} answers · average course score {{ demo.summary.average }}%{% if demo.summary.spread %}, spread {{ demo.summary.spread }}{% endif %} when made · {{ demo.summary.sprinters }} sprinters, {{ demo.summary.sprints }} runs. Made {{ demo.created_at|date:"j F, H:i" }}. Scores fade from then on.</p>
   <p><a href="{% url 'engagement' demo.course.pk %}">Engagement record</a> · <a href="{% url 'progress' demo.course.pk %}">Cohort progress</a> · <a href="{% url 'course' demo.course.pk %}">Course page</a></p>
   {% for title, board in demo.boards %}
   <details>

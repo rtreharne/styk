@@ -327,6 +327,8 @@ A student can make a one-page PDF of their record in a course (owner, November 2
 fills it with invented students, and removes it again.
 
 - Never add invented data to a real course. The source course is only read.
+- The operator sets the average and spread of scores. Use is lumpy: quiet weekends and a large rush
+  on the day the copy is made.
 - Invented students cannot sign in, have `@demo.invalid` addresses and are listed, so that removal
   deletes them and the copy and nothing else. No model calls are made.
 

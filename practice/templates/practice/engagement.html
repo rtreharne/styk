@@ -5,7 +5,7 @@
 <div class="masthead">
   <div>
     <h1>Engagement record</h1>
-    <p class="small">{{ course.student_count_label }}. Anonymous totals: you cannot see any one student.</p>
+    <p class="small">{% if data %}{{ data.practised }} students have practised. {% endif %}Anonymous totals: you cannot see any one student.</p>
   </div>
   {% if data %}<p class="headline"><strong>{{ data.score }}%</strong><br>Average course score<br><span class="small">as at {{ data.as_at|date:"j F Y" }}</span></p>{% endif %}
 </div>
@@ -13,7 +13,6 @@
 {% if not data %}
 <p>This appears once at least {{ smallest }} students have answered a question.</p>
 {% else %}
-<p class="small">The average is over the {{ data.practised }} students who have practised.</p>
 {% if data.spread %}
 <table class="totals">
   <thead><tr><th scope="col">Course score</th><th scope="col">Students</th></tr></thead>

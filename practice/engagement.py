@@ -31,14 +31,17 @@ def _spread(scores):
     return [(label, count) for (label, _), count in zip(BANDS, counts)]
 
 
-def _student_shades(busiest):
-    """(shade thresholds, legend) for students in a day. A large class is stretched so that its busy
-    days stand out; the lightest shade stays "fewer than 5", whatever the size."""
-    if busiest < 40:
+def _student_shades(daily):
+    """(shade thresholds, legend) from the number of students on each day with any.
+
+    A large class is shaded by its own days: the darkest is the busiest sixth, so that lumps and
+    quiet days both show. The lightest stays "fewer than 5", whatever the size.
+    """
+    if max(daily, default=0) < 40:
         return records.SHADES, records.LEGEND
-    # Round numbers at about a fifth and a half of the busiest day.
-    middle = max(round(busiest * 0.2 / 10) * 10, 10)
-    high = max(round(busiest * 0.5 / 10) * 10, middle + 10)
+    busier = sorted(count for count in daily if count >= SMALLEST)
+    middle = max(round(busier[len(busier) // 2]), SMALLEST + 1)
+    high = max(round(busier[len(busier) * 5 // 6]), middle + 1)
     return (1, SMALLEST, middle, high), ("0", "1–4", f"5–{middle - 1}", f"{middle}–{high - 1}", f"{high}+")
 
 
@@ -106,7 +109,7 @@ def course_engagement(course, now=None):
         "drawing": records.drawing({
             "as_at": today.isoformat(),
             "days": {day.isoformat(): len(who) for day, who in daily.items()},
-        }, *_student_shades(max(map(len, daily.values()), default=0))),
+        }, *_student_shades([len(who) for who in daily.values()])),
         # The same in words. A day with only a few students does not say how few.
         "by_day": [(day, len(who) if len(who) >= SMALLEST else None) for day, who in sorted(daily.items(), reverse=True)],
         "sprint_runs": sum(row["sprints"] or 0 for row in rows if row["shown"]),

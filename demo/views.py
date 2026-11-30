@@ -33,6 +33,9 @@ def operator_only(view):
 class MakeForm(forms.Form):
     students = forms.IntegerField(min_value=10, max_value=1_000, initial=520, label="Students")
     average = forms.IntegerField(min_value=30, max_value=80, initial=65, label="Average course score today (%)")
+    spread = forms.IntegerField(
+        min_value=3, max_value=30, initial=18,
+        label="Spread of scores (standard deviation in points: 8 is bunched, 18 usual, 28 very mixed)")
     start = forms.DateField(label="Activity starts", widget=forms.DateInput(attrs={"type": "date"}))
 
 
@@ -65,7 +68,7 @@ def make(request, course_pk):
         return redirect("demo")
     data = form.cleaned_data
     try:
-        build.make(source, request.user, data["students"], data["average"], data["start"])
+        build.make(source, request.user, data["students"], data["average"], data["start"], data["spread"])
         messages.success(request, "Demonstration copy made.")
     except build.CannotDo as error:
         messages.error(request, str(error))
