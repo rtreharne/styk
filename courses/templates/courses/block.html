@@ -19,7 +19,7 @@
 
 <h2 id="objectives">Learning objectives</h2>
 {% if objectives %}
-  <p class="small">Check each one and its notes. Questions are written from the notes, so correct anything wrong. Changing an objective retires its questions. Leave a number empty to follow the course.</p>
+  <p class="small">Check each one and its notes. Questions are written from the notes, so correct anything wrong. Changing an objective retires its questions.</p>
   {% for objective in objectives %}
   <section class="objective" id="o{{ objective.pk }}">
     <h3>{{ objective.text|inline_code }}</h3>
@@ -35,12 +35,21 @@
         {% csrf_token %}
         <fieldset>
           <legend class="unseen">Right answers needed: {{ objective.needs_conceptual }} conceptual{% if course.calculations %}, {{ objective.needs_numerical }} numerical{% endif %}</legend>
-          <span aria-hidden="true">Needs</span>
-          <input type="number" id="c{{ objective.pk }}" name="conceptual" min="0" max="5" value="{{ objective.conceptual_needed|default_if_none:'' }}" placeholder="{{ objective.needs_conceptual }}">
-          <label for="c{{ objective.pk }}">conceptual</label>
-          {% if course.calculations %}<input type="number" id="n{{ objective.pk }}" name="numerical" min="0" max="5" value="{{ objective.numerical_needed|default_if_none:'' }}" placeholder="{{ objective.needs_numerical }}">
-          <label for="n{{ objective.pk }}">numerical</label>
-          {% if objective.no_calculation and objective.numerical_needed is None %}<span>(nothing to calculate)</span>{% endif %}{% endif %}
+          <p class="heading"><span aria-hidden="true">Right answers needed</span>
+            <button type="button" class="help" tabindex="0" aria-label="What do these mean?" aria-describedby="help{{ objective.pk }}">?</button>
+            <span class="tip" role="tooltip" id="help{{ objective.pk }}"><strong>Conceptual</strong> questions test ideas: choose one, choose all that apply and written answers.{% if course.calculations %} <strong>Numerical</strong> questions are calculations.{% endif %} The number is how many different questions a student must get right to cover this objective fully.</span>
+          </p>
+          <label for="c{{ objective.pk }}">Conceptual</label>
+          <select id="c{{ objective.pk }}" name="conceptual">
+            <option value="">Course default ({{ course.conceptual_needed }})</option>
+            {% for n in choices %}<option value="{{ n }}"{% if n == objective.conceptual_needed %} selected{% endif %}>{{ n }}</option>{% endfor %}
+          </select>
+          {% if course.calculations %}<label for="n{{ objective.pk }}">Numerical</label>
+          <select id="n{{ objective.pk }}" name="numerical">
+            <option value="">Automatic{% if objective.numerical_needed is None %} ({{ objective.needs_numerical }}){% endif %}</option>
+            {% for n in choices %}<option value="{{ n }}"{% if n == objective.numerical_needed %} selected{% endif %}>{{ n }}</option>{% endfor %}
+          </select>
+          {% if objective.no_calculation and objective.numerical_needed is None %}<span>Nothing to calculate</span>{% endif %}{% endif %}
           <button class="linklike" type="submit" aria-label="Save numbers for objective {{ forloop.counter }}">Save</button>
         </fieldset>
       </form>

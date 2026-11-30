@@ -1,12 +1,15 @@
 """Adding a block from the course page, and drafting from a web address."""
 
+from io import BytesIO
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from docx import Document
+from pptx import Presentation
 
 from drafting import fetch
-from drafting.extraction import extract
+from drafting.extraction import extract, titles
 from drafting.models import DraftJob
 from drafting.tests import CANARY, GOOD, MATERIAL, DraftingTestCase
 
@@ -70,6 +73,39 @@ class AddingBlocksTests(DraftingTestCase):
     def test_only_the_creator_can_add(self):
         self.client.force_login(self.student)
         self.assertEqual(self.add(title="x").status_code, 404)
+
+
+class TitleTests(DraftingTestCase):
+    def test_a_marked_up_title_is_taken_as_written(self):
+        document = Document()
+        document.add_heading("Introduction to Excel and R", level=0)
+        document.add_paragraph("Body text.")
+        saved = BytesIO()
+        document.save(saved)
+        slides = Presentation()
+        slides.slides.add_slide(slides.slide_layouts[0]).shapes.title.text = "Stationary Waves"
+        shown = BytesIO()
+        slides.save(shown)
+        for data, kind, title in (
+            (saved.getvalue(), "docx", "Introduction to Excel and R"),
+            (shown.getvalue(), "pptx", "Stationary Waves"),
+            (b"<title>x | Site</title><h1>4. More Control Flow Tools<a>\xc2\xb6</a></h1>", "html",
+             "More Control Flow Tools"),
+            (b"<title>Standing wave - Wikipedia</title>", "html", "Standing wave"),
+            (b"---\nauthor: A\n---\n# Loops in **R**\n\ntext", "md", "Loops in R"),
+        ):
+            self.assertEqual(titles.find(data, kind), title)
+
+    def test_nothing_is_guessed(self):
+        for data, kind in ((b"First line\n# Later heading", "md"), (b"<title>Home</title>", "html"),
+                           (b"Introduction", "txt"), (b"not a zip", "docx")):
+            self.assertEqual(titles.find(data, kind), "")
+
+    def test_the_documents_title_wins_over_the_models(self):
+        self.client.post(reverse("block_new", args=[self.course.pk]), {
+            "material": SimpleUploadedFile("a.md", f"# My Own Heading\n\n{MATERIAL}".encode()), "rights": "on"})
+        self.run_job(GOOD)
+        self.assertEqual(self.course.blocks.order_by("pk").last().title, "My Own Heading")
 
 
 class WebPageTests(DraftingTestCase):

@@ -41,6 +41,8 @@ def _render_block(request, course, block, upload_form=None):
             "unit": block,
             "share_url": share_url,
             "objectives": objectives,
+            # The numbers an objective can be set to need.
+            "choices": range(6),
             "mathematical": course.calculations or any(
                 looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),
             "job": job,

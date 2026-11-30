@@ -223,10 +223,17 @@ textarea#answer { display: block; width: 100%; font: inherit; font-size: 1rem; l
 .answer { white-space: pre-wrap; }
 select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
 /* Right answers an objective needs */
-.needs { margin: 0; }
-.needs fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; border: 0; padding: 0; margin: 0; }
-.needs input { width: 3rem; font: inherit; padding: 0.1rem 0.3rem; border: 1px solid var(--edge); border-radius: 2px; background: var(--paper); color: var(--ink); }
-.needs button { padding: 0.15rem 0; }
+/* Narrow, so that opening it does not push "Settings" off its line. */
+.needs { width: 17rem; max-width: 100%; margin: 0.2rem 0 0.3rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 3px; }
+.needs fieldset { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.45rem 0.8rem; border: 0; padding: 0; margin: 0; }
+.needs fieldset > span { grid-column: 1 / -1; }
+.needs .heading { position: relative; display: flex; align-items: center; gap: 0.5rem; grid-column: 1 / -1; margin: 0; }
+.needs select { font-size: inherit; padding: 0.2rem 0.4rem; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 2px; }
+.needs button.linklike { grid-column: 2; justify-self: end; padding: 0.15rem 0; color: var(--ink); }
+.help { width: 1.5rem; height: 1.5rem; padding: 0; font: inherit; line-height: 1; color: var(--muted); background: none; border: 1px solid var(--edge); border-radius: 50%; cursor: help; }
+/* Directly against the "?", so the pointer can move onto it. */
+.tip { display: none; position: absolute; top: 100%; left: 0; z-index: 1; width: min(18rem, 68vw); padding: 0.6rem 0.8rem; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 3px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.15); line-height: 1.6; }
+.help:hover + .tip, .help:focus + .tip, .tip:hover { display: block; }
 /* The way back through answered questions: small squares, solid if right and hollow if wrong, so that
    colour is not the only difference. Each link is 24px, larger than its square, to be easy to tap. */
 .history { margin: 0.5rem 0; }

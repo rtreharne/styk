@@ -78,7 +78,7 @@ def _run(job):
         warnings.append(GARBLED)
     if result.removed:
         warnings.append(f"Left out {result.removed} passage(s) that repeated your material word for word.")
-    _replace_objectives(job.block_id, result.objectives, result.title)
+    _replace_objectives(job.block_id, result.objectives, extracted.title or result.title)
     _finish(job.pk, DraftJob.Status.DONE, "\n".join(warnings))
 
 

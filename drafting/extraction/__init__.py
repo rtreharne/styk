@@ -8,7 +8,7 @@ import logging
 import zipfile
 from dataclasses import dataclass, field
 
-from drafting.extraction import office, pdf, plain, web
+from drafting.extraction import office, pdf, plain, titles, web
 
 # Parser warnings can quote the document.
 for _name in ("pdfminer", "pdfplumber"):
@@ -40,6 +40,8 @@ class ExtractionError(Exception):
 class Extracted:
     text: str
     warnings: list = field(default_factory=list)
+    # The document's own title, where it plainly has one.
+    title: str = ""
 
 
 def extract(data, kind):
@@ -55,7 +57,7 @@ def extract(data, kind):
         raise ExtractionError("Hardly any text was found. Scanned pages and pictures of text cannot be read.")
     if len(text.encode()) > MAX_TEXT_BYTES:
         raise ExtractionError("This is too long for one block. Split it into smaller files, one per block.")
-    return Extracted(text, warnings)
+    return Extracted(text, warnings, titles.find(data, kind))
 
 
 def _check_zip(data):
