@@ -15,7 +15,7 @@ from courses.takedown import take_down
 from llm import budget, client
 from llm.models import LlmCall
 from practice import answers, checks, jobs, marking, names, scoring, selection, sprint, stock, totals, written
-from practice.generate import Open, Option, Pair, Single, Trio, Verdicts, Written, generate
+from practice.generate import Open, Option, Pair, Single, Trio, Verdicts, Written, _stem, generate
 from practice.generate import Verdict as _Verdict
 from practice.models import Generation, Question, Record, Report, Serving, SprintItem, SprintRun, SprintStock
 
@@ -766,6 +766,23 @@ class EngagementTests(PracticeTestCase):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.client.force_login(self.creator)
         self.assertContains(self.client.get(reverse("course", args=[self.course.pk])), self.url)
+
+
+class CodeInStemTests(TestCase):
+    CODE = "n <- 0\nfor (k in 1:3) {\n  n <- n + k\n}\nprint(n)"
+
+    def stem(self, text):
+        return _stem(fake_question(text, code=self.CODE))
+
+    def test_code_is_shown_once_however_the_model_sends_it(self):
+        fenced = f"What is the output?\n\n```r\n{self.CODE}\n```"
+        reindented = fenced.replace("  n <- n + k", "    n <- n + k")
+        for text in ("What is the output?", fenced, reindented, f"What is the output?\n\n{self.CODE}"):
+            self.assertEqual(self.stem(text).count("print(n)"), 1, text)
+            self.assertEqual(self.stem(text).count("```"), 2, text)
+
+    def test_different_code_in_the_stem_is_kept_as_well(self):
+        self.assertEqual(self.stem("Compare with:\n```r\nx <- 1\n```").count("```"), 4)
 
 
 class RetryTests(PracticeTestCase):

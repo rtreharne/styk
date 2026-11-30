@@ -122,12 +122,26 @@ ANGLES = (
 )
 
 
+_FENCED = re.compile(r"```[^\n]*\n(.*?)```", re.S)
+
+
+def _squashed(code):
+    """Spacing aside, so that the same code indented differently is still the same."""
+    return "".join(code.split())
+
+
 def _stem(written):
+    stem = written.stem.strip()
     code = "\n".join(l for l in written.code.strip("\n").split("\n") if not l.lstrip().startswith("```"))
     if not code.strip():
-        return written.stem.strip()
+        return stem
+    # The model sometimes shows the code in the stem as well as in its own field.
+    if any(_squashed(code) in _squashed(block) for block in _FENCED.findall(stem)):
+        return stem
+    # Written out bare, it is taken out and shown properly.
+    stem = stem.replace(code.strip(), "").strip()
     language = re.sub(r"[^a-z0-9+-]", "", written.code_language.lower())[:20]
-    return f"{written.stem.strip()}\n\n```{language}\n{code}\n```"
+    return f"{stem}\n\n```{language}\n{code}\n```"
 
 
 WRITTEN_SYSTEM = (
