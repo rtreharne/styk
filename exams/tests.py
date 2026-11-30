@@ -239,7 +239,7 @@ class FinalisingTests(ExamTestCase):
         response = self.client.get(self.url("exam_paper", self.item.pk))
         with pdfplumber.open(BytesIO(response.content)) as document:
             text = "\n".join(page.extract_text() for page in document.pages)
-        for expected in ("Question 4", "<b>this</b>", "α → β", "print(i)", "drafted with AI", "Choose all that apply"):
+        for expected in ("Question 4", "<b>this</b>", "α → β", "print(i)", "S T Y K", "Choose all that apply"):
             self.assertIn(expected, text)
         for hidden in ("SECRET-WHY", "(correct)"):
             self.assertNotIn(hidden, text)

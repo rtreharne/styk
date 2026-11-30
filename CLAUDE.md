@@ -332,7 +332,10 @@ For real assessment. Code is in `exams/`.
 - The creator must check, and may edit, replace or remove, every question before making the exam
   **final**. A final exam is locked so that paper, answer sheet and key match; reopening it means
   reprinting.
-- The paper says the questions were drafted with AI and who checked them.
+- The paper does **not** say how the questions were drafted or who checked them (owner, November
+  2026). The creator still ticks that they have checked every question. It is set in Baskerville
+  with a "S T Y K" footer
+  and a heavy rule above every question.
 - Print Scan Grade (`/home/robert/print-scan-grade`) makes the answer sheet and filled-in key
   through its token-protected API, and does the scanning and marking. STYK receives no student
   numbers or results.
