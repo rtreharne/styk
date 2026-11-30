@@ -24,10 +24,14 @@ class UploadForm(forms.Form):
 
     def clean_material(self):
         upload = self.cleaned_data["material"]
-        kind = upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""
-        if kind not in READERS:
-            raise forms.ValidationError("That type of file cannot be read. Old .doc and .ppt files need saving as .docx or .pptx.")
-        if upload.size > settings.UPLOAD_MAX_BYTES:
-            raise forms.ValidationError("The file is larger than 15 MB.")
-        self.kind = kind
+        self.kind = file_kind(upload)
         return upload
+
+
+def file_kind(upload):
+    kind = upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""
+    if kind not in READERS:
+        raise forms.ValidationError("That type of file cannot be read. Old .doc and .ppt files need saving as .docx or .pptx.")
+    if upload.size > settings.UPLOAD_MAX_BYTES:
+        raise forms.ValidationError("The file is larger than 15 MB.")
+    return kind

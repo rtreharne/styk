@@ -38,7 +38,7 @@ def start(block, kind, data, send_pdf=False):
         if active.filter(block__course__creator=course.creator).count() >= MOST_AT_ONCE:
             raise CannotStart("Wait for your other drafts to finish first.")
         job = DraftJob.objects.create(block=block, kind=kind, rights_confirmed_at=timezone.now(),
-                                      send_pdf=send_pdf and kind == "pdf")
+                                      send_pdf=send_pdf and kind in ("pdf", "url"))
 
     try:
         uploads.sweep()

@@ -8,7 +8,7 @@ import logging
 import zipfile
 from dataclasses import dataclass, field
 
-from drafting.extraction import office, pdf, plain
+from drafting.extraction import office, pdf, plain, web
 
 # Parser warnings can quote the document.
 for _name in ("pdfminer", "pdfplumber"):
@@ -28,6 +28,10 @@ READERS = {
 }
 
 
+# Reached only by web address: saved web pages are not among the files offered for upload.
+PAGE_READERS = {"html": web.read}
+
+
 class ExtractionError(Exception):
     """The message is shown to the creator, so it must never include file content."""
 
@@ -42,7 +46,7 @@ def extract(data, kind):
     if kind in ("docx", "pptx"):
         _check_zip(data)
     try:
-        text, warnings = READERS[kind](data)
+        text, warnings = (READERS | PAGE_READERS)[kind](data)
     except ExtractionError:
         raise
     except Exception:

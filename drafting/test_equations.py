@@ -92,7 +92,7 @@ class EquationTests(SimpleTestCase):
 
 
 class MathsAwarenessTests(SimpleTestCase):
-    reply = Draft(objectives=[DraftObjective(objective="Use $v = f\\lambda$", notes=["Speed is a product."],
+    reply = Draft(title="Gene control", objectives=[DraftObjective(objective="Use $v = f\\lambda$", notes=["Speed is a product."],
                                              code_examples=[])])
 
     def draft(self, text, **more):

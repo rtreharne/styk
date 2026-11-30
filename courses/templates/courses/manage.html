@@ -19,13 +19,22 @@
 {% endif %}
 
 <h2>Blocks</h2>
-<p class="small">A block is a unit of teaching, such as a lecture or workshop. Open one to upload its material.</p>
+<p class="small">A block is a unit of teaching, such as a lecture or workshop.</p>
+<p class="unseen" role="status" data-block-news></p>
 {% if blocks %}
 <ol class="blocks">
   {% for block in blocks %}
-  <li>
+  <li id="block-{{ block.pk }}"{% if block.drafting %} data-drafting{% endif %}>
     <a href="{% url 'block' course.pk block.pk %}">{{ block.title }}</a>
-    <span class="small">{% if block.published_at %}Ready for students{% else %}Not ready{% endif %}</span>
+    {% if block.drafting %}
+      <span class="working"><span class="spinner" aria-hidden="true"></span> Drafting objectives. This usually takes under a minute.</span>
+    {% else %}
+      {% if block.failure %}<span class="warning small">{{ block.failure }}</span>{% endif %}
+      {% if block.published_at %}<span class="small">Ready for students</span>
+      {% elif block.objective_count %}<span class="small">{{ block.objective_count }} objective{{ block.objective_count|pluralize }} to check</span>
+        <span><a class="button" href="{% url 'block' course.pk block.pk %}#objectives" aria-label="Review and publish {{ block.title }}">Review and publish</a></span>
+      {% else %}<span class="small">Not ready: no objectives yet</span>{% endif %}
+    {% endif %}
     {% if block.reported %}<span class="small"><a href="{% url 'questions' course.pk block.pk %}">{{ block.reported }} reported question{{ block.reported|pluralize }} to check<span class="skip"> in {{ block.title }}</span></a></span>{% endif %}
     <span class="actions">
       <form method="post" action="{% url 'block_move' course.pk block.pk %}">
@@ -40,11 +49,22 @@
   {% endfor %}
 </ol>
 {% endif %}
-<form method="post" action="{% url 'block_new' course.pk %}" class="stack">
+<h3 id="add">Add a block</h3>
+<form method="post" action="{% url 'block_new' course.pk %}" class="stack" enctype="multipart/form-data">
   {% csrf_token %}
-  {{ block_form.as_p }}
+  {{ block_form.non_field_errors }}
+  {{ block_form.material.errors }}
+  <p><label for="{{ block_form.material.id_for_label }}">{{ block_form.material.label }}</label><br>{{ block_form.material }}</p>
+  {{ block_form.url.errors }}
+  <p><label for="{{ block_form.url.id_for_label }}">{{ block_form.url.label }}</label>{{ block_form.url }}</p>
+  {{ block_form.title.errors }}
+  <p><label for="{{ block_form.title.id_for_label }}">{{ block_form.title.label }}</label>{{ block_form.title }}</p>
+  {{ block_form.rights.errors }}
+  <p class="check">{{ block_form.rights }} <label for="{{ block_form.rights.id_for_label }}">{{ block_form.rights.label }}</label></p>
+  <p class="check">{{ block_form.whole_pdf }} <label for="{{ block_form.whole_pdf.id_for_label }}">{{ block_form.whole_pdf.label }}</label></p>
   <button class="button" type="submit">Add block</button>
 </form>
+<p class="small">STYK does not keep your file, the web address or the page. The text is sent to Anthropic's Claude to draft objectives and notes, so remove names and other personal details first. Being public on the web does not make a page free to reuse.</p>
 
 <h2>Sharing</h2>
 {% if course.taken_down_at %}
@@ -79,4 +99,5 @@
 
 <p><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
 <script src="{% static 'courses/copy.js' %}" defer></script>
+<script src="{% static 'courses/blocks.js' %}" defer></script>
 {% endblock %}

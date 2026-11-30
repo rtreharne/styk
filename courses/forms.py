@@ -2,6 +2,9 @@ from django import forms
 
 from courses.models import LICENCE_NAME, Block, Course, Objective
 from courses.validators import MATHS_HELP, maths
+from drafting.extraction import READERS
+from drafting.fetch import FetchError, check_address
+from drafting.forms import file_kind
 
 
 class CourseForm(forms.ModelForm):
@@ -56,6 +59,56 @@ class BlockForm(forms.ModelForm):
         model = Block
         fields = ["title"]
         labels = {"title": "Block title"}
+
+
+class AddBlockForm(forms.Form):
+    """A new block from a file or a web address; or, with neither, an empty one to write by hand."""
+
+    material = forms.FileField(
+        required=False, label="A file (PDF, Word, PowerPoint, text or Markdown, up to 15 MB)",
+        widget=forms.FileInput(attrs={"accept": ",".join(f".{kind}" for kind in READERS)}),
+    )
+    url = forms.CharField(
+        required=False, max_length=2_000, label="or a web address",
+        widget=forms.TextInput(attrs={"inputmode": "url", "placeholder": "https://"}),
+    )
+    title = forms.CharField(required=False, max_length=200, label="Title (leave empty to have one written)")
+    rights = forms.BooleanField(
+        required=False,
+        label=f"I have the right to use this material and to share what is made from it openly under {LICENCE_NAME}",
+    )
+    whole_pdf = forms.BooleanField(
+        required=False,
+        label="PDF with equations: send the whole file, pictures included (20 pages at most)",
+    )
+
+    def clean_material(self):
+        upload = self.cleaned_data["material"]
+        if upload:
+            self.kind = file_kind(upload)
+        return upload
+
+    def clean_url(self):
+        url = self.cleaned_data["url"]
+        if url:
+            try:
+                check_address(url)
+            except FetchError as error:
+                raise forms.ValidationError(str(error)) from None
+        return url
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        material, url = data.get("material"), data.get("url")
+        if material and url:
+            raise forms.ValidationError("Choose a file or give a web address, not both.")
+        if not (material or url or data.get("title")):
+            raise forms.ValidationError("Choose a file, give a web address, or type a title.")
+        if (material or url) and not data.get("rights"):
+            self.add_error("rights", "Tick the box to confirm your right to use the material.")
+        return data
 
 
 class NeedsForm(forms.Form):

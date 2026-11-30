@@ -3,15 +3,18 @@
 from functools import wraps
 
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.blocks import add_block, move_block
-from courses.forms import BlockForm, CourseForm, PublishForm
+from courses.forms import AddBlockForm, BlockForm, CourseForm, PublishForm
 from courses.models import LICENCE_NAME, LICENCE_URL, Course
+from drafting.start import CannotStart, start
 from practice.reports import reported_questions_by_block
 
 
@@ -28,17 +31,22 @@ def creator_only(view):
 
 
 def manage_page(request, course, block_form=None, publish_form=None):
-    blocks = list(course.blocks.all())
+    blocks = list(course.blocks.annotate(objective_count=Count("objectives")))
     reported = reported_questions_by_block(course)
     for block in blocks:
         block.reported = reported.get(block.pk, 0)
+        job = block.jobs.first()
+        block.drafting = bool(job and job.is_active)
+        block.failure = ""
+        if job and (job.status == "failed" or job.is_lost):
+            block.failure = job.message or "Drafting stopped unexpectedly. Please try again."
     return render(
         request,
         "courses/manage.html",
         {
             "course": course,
             "blocks": blocks,
-            "block_form": block_form or BlockForm(),
+            "block_form": block_form or AddBlockForm(),
             "publish_form": publish_form or PublishForm(),
             "share_url": request.build_absolute_uri(reverse("join", args=[course.share_token])),
             "licence_name": LICENCE_NAME,
@@ -126,10 +134,25 @@ def replace_link(request, course):
 @creator_only
 @require_POST
 def create_block(request, course):
-    form = BlockForm(request.POST)
+    # An oversized file is discarded as it arrives, so say why it is missing.
+    if int(request.META.get("CONTENT_LENGTH") or 0) > settings.FILE_UPLOAD_MAX_MEMORY_SIZE:
+        messages.error(request, "The file is larger than 15 MB.")
+        return redirect("course", pk=course.pk)
+    form = AddBlockForm(request.POST, request.FILES)
     if not form.is_valid():
         return manage_page(request, course, block_form=form)
-    add_block(course, form.cleaned_data["title"])
+    given = form.cleaned_data
+    block = add_block(course, given["title"])
+    block.course = course
+    try:
+        if given["material"]:
+            start(block, form.kind, given["material"].read(), given["whole_pdf"])
+        elif given["url"]:
+            start(block, "url", given["url"].encode(), given["whole_pdf"])
+    except CannotStart as error:
+        # Nothing was drafted, so do not leave an empty block behind.
+        block.delete()
+        messages.error(request, str(error))
     return redirect("course", pk=course.pk)
 
 
@@ -139,6 +162,8 @@ def edit_block(request, course, block_pk):
     block = get_object_or_404(course.blocks, pk=block_pk)
     form = BlockForm(request.POST or None, instance=block)
     if form.is_valid():
+        # The creator's name for it stands, whatever is drafted next.
+        form.instance.untitled = False
         form.save()
         return redirect("course", pk=course.pk)
     return render(request, "courses/form.html", {"form": form, "heading": "Rename block"})

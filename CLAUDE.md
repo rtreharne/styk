@@ -91,7 +91,10 @@ Out for now:
 ## Creator workflow
 
 1. Sign in and create a course.
-2. Add a block and upload material (PDF, DOCX, PPTX, TXT or Markdown).
+2. Add a block from the course page: upload material (PDF, DOCX, PPTX, TXT or Markdown) or give a
+   web address. An empty title is written by drafting. A web address and its page are treated like
+   an upload: https and public addresses only, redirects re-checked, robots.txt respected, nothing
+   kept (`drafting/fetch.py`).
 3. Confirm they have the right to use the material and to share the results openly.
 4. STYK drafts learning objectives and notes, then **deletes the upload**.
 5. The creator reviews and edits the objectives and notes, then publishes the block. Students see

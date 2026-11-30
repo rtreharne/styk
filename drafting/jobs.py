@@ -5,7 +5,7 @@ import logging
 from django.db import transaction
 
 from courses.models import Block, Objective
-from drafting import uploads
+from drafting import fetch, uploads
 from drafting.draft import draft_block
 from drafting.extraction import ExtractionError, extract, pdf
 from drafting.models import DraftJob
@@ -19,7 +19,7 @@ MESSAGES = {
     "course": "This course has used its drafting allowance for this month.",
     "creator": "You have used your drafting allowance for this month.",
 }
-FAILED = "Drafting did not work. Nothing has changed; please upload the file again."
+FAILED = "Drafting did not work. Nothing has changed; please try again."
 # More pages than this would make the prompt long enough for the model's higher price.
 MOST_PDF_PAGES_SENT = 20
 TOO_MANY_PAGES = f"A whole PDF can be sent only up to {MOST_PDF_PAGES_SENT} pages. Split it, one block per part."
@@ -47,17 +47,21 @@ def run(job_id):
 def _run(job):
     course = job.block.course
     try:
-        data = uploads.read(job.pk)
+        data, kind = uploads.read(job.pk), job.kind
+        if kind == "url":
+            # What waits in the memory-only folder is the address; the page is only ever held in memory.
+            data, kind = fetch.fetch(data.decode())
+        send_pdf = job.send_pdf and kind == "pdf"
         # The text is still needed to check the notes for copied wording.
-        extracted = extract(data, job.kind)
+        extracted = extract(data, kind)
         whole = {}
-        if job.send_pdf:
+        if send_pdf:
             pages = pdf.page_count(data)
             if pages > MOST_PDF_PAGES_SENT:
                 return _finish(job.pk, DraftJob.Status.FAILED, TOO_MANY_PAGES)
             whole = {"pdf": data, "pdf_pages": pages}
         result = draft_block(extracted.text, budget.Payer(course=course, creator=course.creator), **whole)
-    except ExtractionError as error:
+    except (ExtractionError, fetch.FetchError) as error:
         return _finish(job.pk, DraftJob.Status.FAILED, str(error))
     except budget.BudgetExceeded as error:
         return _finish(job.pk, DraftJob.Status.FAILED, MESSAGES.get(error.scope, FAILED))
@@ -70,20 +74,23 @@ def _run(job):
         return _finish(job.pk, DraftJob.Status.FAILED, FAILED)
 
     warnings = list(extracted.warnings)
-    if job.kind == "pdf" and not job.send_pdf and looks_mathematical(extracted.text):
+    if kind == "pdf" and not send_pdf and looks_mathematical(extracted.text):
         warnings.append(GARBLED)
     if result.removed:
-        warnings.append(f"Left out {result.removed} passage(s) that repeated your file word for word.")
-    _replace_objectives(job.block_id, result.objectives)
+        warnings.append(f"Left out {result.removed} passage(s) that repeated your material word for word.")
+    _replace_objectives(job.block_id, result.objectives, result.title)
     _finish(job.pk, DraftJob.Status.DONE, "\n".join(warnings))
 
 
 @transaction.atomic
-def _replace_objectives(block_id, objectives):
+def _replace_objectives(block_id, objectives, title):
     # A new draft is unpublished until the creator has looked at it.
     block = Block.objects.select_for_update().get(pk=block_id)
     block.published_at = None
-    block.save(update_fields=["published_at"])
+    # Only a block the creator left unnamed is named for them.
+    if block.untitled and title:
+        block.title, block.untitled = title, False
+    block.save(update_fields=["published_at", "title", "untitled"])
     block.objectives_changed()
     block.objectives.all().delete()
     Objective.objects.bulk_create(

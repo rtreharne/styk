@@ -5,6 +5,8 @@ from django.db.models import Max
 
 from courses.models import Course
 
+UNTITLED = "New block"
+
 
 def _lock(course):
     Course.objects.select_for_update().get(pk=course.pk)
@@ -12,9 +14,10 @@ def _lock(course):
 
 @transaction.atomic
 def add_block(course, title):
+    """An empty title waits for drafting to supply one."""
     _lock(course)
     last = course.blocks.aggregate(last=Max("position"))["last"] or 0
-    return course.blocks.create(title=title, position=last + 1)
+    return course.blocks.create(title=title or UNTITLED, untitled=not title, position=last + 1)
 
 
 @transaction.atomic

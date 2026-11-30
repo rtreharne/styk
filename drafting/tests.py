@@ -29,7 +29,7 @@ from llm.models import LlmCall
 CANARY = "zebrafishcanary"
 SENTENCE = f"The {CANARY} enzyme binds the promoter region before transcription of the gene can ever begin properly."
 MATERIAL = "\n".join([SENTENCE] + [f"Background line {n} about gene regulation and expression in cells." for n in range(12)])
-GOOD = Draft(objectives=[DraftObjective(objective="Explain promoter binding",
+GOOD = Draft(title="Gene control", objectives=[DraftObjective(objective="Explain promoter binding",
                                         notes=["Transcription starts once a protein attaches upstream."], code_examples=[])])
 
 
@@ -187,7 +187,7 @@ class JobTests(DraftingTestCase):
 
 class CopyingTests(DraftingTestCase):
     def draft_with(self, *notes):
-        return Draft(objectives=[DraftObjective(objective="Explain binding", notes=list(notes), code_examples=[])])
+        return Draft(title="Gene control", objectives=[DraftObjective(objective="Explain binding", notes=list(notes), code_examples=[])])
 
     def test_copied_wording_is_rewritten(self):
         self.upload()
@@ -199,7 +199,7 @@ class CopyingTests(DraftingTestCase):
     def test_code_examples_become_fenced_blocks(self):
         self.upload()
         example = CodeExample(language='R"><b', code="```\nfor (i in 1:2) {\n  print(i)\n}\n```")
-        self.run_job(Draft(objectives=[DraftObjective(objective="Loop", notes=["A note."], code_examples=[example])]))
+        self.run_job(Draft(title="Gene control", objectives=[DraftObjective(objective="Loop", notes=["A note."], code_examples=[example])]))
         self.assertEqual(self.block.objectives.get().notes, "A note.\n\n```rb\nfor (i in 1:2) {\n  print(i)\n}\n```")
 
     def test_wording_still_copied_is_dropped_and_the_creator_told(self):

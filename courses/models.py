@@ -76,6 +76,8 @@ class Course(models.Model):
 class Block(models.Model):
     course = models.ForeignKey(Course, models.CASCADE, related_name="blocks")
     title = models.CharField(max_length=200)
+    # Left for drafting to name. Cleared once it is named, by drafting or the creator.
+    untitled = models.BooleanField(default=False)
     position = models.PositiveIntegerField()
     # Set by the creator after reviewing the objectives; students see them only then.
     published_at = models.DateTimeField(null=True, blank=True)
