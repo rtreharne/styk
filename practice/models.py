@@ -183,3 +183,36 @@ class Record(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class SprintRun(models.Model):
+    """One timed run at questions already met in practice. It never touches scores."""
+
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="sprints")
+    block = models.ForeignKey("courses.Block", models.CASCADE, related_name="sprints")
+    right = models.PositiveSmallIntegerField(default=0)
+    wrong = models.PositiveSmallIntegerField(default=0)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+
+class SprintItem(models.Model):
+    """One question within a run, with the time allowed for it."""
+
+    run = models.ForeignKey(SprintRun, models.CASCADE, related_name="items")
+    question = models.ForeignKey(Question, models.CASCADE, related_name="+")
+    option_order = models.JSONField()
+    seconds = models.PositiveSmallIntegerField()
+    asked_at = models.DateTimeField()
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    # Empty when the time ran out.
+    chosen = models.JSONField(default=list, blank=True)
+    correct = models.BooleanField(null=True, blank=True)
+    timed_out = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["run"], condition=models.Q(submitted_at=None), name="one_open_sprint_item"),
+            models.UniqueConstraint(fields=["run", "question"], name="asked_once_a_run"),
+        ]

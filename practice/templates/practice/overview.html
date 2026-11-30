@@ -33,6 +33,8 @@
   <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Start practising{% endif %}</button>
 </form>
 
+<p><a href="{% url 'sprint_start' course.pk unit.pk %}">Sprint</a> <span class="small">· against the clock, with three lives</span></p>
+
 <p class="small">Questions are written and written answers marked by AI, which can be wrong. You can report a question after answering it.</p>
 
 {% if history.links %}

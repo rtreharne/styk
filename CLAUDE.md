@@ -229,6 +229,8 @@ STYK must read code in uploads and render it properly.
 - A bar that updates as the student writes and tells them when their response is aligned.
 - Judge **meaning**, not keyword overlap, against the question's rubric: core concepts,
   supporting concepts and disqualifying misconceptions. Core concepts alone are enough.
+- Mark generously (owner, November 2026): loose or implied wording counts, and with three core
+  concepts two are enough. Keyword lists and restatements of the question still do not count.
 - Generate the rubric with the question and store it server-side.
 - Never send the rubric or model answer to the browser before submission, and do not let live
   feedback reveal them.
@@ -284,6 +286,18 @@ do not copy that.
 - Hide totals for very small groups, so individuals cannot be picked out: an objective's totals
   show only once at least 5 current students have answered it.
 - Flags shown to creators are anonymous.
+
+## Sprints
+
+A timed run a student starts on one block (owner, November 2026). Code is in `practice/sprint.py`.
+
+- Three lives; a wrong answer or running out of time costs one.
+- 60 seconds, shortening along a curve after each right answer to 10 seconds after ten. A wrong
+  answer does not shorten it. The server keeps the time; the clock stops between questions.
+- Only MCQ and MAQ whose latest practice answer was right, each once a run. Offered once there are
+  ten. Never generates questions. A question got wrong is not asked in a sprint.
+- No feedback: only whether the last answer was correct, with the next question shown at once.
+- **Does not affect mastery or coverage.** It shows a personal best per block. Creators see nothing.
 
 ## Practice records
 

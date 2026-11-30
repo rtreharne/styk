@@ -1,0 +1,18 @@
+{% extends "web/base.html" %}
+{% block title %}Sprint {{ unit.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
+<h1>Sprint</h1>
+<p>Answer against the clock. You have {{ lives }} lives: a wrong answer, or running out of time, costs one.</p>
+<p>You start with {{ first }} seconds a question. Each right answer shortens the time for the next, down to {{ last }} seconds after ten.</p>
+<p class="small">It uses questions you last got right in this block, and moves straight on after each answer. A sprint does not change your score, mastery or coverage. It is optional: if timed tasks do not suit you, ordinary practice has no time limit.</p>
+{% if best is not None %}<p><strong>Your best: {{ best }} right</strong></p>{% endif %}
+{% if running %}
+  <p><a class="button" href="{% url 'sprint' running.pk %}">Return to your sprint</a></p>
+  <p class="small">The clock has not stopped for a question you left open.</p>
+{% elif short %}
+  <p class="warning">Get {{ short }} more choice question{{ short|pluralize }} right in practice to unlock sprints for this block.</p>
+{% else %}
+  <form method="post">{% csrf_token %}<button class="button" type="submit">Start the clock</button></form>
+{% endif %}
+{% endblock %}

@@ -238,6 +238,8 @@ select { font: inherit; font-size: 0.95rem; padding: 0.3rem; }
    colour is not the only difference. Each link is 24px, larger than its square, to be easy to tap. */
 .history { margin: 0.5rem 0; }
 .carousel { display: flex; align-items: center; }
+.carousel .chain { flex: 1; min-width: 0; }
+.carousel.full .chain { justify-content: space-between; }
 .chain { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .chain li[hidden], .carousel button[hidden] { display: none; }
 .chain a { display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; text-decoration: none; }
@@ -277,3 +279,20 @@ input[type="file"]::file-selector-button {
   border: 1px solid var(--ink); border-radius: 2px;
 }
 input[type="file"]::file-selector-button:hover { background: var(--chip); }
+/* Line the ends up with the question's own edges, not with the larger areas that can be tapped. */
+.carousel .earlier { text-align: left; }
+.carousel .later { text-align: right; }
+.carousel:not(.full) { margin-left: -0.43rem; }
+
+/* Sprint: lives, and a clock that turns colour as well as counting down. */
+.flash { margin: 0 0 0.6rem; padding: 0.25rem 0.7rem; border-radius: 3px; font-size: 0.85rem; }
+.flash.right { color: var(--good); background: var(--good-paper); }
+.flash.wrong { color: var(--bad); background: var(--bad-paper); }
+.sprint-status { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.6rem; }
+.lives { display: flex; gap: 0.35rem; }
+.life { width: 0.8rem; height: 0.8rem; border: 2px solid var(--bad); border-radius: 2px; background: var(--bad); }
+.life.gone { background: transparent; border-color: var(--edge); }
+.clock { display: flex; align-items: center; gap: 0.4rem; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.clock progress { flex: 1; height: 0.6rem; accent-color: var(--good); }
+.clock.low { color: var(--bad); font-weight: 700; }
+.clock.low progress { accent-color: var(--bad); }

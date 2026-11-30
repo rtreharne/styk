@@ -14,10 +14,10 @@ from courses.models import Course, Membership, Objective
 from courses.takedown import take_down
 from llm import budget, client
 from llm.models import LlmCall
-from practice import answers, checks, jobs, marking, scoring, selection, totals, written
+from practice import answers, checks, jobs, marking, scoring, selection, sprint, totals, written
 from practice.generate import Open, Option, Pair, Trio, Verdicts, Written, generate
 from practice.generate import Verdict as _Verdict
-from practice.models import Generation, Question, Record, Report, Serving
+from practice.models import Generation, Question, Record, Report, Serving, SprintItem, SprintRun
 
 NOW = timezone.now()
 DAY = timedelta(days=1)
@@ -443,6 +443,109 @@ class StandingTests(PracticeTestCase):
         self.assertContains(self.client.get(url), "up 100")
         self.attempt(self.second, correct=False)
         self.assertNotContains(self.client.get(url), "up 100")
+
+
+class SprintTests(PracticeTestCase):
+    def setUp(self):
+        super().setUp()
+        for n in range(sprint.NEEDED + 3):
+            self.attempt(question=self.question(self.first, stem=f"Met {n}"), ago=DAY)
+        self.url = reverse("sprint_start", args=[self.course.pk, self.block.pk])
+
+    def begin(self):
+        self.client.post(self.url)
+        return SprintRun.objects.latest("pk")
+
+    def reply(self, run, right=True):
+        item = run.items.last()
+        wanted = [p for p, i in enumerate(item.option_order) if item.question.options[i]["correct"] == right]
+        self.client.post(reverse("sprint_answer", args=[run.pk]), {"item": item.pk, "option": wanted[:1]})
+        run.refresh_from_db()
+        item.refresh_from_db()
+        return item
+
+    def test_answering_moves_straight_on_without_feedback(self):
+        run = self.begin()
+        self.reply(run, right=False)
+        page = self.client.get(reverse("sprint", args=[run.pk]))
+        self.assertContains(page, "Not correct")
+        self.assertContains(page, "data-sprint")
+        for secret in ("BECAUSE-SECRET", "Correct answer", "you chose this"):
+            self.assertNotContains(page, secret)
+        self.assertEqual(run.items.count(), 2)
+
+    def test_a_question_last_got_wrong_is_not_asked(self):
+        missed = Question.objects.get(stem="Met 0")
+        self.attempt(question=missed, correct=False)
+        self.assertNotIn(missed, sprint.pool(self.student, self.block))
+        self.attempt(question=missed, ago=-timedelta(minutes=1))
+        self.assertIn(missed, sprint.pool(self.student, self.block))
+
+    def test_the_time_falls_from_sixty_to_ten_only_with_right_answers(self):
+        self.assertEqual([sprint.allowed(n) for n in (0, 1, 5, 10, 30)], [60, 50, 24, 10, 10])
+        run = self.begin()
+        self.reply(run, right=False)
+        self.assertEqual(run.items.last().seconds, 60)
+        self.reply(run)
+        self.assertEqual(run.items.last().seconds, 50)
+
+    def test_three_wrong_answers_end_it(self):
+        run = self.begin()
+        for _ in range(3):
+            self.reply(run, right=False)
+        self.assertEqual((run.wrong, run.items.count(), run.ended_at is not None), (3, 3, True))
+        self.assertContains(self.client.get(reverse("sprint", args=[run.pk])), "Game over")
+
+    def test_the_server_keeps_the_time(self):
+        run = self.begin()
+        SprintItem.objects.update(asked_at=timezone.now() - timedelta(seconds=63))
+        item = self.reply(run)
+        self.assertEqual((item.timed_out, item.correct, run.wrong), (True, False, 1))
+
+    def test_leaving_it_open_loses_the_question_once(self):
+        run = self.begin()
+        SprintItem.objects.update(asked_at=timezone.now() - timedelta(minutes=5))
+        for _ in range(2):
+            page = self.client.get(reverse("sprint", args=[run.pk]))
+            self.assertContains(page, "Out of time")
+        run.refresh_from_db()
+        self.assertEqual(run.wrong, 1)
+
+    def test_nothing_chosen_early_is_not_marked_and_answers_are_not_sent_first(self):
+        run = self.begin()
+        item = run.items.get()
+        page = self.client.post(reverse("sprint_answer", args=[run.pk]), {"item": item.pk})
+        self.assertContains(page, "Choose an answer first")
+        self.assertNotContains(page, "BECAUSE-SECRET")
+        self.assertNotContains(page, "Correct answer")
+        self.assertIsNone(run.items.get().submitted_at)
+
+    def test_it_leaves_scores_and_attempts_alone(self):
+        before = (self.score().percents, Serving.objects.count())
+        run = self.begin()
+        self.reply(run, right=False)
+        self.assertEqual((self.score().percents, Serving.objects.count()), before)
+
+    def test_only_questions_already_met_each_once_until_cleared(self):
+        unmet = self.question(self.first, stem="Never seen")
+        run = self.begin()
+        for _ in range(sprint.NEEDED + 3):
+            self.reply(run)
+        asked = set(run.items.values_list("question_id", flat=True))
+        self.assertEqual((len(asked), unmet.pk in asked, run.wrong), (sprint.NEEDED + 3, False, 0))
+        self.assertContains(self.client.get(reverse("sprint", args=[run.pk])), "You cleared them all")
+
+    def test_locked_until_enough_have_been_answered_and_private(self):
+        run = self.begin()
+        self.client.force_login(self.creator)
+        self.assertEqual(self.client.get(reverse("sprint", args=[run.pk])).status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        other = make_user("new@example.org")
+        Membership.objects.create(course=self.course, user=other)
+        self.client.force_login(other)
+        self.assertContains(self.client.get(self.url), "10 more choice questions right")
+        self.client.post(self.url)
+        self.assertEqual(SprintRun.objects.filter(student=other).count(), 0)
 
 
 class RetryTests(PracticeTestCase):
@@ -905,7 +1008,7 @@ class WrittenTestCase(PracticeTestCase):
 
 
 class MarkingTests(WrittenTestCase):
-    def test_aligned_needs_every_core_idea_and_no_misconception(self):
+    def test_aligned_needs_the_core_ideas_and_no_misconception(self):
         rubric = {"core": ["a", "b"], "misconceptions": ["m"]}
         for core, support, wrong, expected in (
             ([True, True], [], False, (3, True)),
@@ -913,10 +1016,14 @@ class MarkingTests(WrittenTestCase):
             ([False, False], [True], False, (1, False)),
             ([False, False], [], False, (0, False)),
             ([True, True], [], True, (1, False)),
+            # With three core ideas, two are enough.
+            ([True, True, False], [], False, (3, True)),
+            ([True, False, False], [], False, (1, False)),
         ):
             reply = marking.Judgement(core_ideas_present=core, supporting_ideas_present=support,
                                       states_a_listed_misconception=wrong)
-            self.assertEqual(marking.level_of(rubric, reply), expected, (core, wrong))
+            sized = rubric | {"core": ["idea"] * len(core)}
+            self.assertEqual(marking.level_of(sized, reply), expected, (core, wrong))
         with self.assertRaises(client.ModelError):
             marking.level_of(rubric, GOOD)
 

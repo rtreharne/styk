@@ -22,8 +22,10 @@
   function fit() {
     // 1.5rem a square, and the two arrows.
     var square = 1.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    size = Math.max(1, Math.min(15, Math.floor(carousel.clientWidth / square) - 2));
+    size = Math.max(1, Math.floor(carousel.clientWidth / square) - 2);
     earlier.hidden = later.hidden = items.length <= size;
+    // With more than fit, the squares are spread to the full width of the question.
+    carousel.classList.toggle("full", items.length > size);
     // Start with the question being viewed in the middle, or else with the newest.
     show(here < 0 ? items.length : here - Math.floor(size / 2));
   }
