@@ -110,6 +110,36 @@ def tally(successes, need, now, half_life_days):
     )
 
 
+ATTEMPT_FIELDS = ("objective_id", "correct", "ineligible", "submitted_at", "question_id", "question__kind")
+
+
+def score_attempts(block, objectives, wanted, attempts, now):
+    """A block's score from one student's submitted attempts, oldest first, as ATTEMPT_FIELDS."""
+    mine = {}
+    for attempt in attempts:
+        mine.setdefault(attempt[0], []).append(attempt)
+    scores = []
+    for objective in objectives:
+        found_here = mine.get(objective.pk, [])
+        successes = [(question, kind, at) for _, correct, ineligible, at, question, kind in found_here
+                     if correct and not ineligible]
+        found = tally(successes, wanted[objective.pk], now, block.course.half_life_days)
+        scores.append(ObjectiveScore(
+            objective=objective,
+            coverage=found.coverage,
+            attempts=len(found_here),
+            last_attempt=found_here[-1][3] if found_here else None,
+            tally=found,
+            last_correct=bool(found_here and found_here[-1][1]),
+        ))
+    return BlockScore(
+        objectives=scores,
+        attempts=len(attempts),
+        mastery=sum(1 for a in attempts if a[1]) / len(attempts) if attempts else 0.0,
+        coverage=sum(s.coverage for s in scores) / len(scores) if scores else 0.0,
+    )
+
+
 def block_score(student, block, now=None, without=None):
     """`without` leaves one attempt out, to show what it changed."""
     now = now or timezone.now()
@@ -118,29 +148,24 @@ def block_score(student, block, now=None, without=None):
         Serving.objects.filter(student=student, objective__in=objectives, submitted_at__isnull=False)
         .exclude(pk=without)
         .order_by("submitted_at", "pk")
-        .values_list("objective_id", "correct", "ineligible", "submitted_at", "question_id", "question__kind")
+        .values_list(*ATTEMPT_FIELDS)
     )
+    return score_attempts(block, objectives, needs(block, objectives), attempts, now)
+
+
+def block_scores(student_ids, block, now=None):
+    """{student id: BlockScore} for many students at once, in one read of their attempts."""
+    now = now or timezone.now()
+    objectives = list(block.objectives.all())
     wanted = needs(block, objectives)
-    scores = []
-    for objective in objectives:
-        mine = [a for a in attempts if a[0] == objective.pk]
-        successes = [(question, kind, at) for _, correct, ineligible, at, question, kind in mine
-                     if correct and not ineligible]
-        found = tally(successes, wanted[objective.pk], now, block.course.half_life_days)
-        scores.append(ObjectiveScore(
-            objective=objective,
-            coverage=found.coverage,
-            attempts=len(mine),
-            last_attempt=mine[-1][3] if mine else None,
-            tally=found,
-            last_correct=bool(mine and mine[-1][1]),
-        ))
-    return BlockScore(
-        objectives=scores,
-        attempts=len(attempts),
-        mastery=sum(1 for a in attempts if a[1]) / len(attempts) if attempts else 0.0,
-        coverage=sum(s.coverage for s in scores) / len(scores) if scores else 0.0,
-    )
+    attempts = {student: [] for student in student_ids}
+    for student, *attempt in (
+        Serving.objects.filter(student_id__in=student_ids, objective__in=objectives, submitted_at__isnull=False)
+        .order_by("submitted_at", "pk")
+        .values_list("student_id", *ATTEMPT_FIELDS)
+    ):
+        attempts[student].append(attempt)
+    return {student: score_attempts(block, objectives, wanted, found, now) for student, found in attempts.items()}
 
 
 def standing(student, serving, block, now=None):

@@ -68,11 +68,11 @@ def make(student, course, now=None):
     })
 
 
-def _shade(count):
-    return sum(count >= least for least in SHADES)
+def _shade(count, shades=SHADES):
+    return sum(count >= least for least in shades)
 
 
-def calendar(data):
+def calendar(data, shades=SHADES):
     """The last weeks as columns, Monday first. Days after the record was made are None."""
     end = date.fromisoformat(data["as_at"])
     start = end - timedelta(days=end.weekday(), weeks=WEEKS - 1)
@@ -82,7 +82,7 @@ def calendar(data):
         for weekday in range(7):
             day = start + timedelta(weeks=week, days=weekday)
             count = data["days"].get(day.isoformat(), 0)
-            column.append(None if day > end else {"date": day, "count": count, "shade": _shade(count)})
+            column.append(None if day > end else {"date": day, "count": count, "shade": _shade(count, shades)})
         weeks.append(column)
     return weeks
 
@@ -112,19 +112,19 @@ CELL, STEP, LEFT, TOP = 11, 13, 28, 14
 LEGEND = ("0", "1–4", "5–9", "10–19", "20+")
 
 
-def drawing(data):
+def drawing(data, shades=SHADES, legend=LEGEND):
     """Where everything goes in the online calendar, laid out as the PDF is."""
-    weeks = calendar(data)
+    weeks = calendar(data, shades)
     foot = TOP + 7 * STEP + 6
     return {
-        "width": LEFT + WEEKS * STEP, "height": foot + CELL + 2, "cell": CELL,
+        "width": LEFT + WEEKS * STEP + 22, "height": foot + CELL + 2, "cell": CELL,
         "days": [(LEFT + column * STEP, TOP + row * STEP, day)
                  for column, week in enumerate(weeks) for row, day in enumerate(week) if day],
         "months": [(LEFT + column * STEP, label) for column, label in month_labels(weeks)],
         "weekdays": [(TOP + row * STEP + CELL - 2, label) for row, label in ((0, "Mon"), (2, "Wed"), (4, "Fri"))],
         "foot": foot, "foot_text": foot + CELL - 2,
-        "legend": [(LEFT + 110 + shade * 44, LEFT + 124 + shade * 44, shade, label)
-                   for shade, label in enumerate(LEGEND)],
+        "legend": [(LEFT + 106 + shade * 52, LEFT + 120 + shade * 52, shade, label)
+                   for shade, label in enumerate(legend)],
         "legend_title": LEFT,
     }
 

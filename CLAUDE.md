@@ -320,6 +320,16 @@ A student can make a one-page PDF of their record in a course (owner, November 2
 - Call it a **practice record**, never a certificate or transcript. Say that it does not prove who
   answered.
 
+## Demonstration data
+
+`demo/` (owner, November 2026): a page at `/demo/`, only for the account named in
+`STYK_DEMO_OPERATOR_EMAIL`, that makes a **copy** of one of their courses titled "(demo data)" and
+fills it with invented students, and removes it again.
+
+- Never add invented data to a real course. The source course is only read.
+- Invented students cannot sign in, have `@demo.invalid` addresses and are listed, so that removal
+  deletes them and the copy and nothing else. No model calls are made.
+
 ## Paper exams
 
 For real assessment. Code is in `exams/`.

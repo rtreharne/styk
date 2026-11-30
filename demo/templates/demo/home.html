@@ -1,0 +1,36 @@
+{% extends "web/base.html" %}
+{% block title %}Demonstration data{% endblock %}
+{% block content %}
+<h1>Demonstration data</h1>
+<p class="small">Only you can open this page. It copies one of your courses, titled "(demo data)", and fills the copy with invented students. Your real course is not changed. Making one can take up to a minute: press the button once and wait.</p>
+
+{% for demo in demos %}
+<section aria-labelledby="demo-{{ demo.pk }}">
+  <h2 id="demo-{{ demo.pk }}">{{ demo.course.title }}</h2>
+  <p class="small">{{ demo.summary.students }} students, {{ demo.summary.practised }} of whom practised · {{ demo.summary.answers }} answers · average course score {{ demo.summary.average }}% when made · {{ demo.summary.sprinters }} sprinters, {{ demo.summary.sprints }} runs. Made {{ demo.created_at|date:"j F, H:i" }}. Scores fade from then on.</p>
+  <p><a href="{% url 'engagement' demo.course.pk %}">Engagement record</a> · <a href="{% url 'progress' demo.course.pk %}">Cohort progress</a> · <a href="{% url 'course' demo.course.pk %}">Course page</a></p>
+  {% for title, board in demo.boards %}
+  <details>
+    <summary>Sprint scoreboard: {{ title }}</summary>
+    {% include "practice/scoreboard.html" %}
+  </details>
+  {% endfor %}
+  <form method="post" action="{% url 'demo_remove' demo.pk %}">
+    {% csrf_token %}<button class="button danger" type="submit">Remove this demo and its students</button>
+  </form>
+</section>
+{% endfor %}
+
+<h2>Make a demo copy</h2>
+{% for course in sources %}
+<form method="post" action="{% url 'demo_make' course.pk %}" class="stack">
+  {% csrf_token %}
+  <p><strong>{{ course.title }}</strong></p>
+  {% for field in form %}<p><label for="{{ field.name }}-{{ course.pk }}">{{ field.label }}</label>
+    <input id="{{ field.name }}-{{ course.pk }}" name="{{ field.name }}" type="{% if field.name == 'start' %}date{% else %}number{% endif %}" value="{% if field.name == 'start' %}{{ field.value|date:'Y-m-d' }}{% else %}{{ field.value }}{% endif %}" required></p>{% endfor %}
+  <button class="button" type="submit">Add demo data for {{ course.title }}</button>
+</form>
+{% empty %}
+<p class="small">No course without a demo copy.</p>
+{% endfor %}
+{% endblock %}

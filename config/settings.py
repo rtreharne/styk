@@ -12,6 +12,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").sp
 INSTALLED_APPS = [
     "accounts",
     "courses",
+    "demo",
     "drafting",
     "exams",
     "llm",
@@ -118,6 +119,8 @@ SOCIALACCOUNT_PROVIDERS = {
 # Who runs this copy, named on the legal pages. Both must be set for those pages to appear.
 OPERATOR_NAME = os.environ.get("STYK_OPERATOR_NAME", "").strip()
 CONTACT_EMAIL = os.environ.get("STYK_CONTACT_EMAIL", "").strip()
+# The one account that may make and remove demonstration data. Empty turns the page off.
+DEMO_OPERATOR_EMAIL = os.environ.get("STYK_DEMO_OPERATOR_EMAIL", "").strip().lower()
 
 # Whether leaving an open question stops it raising coverage. Off for the time being;
 # STYK_PAGE_AWAY_COUNTS=1 turns it back on. Copying and pasting count either way.

@@ -12,7 +12,7 @@ from django.utils import timezone
 from courses.models import SMALLEST_REPORTED_GROUP as SMALLEST
 from practice import records
 from practice.models import Serving, SprintRun
-from practice.scoring import block_score
+from practice.scoring import block_scores
 
 # Course scores are grouped only this coarsely, so that a group is not a handful of people.
 BANDS = (("Under 40%", 0), ("40% to 69%", 40), ("70% or more", 70))
@@ -31,11 +31,22 @@ def _spread(scores):
     return [(label, count) for (label, _), count in zip(BANDS, counts)]
 
 
+def _student_shades(busiest):
+    """(shade thresholds, legend) for students in a day. A large class is stretched so that its busy
+    days stand out; the lightest shade stays "fewer than 5", whatever the size."""
+    if busiest < 40:
+        return records.SHADES, records.LEGEND
+    # Round numbers at about a fifth and a half of the busiest day.
+    middle = max(round(busiest * 0.2 / 10) * 10, 10)
+    high = max(round(busiest * 0.5 / 10) * 10, middle + 10)
+    return (1, SMALLEST, middle, high), ("0", "1–4", f"5–{middle - 1}", f"{middle}–{high - 1}", f"{high}+")
+
+
 def course_engagement(course, now=None):
     """None until enough current students have answered something in a published block."""
     now = now or timezone.now()
     blocks = records.published_blocks(course)
-    students = {m.user_id: m.user for m in course.memberships.select_related("user")}
+    students = set(course.memberships.values_list("user_id", flat=True))
     answers = list(Serving.objects.filter(block__in=blocks, student_id__in=students, submitted_at__isnull=False)
                    .values_list("student_id", "block_id", "submitted_at"))
     practised = {student for student, _, _ in answers}
@@ -45,8 +56,8 @@ def course_engagement(course, now=None):
     by_block = defaultdict(set)
     for student, block, _ in answers:
         by_block[block].add(student)
-    scores = {(student, block.pk): block_score(students[student], block, now)
-              for block in blocks for student in practised}
+    scores = {(student, block.pk): score
+              for block in blocks for student, score in block_scores(practised, block, now).items()}
     course_scores = [100 * sum(scores[student, b.pk].overall for b in blocks) / len(blocks) for student in practised]
 
     # Totals and the calendar count only blocks that are themselves shown, so that nothing about
@@ -95,7 +106,7 @@ def course_engagement(course, now=None):
         "drawing": records.drawing({
             "as_at": today.isoformat(),
             "days": {day.isoformat(): len(who) for day, who in daily.items()},
-        }),
+        }, *_student_shades(max(map(len, daily.values()), default=0))),
         # The same in words. A day with only a few students does not say how few.
         "by_day": [(day, len(who) if len(who) >= SMALLEST else None) for day, who in sorted(daily.items(), reverse=True)],
         "sprint_runs": sum(row["sprints"] or 0 for row in rows if row["shown"]),
