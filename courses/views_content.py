@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
+from courses.blocks import move_objective
 from courses.forms import NeedsForm, ObjectiveForm
 from courses.views_creator import creator_only
 from drafting.forms import UploadForm
@@ -151,6 +152,18 @@ def written(request, course, block_pk):
         block.save(update_fields=["written_answers"])
         messages.success(request, "Saved.")
     return redirect("block", pk=course.pk, block_pk=block.pk)
+
+
+@creator_only
+@require_POST
+def reorder_objective(request, course, block_pk, objective_pk):
+    block = _block(course, block_pk)
+    block.course = course
+    objective = get_object_or_404(block.objectives, pk=objective_pk)
+    step = {"up": -1, "down": 1}.get(request.POST.get("direction"))
+    if step:
+        move_objective(block, objective, step)
+    return redirect(f"{reverse('block', args=[course.pk, block.pk])}#o{objective.pk}")
 
 
 @creator_only

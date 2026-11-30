@@ -140,10 +140,13 @@ math .bold { font-weight: 700; }
 .objective { border-bottom: 1px solid var(--line); padding: 0.6rem 0 0.4rem; }
 .page .objective h3 { font-weight: 400; font-size: 0.95rem; line-height: 1.55; margin: 0; }
 .objective .warning { margin: 0.4rem 0; }
-.meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; font-size: 0.82rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 1.25rem; font-size: 0.82rem; color: var(--muted); }
 .meta summary { font-size: inherit; padding: 0.25rem 0; }
-.meta details[open] { flex-basis: 100%; color: var(--ink); font-size: 0.9rem; }
-.meta .actions { margin: 0 0 0 auto; font-size: inherit; }
+.meta details.settings[open] { color: var(--ink); }
+.meta details[open]:not(.settings) { flex-basis: 100%; color: var(--ink); font-size: 0.9rem; }
+.meta .actions { align-items: center; margin: 0 0 0 auto; font-size: inherit; }
+.meta .actions form { gap: 0.8rem; }
+.meta .actions .linklike { padding: 0.25rem 0; }
 .warning > p { margin: 0.2rem 0; }
 summary { cursor: pointer; font-size: 0.9rem; }
 .warning { border-left: 3px solid var(--caution); padding: 0.4rem 0.9rem; background: var(--caution-paper); }

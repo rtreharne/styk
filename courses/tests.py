@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from courses.blocks import add_block
-from courses.models import Course, Membership
+from courses.models import Course, Membership, Objective
 
 
 def make_user(email, name="Person"):
@@ -297,3 +297,34 @@ class TakedownTests(CourseTestCase):
         for args in ((str(self.course.pk), "--reason", "  "), ("999999",)):
             with self.assertRaises(CommandError):
                 self.run_command(*args)
+
+
+class ObjectiveOrderTests(CourseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.first, self.second = (
+            Objective.objects.create(block=self.block, text=text, notes="n", position=position)
+            for position, text in enumerate(["First", "Second"], start=1))
+
+    def move(self, objective, direction):
+        url = self.page("objective_move", self.block.pk, objective.pk)
+        return self.client.post(url, {"direction": direction})
+
+    def order(self):
+        return list(self.block.objectives.values_list("text", flat=True))
+
+    def test_the_creator_reorders_without_changing_anyones_score(self):
+        self.client.force_login(self.creator)
+        version = self.block.objectives_version
+        self.move(self.second, "up")
+        self.assertEqual(self.order(), ["Second", "First"])
+        self.move(self.second, "up")
+        self.move(self.first, "sideways")
+        self.assertEqual(self.order(), ["Second", "First"])
+        self.block.refresh_from_db()
+        self.assertEqual(self.block.objectives_version, version)
+
+    def test_nobody_else_can(self):
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.move(self.second, "up").status_code, 404)
+        self.assertEqual(self.order(), ["First", "Second"])

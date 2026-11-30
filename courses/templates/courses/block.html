@@ -29,6 +29,8 @@
         <summary aria-label="Notes for objective {{ forloop.counter }}">Notes</summary>
         {{ objective.notes|rich }}
       </details>
+      <details class="settings">
+      <summary aria-label="Settings for objective {{ forloop.counter }}">Settings</summary>
       <form class="needs" method="post" action="{% url 'objective_needs' course.pk unit.pk objective.pk %}">
         {% csrf_token %}
         <fieldset>
@@ -42,10 +44,16 @@
           <button class="linklike" type="submit" aria-label="Save numbers for objective {{ forloop.counter }}">Save</button>
         </fieldset>
       </form>
-      <p class="actions">
+      </details>
+      <div class="actions">
+        <form method="post" action="{% url 'objective_move' course.pk unit.pk objective.pk %}">
+          {% csrf_token %}
+          <button class="linklike" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move objective {{ forloop.counter }} up">Up</button>
+          <button class="linklike" name="direction" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move objective {{ forloop.counter }} down">Down</button>
+        </form>
         <a href="{% url 'objective_edit' course.pk unit.pk objective.pk %}" aria-label="Edit objective {{ forloop.counter }}">Edit</a>
         <a href="{% url 'objective_delete' course.pk unit.pk objective.pk %}" aria-label="Delete objective {{ forloop.counter }}">Delete</a>
-      </p>
+      </div>
     </div>
   </section>
   {% endfor %}

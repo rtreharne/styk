@@ -36,6 +36,11 @@ urlpatterns = [
         name="objective_needs",
     ),
     path(
+        "courses/<int:pk>/blocks/<int:block_pk>/objectives/<int:objective_pk>/move/",
+        views_content.reorder_objective,
+        name="objective_move",
+    ),
+    path(
         "courses/<int:pk>/blocks/<int:block_pk>/objectives/<int:objective_pk>/delete/",
         views_content.delete_objective,
         name="objective_delete",

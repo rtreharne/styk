@@ -33,3 +33,18 @@ def move_block(course, block, step):
     for position, item in enumerate(ordered, start=1):
         item.position = position
     course.blocks.bulk_update(ordered, ["position"])
+
+
+@transaction.atomic
+def move_objective(block, objective, step):
+    """Swap an objective with its neighbour. Only the order changes: questions and scores stand."""
+    _lock(block.course)
+    ordered = list(block.objectives.all())
+    index = next(i for i, o in enumerate(ordered) if o.pk == objective.pk)
+    other = index + step
+    if not 0 <= other < len(ordered):
+        return
+    ordered[index], ordered[other] = ordered[other], ordered[index]
+    for position, item in enumerate(ordered, start=1):
+        item.position = position
+    block.objectives.bulk_update(ordered, ["position"])
