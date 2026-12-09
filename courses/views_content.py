@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Max
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.blocks import move_objective
 from courses.forms import NeedsForm, ObjectiveForm
-from courses.views_creator import creator_only
+from courses.views_creator import creator_only, moved_in_place
 from drafting.forms import UploadForm
 from courses.templatetags.richtext import maths_problem
 from drafting.science import looks_mathematical
@@ -165,6 +165,8 @@ def reorder_objective(request, course, block_pk, objective_pk):
     step = {"up": -1, "down": 1}.get(request.POST.get("direction"))
     if step:
         move_objective(block, objective, step)
+    if moved_in_place(request):
+        return HttpResponse(status=204)
     return redirect(f"{reverse('block', args=[course.pk, block.pk])}#o{objective.pk}")
 
 

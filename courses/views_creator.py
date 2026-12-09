@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +17,11 @@ from courses.forms import AddBlockForm, BlockForm, CourseForm, PublishForm
 from courses.models import LICENCE_NAME, LICENCE_URL, Course
 from drafting.start import CannotStart, start
 from practice.reports import reported_questions_by_block
+
+
+def moved_in_place(request):
+    """True when the page moved the item itself and needs only to know it was saved."""
+    return request.headers.get("X-STYK-Move") == "1"
 
 
 def creator_only(view):
@@ -31,7 +37,8 @@ def creator_only(view):
 
 
 def manage_page(request, course, block_form=None, publish_form=None):
-    blocks = list(course.blocks.annotate(objective_count=Count("objectives")))
+    # Ordered here: a model's default ordering is dropped from a query that groups, as this one does.
+    blocks = list(course.blocks.annotate(objective_count=Count("objectives")).order_by("position", "pk"))
     reported = reported_questions_by_block(course)
     for block in blocks:
         block.reported = reported.get(block.pk, 0)
@@ -188,4 +195,6 @@ def delete_block(request, course, block_pk):
 def reorder_block(request, course, block_pk):
     block = get_object_or_404(course.blocks, pk=block_pk)
     move_block(course, block, -1 if request.POST.get("direction") == "up" else 1)
+    if moved_in_place(request):
+        return HttpResponse(status=204)
     return redirect("course", pk=course.pk)

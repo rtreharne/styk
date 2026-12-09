@@ -328,3 +328,38 @@ class ObjectiveOrderTests(CourseTestCase):
         self.client.force_login(self.stranger)
         self.assertEqual(self.move(self.second, "up").status_code, 404)
         self.assertEqual(self.order(), ["First", "Second"])
+
+    def test_the_page_moves_it_in_place_and_is_only_told_it_was_saved(self):
+        self.client.force_login(self.creator)
+        url = self.page("objective_move", self.block.pk, self.second.pk)
+        reply = self.client.post(url, {"direction": "up"}, headers={"X-STYK-Move": "1"})
+        self.assertEqual(reply.status_code, 204)
+        self.assertEqual(self.order(), ["Second", "First"])
+
+
+class BlockOrderTests(CourseTestCase):
+    def test_the_creators_page_lists_blocks_in_their_saved_order(self):
+        # The page counts objectives, which groups the query and drops the model's own ordering.
+        self.client.force_login(self.creator)
+        second = add_block(self.course, "Lecture 2")
+        third = add_block(self.course, "Lecture 3")
+        self.client.post(self.page("block_move", third.pk), {"direction": "up"})
+        self.client.post(self.page("block_move", third.pk), {"direction": "up"})
+        page = self.client.get(self.page()).content.decode()
+        self.assertEqual(sorted(("Lecture 1", "Lecture 2", "Lecture 3"), key=page.index),
+                         ["Lecture 3", "Lecture 1", "Lecture 2"])
+        self.assertTrue(second.pk)
+
+    def test_the_page_moves_it_in_place_and_is_only_told_it_was_saved(self):
+        self.client.force_login(self.creator)
+        second = add_block(self.course, "Lecture 2")
+        reply = self.client.post(self.page("block_move", second.pk), {"direction": "up"},
+                                 headers={"X-STYK-Move": "1"})
+        self.assertEqual(reply.status_code, 204)
+        self.assertEqual(list(self.course.blocks.values_list("title", flat=True)), ["Lecture 2", "Lecture 1"])
+
+    def test_without_the_script_it_still_redirects(self):
+        self.client.force_login(self.creator)
+        second = add_block(self.course, "Lecture 2")
+        reply = self.client.post(self.page("block_move", second.pk), {"direction": "up"})
+        self.assertRedirects(reply, self.page())
