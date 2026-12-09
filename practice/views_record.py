@@ -22,7 +22,7 @@ def course_records(request, pk):
     """For members, and for anyone who has since left but still has a record to manage."""
     course = get_object_or_404(Course.objects.select_related("creator"), pk=pk)
     mine = list(Record.objects.filter(course=course, student=request.user))
-    member = course.is_published and course.memberships.filter(user=request.user).exists()
+    member = course.is_published and course.students().filter(user=request.user).exists()
     if not member and not mine:
         raise Http404
     can_make = member and len(mine) < records.MOST_PER_COURSE and records.has_answers(request.user, course)

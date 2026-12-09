@@ -78,7 +78,8 @@ def worth(item, now):
 def _ranked(block):
     """The best run of each current member who has scored, highest first."""
     return list(
-        SprintRun.objects.filter(block=block, points__gt=0, student__memberships__course=block.course_id)
+        SprintRun.objects.filter(block=block, points__gt=0, student__memberships__course=block.course_id,
+                                 student__memberships__preview=False)
         .values("student").annotate(best=Max("points")).order_by("-best", "student")
     )
 

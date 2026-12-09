@@ -20,8 +20,7 @@ def run(objective_id, student_id):
         if any(made):
             return _done(objective_id)
         course = objective.block.course
-        payer = budget.Payer(course=course, creator=course.creator,
-                             student=course.memberships.get(user_id=student_id).user)
+        payer = budget.payer_for(course, course.memberships.get(user_id=student_id).user)
         # Removed ones too, so that a template the creator removed is not written again.
         existing = [t.data for t in NumericalTemplate.objects.filter(objective__block_id=objective.block_id)]
         passed, rejected = writer.write(objective.text, objective.notes, existing, payer)

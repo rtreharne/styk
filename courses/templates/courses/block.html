@@ -17,6 +17,11 @@
   <div class="warning">{{ job.message|linebreaks }}</div>
 {% endif %}
 
+{% if objectives and not course.taken_down_at %}
+<form method="post" action="{% url 'preview_block_start' course.pk unit.pk %}">{% csrf_token %}<button class="button" type="submit">View as student</button></form>
+<p class="small">Practise this block as a student would{% if not unit.published_at %}, before you publish it{% endif %}. Nothing you do counts towards your students' figures.</p>
+{% endif %}
+
 <h2 id="objectives">Learning objectives</h2>
 {% if objectives %}
   <p class="small">Check each one and its notes. Questions are written from the notes, so correct anything wrong. Changing an objective retires its questions.</p>

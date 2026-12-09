@@ -86,7 +86,8 @@ Out for now:
   The creator can revoke and replace the link.
 - Each published block also has a link, built on the course's token. After sign-in it joins the
   course without a join page and opens a question; the first question carries the notices. Members
-  can share it too, from the practice page (owner: no setting to switch this off).
+  can share it too, from the practice page (owner: no setting to switch this off). A creator who
+  follows one is sent to their own block page: they view as a student by the button instead.
 
 ## Creator workflow
 
@@ -289,6 +290,27 @@ do not copy that.
 - The creator's **engagement record** (`practice/engagement.py`) is the cohort as one record
   (owner, November 2026): nothing until 5 students have practised, and no figure resting on fewer.
   No per-student rows, anonymous or not.
+
+## Viewing as a student
+
+The creator practises their own course as a student would (owner, December 2026), drafts included,
+to check it before publishing. Code: `courses/views_preview.py`.
+
+- **A "View as student" button** on the course and block pages makes a `Membership` with
+  `preview=True` for the creator. It is **not a student**: every count, total, engagement figure,
+  scoreboard and record goes through `Course.students()`, which leaves it out. Use that, never
+  `course.memberships`, for anything about the cohort, or a creator could make a group of four reach
+  five and so pick its members out.
+- Student pages work for the creator on any block, published or not, unless the course was taken
+  down. The page is `/courses/<pk>/preview/`; practice pages are the students'. A banner says
+  it is the student view and offers "Back to editing" and "Reset my practice here", which deletes
+  only the creator's own servings, progress and sprint runs there.
+- Marking, ineligibility, retries and decay are the real ones. Practice is kept until reset.
+- The creator is charged to the course and creator allowances, never a student's (`budget.payer_for`).
+  Questions written for them join the shared bank.
+- Left out: reporting (the creator is offered "Edit or retire this question" instead, so no
+  `Report` rows are made), sprints and their scoreboard, practice records, leaving the course.
+- Not built: a "pretend N days later" control to show fading coverage.
 
 ## Sprints
 

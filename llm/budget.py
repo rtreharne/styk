@@ -29,6 +29,11 @@ class Payer:
     student: object = None
 
 
+def payer_for(course, student):
+    """Who pays for a student's practice. A creator previewing is not a student, so has no allowance."""
+    return Payer(course=course, creator=course.creator, student=None if student.pk == course.creator_id else student)
+
+
 def limit_microusd(scope):
     return int(settings.LLM_MONTHLY_LIMITS_GBP[scope] * settings.LLM_USD_PER_GBP * 1_000_000)
 

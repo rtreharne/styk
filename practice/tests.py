@@ -1490,3 +1490,150 @@ class WrittenGenerationTests(PracticeTestCase):
         self.client.post(url, {"stem": "Why so?", "model_answer": "Because.", "core": "one\n\ntwo", "supporting": ""})
         new = Question.objects.get(retired_at=None)
         self.assertEqual((new.stem, new.rubric["core"], new.options), ("Why so?", ["one", "two"], []))
+
+
+class PreviewTests(PracticeTestCase):
+    """The creator practising as a student, kept apart from the cohort."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.creator)
+        self.client.post(reverse("preview_start", args=[self.course.pk]))
+
+    def preview_question(self):
+        return self.question(self.first)
+
+    def test_start_makes_a_preview_that_is_not_a_student(self):
+        member = Membership.objects.get(course=self.course, user=self.creator)
+        self.assertTrue(member.preview)
+        self.assertEqual(self.course.students().count(), 1)
+        self.assertEqual(self.course.student_count_label(), "Fewer than 5 students")
+
+    def test_only_the_creator_can_start_one(self):
+        other = make_user("other@example.org")
+        self.client.force_login(other)
+        self.assertEqual(self.client.post(reverse("preview_start", args=[self.course.pk])).status_code, 404)
+        self.assertFalse(Membership.objects.filter(user=other).exists())
+
+    def test_page_shows_drafts_and_the_banner(self):
+        draft = add_block(self.course, "Draft block")
+        Objective.objects.create(block=draft, text="Draft objective", notes="n", position=1)
+        empty = add_block(self.course, "Empty block")
+        page = self.client.get(reverse("course_preview", args=[self.course.pk]))
+        self.assertContains(page, "Student view.")
+        self.assertContains(page, "Draft block")
+        self.assertContains(page, reverse("practise", args=[self.course.pk, draft.pk]))
+        self.assertNotContains(page, reverse("practise", args=[self.course.pk, empty.pk]))
+        self.assertNotContains(page, "Leave this course")
+
+    def test_page_without_a_preview_goes_to_the_manage_page(self):
+        Membership.objects.filter(user=self.creator).delete()
+        page = self.client.get(reverse("course_preview", args=[self.course.pk]))
+        self.assertRedirects(page, reverse("course", args=[self.course.pk]))
+
+    def test_practises_an_unpublished_block_of_an_unpublished_course(self):
+        self.block.published_at = None
+        self.block.save()
+        self.course.published_at = None
+        self.course.save()
+        self.question(self.first)
+        self.question(self.second)
+        page = self.client.post(reverse("practise_next", args=[self.course.pk, self.block.pk]))
+        self.assertEqual(page.status_code, 302)
+        serving = Serving.objects.get(student=self.creator)
+        shown = self.client.get(reverse("question", args=[serving.pk]))
+        self.assertContains(shown, "This block is a draft")
+        self.assertNotContains(shown, "BECAUSE-SECRET")
+        self.client.post(reverse("question", args=[serving.pk]), {"option": "0"})
+        self.assertTrue(Serving.objects.get(pk=serving.pk).submitted_at)
+
+    def test_taken_down_course_cannot_be_previewed(self):
+        take_down(self.course, "Reported")
+        self.assertEqual(self.client.get(reverse("practise", args=[self.course.pk, self.block.pk])).status_code, 404)
+        again = self.client.post(reverse("preview_start", args=[self.course.pk]))
+        self.assertRedirects(again, reverse("course", args=[self.course.pk]))
+
+    def test_students_still_need_a_published_block(self):
+        self.block.published_at = None
+        self.block.save()
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(reverse("practise", args=[self.course.pk, self.block.pk])).status_code, 404)
+
+    def answer_as_creator(self, objective, right=True):
+        question = self.question(objective)
+        Serving.objects.create(student=self.creator, block=self.block, objective=objective, question=question,
+                               opened_at=NOW, submitted_at=NOW, chosen=[0], correct=right, option_order=[0, 1, 2, 3])
+
+    def test_preview_never_counts_in_the_cohort(self):
+        # Four real students answering is one short of the smallest group shown.
+        students = [make_user(f"s{i}@example.org") for i in range(3)] + [self.student]
+        for user in students[:3]:
+            Membership.objects.create(course=self.course, user=user)
+        for user in students:
+            question = self.question(self.first)
+            Serving.objects.create(student=user, block=self.block, objective=self.first, question=question,
+                                   opened_at=NOW, submitted_at=NOW, chosen=[0], correct=True,
+                                   option_order=[0, 1, 2, 3])
+        self.answer_as_creator(self.first)
+        shown = {t.objective.pk: t for _, rows in totals.course_totals(self.course) for t in rows}
+        self.assertIsNone(shown[self.first.pk].coverage)
+        self.assertEqual(self.course.students().count(), 4)
+
+    def test_preview_stays_out_of_scoreboards_and_dashboard(self):
+        run = SprintRun.objects.create(student=self.creator, block=self.block, points=500, started_at=NOW)
+        self.assertEqual(sprint.place(self.creator, self.block), None)
+        self.assertEqual(sprint._ranked(self.block), [])
+        self.assertTrue(run.pk)
+        dashboard = self.client.get(reverse("dashboard"))
+        # Their own course is listed once, as theirs, and not again among those they joined.
+        self.assertContains(dashboard, "To join a course, open the link")
+
+    def test_a_creator_previewing_is_not_charged_to_a_student_allowance(self):
+        self.assertIsNone(budget.payer_for(self.course, self.creator).student)
+        self.assertEqual(budget.payer_for(self.course, self.student).student, self.student)
+
+    def test_reports_are_not_made_and_the_creator_is_pointed_to_editing(self):
+        question = self.question(self.first)
+        serving = Serving.objects.create(
+            student=self.creator, block=self.block, objective=self.first, question=question,
+            opened_at=NOW, submitted_at=NOW, chosen=[0], correct=True, option_order=[0, 1, 2, 3])
+        page = self.client.get(reverse("question", args=[serving.pk]))
+        self.assertContains(page, reverse("question_edit", args=[self.course.pk, self.block.pk, question.pk]))
+        self.assertNotContains(page, "Report this question")
+        self.client.post(reverse("question_report", args=[serving.pk]), {"reason": "wrong"})
+        self.assertFalse(Report.objects.exists())
+
+    def test_sprints_are_left_out(self):
+        page = self.client.get(reverse("sprint_start", args=[self.course.pk, self.block.pk]))
+        self.assertRedirects(page, reverse("practise", args=[self.course.pk, self.block.pk]))
+        self.client.post(reverse("sprint_start", args=[self.course.pk, self.block.pk]))
+        self.assertFalse(SprintRun.objects.exists())
+
+    def test_records_are_left_out(self):
+        self.answer_as_creator(self.first)
+        page = self.client.get(reverse("course_records", args=[self.course.pk]))
+        self.assertEqual(page.status_code, 404)
+
+    def test_reset_clears_only_the_creators_own_practice(self):
+        self.answer_as_creator(self.first)
+        self.attempt(self.first)
+        self.client.post(reverse("preview_reset", args=[self.course.pk]))
+        self.assertFalse(Serving.objects.filter(student=self.creator).exists())
+        self.assertTrue(Serving.objects.filter(student=self.student).exists())
+
+    def test_leaving_the_course_does_not_end_a_preview_and_students_still_can(self):
+        self.assertEqual(self.client.post(reverse("course_leave", args=[self.course.pk])).status_code, 404)
+        self.client.force_login(self.student)
+        self.client.post(reverse("course_leave", args=[self.course.pk]))
+        self.assertFalse(Membership.objects.filter(user=self.student).exists())
+
+    def test_a_student_cannot_use_the_preview_pages(self):
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(reverse("course_preview", args=[self.course.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("preview_reset", args=[self.course.pk])).status_code, 404)
+
+    def test_creator_pages_offer_the_button(self):
+        self.assertContains(self.client.get(reverse("course", args=[self.course.pk])), "View as student")
+        self.assertContains(self.client.get(reverse("block", args=[self.course.pk, self.block.pk])), "View as student")
+        start = self.client.post(reverse("preview_block_start", args=[self.course.pk, self.block.pk]))
+        self.assertRedirects(start, reverse("practise", args=[self.course.pk, self.block.pk]))

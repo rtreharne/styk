@@ -16,18 +16,40 @@ from practice.needs import needs
 
 
 def _member_block(user, course_pk, block_pk):
-    """Only a member, only while both course and block are published."""
-    return get_object_or_404(
+    """Only a member, only while both course and block are published.
+
+    The creator, once they have chosen to view as a student, is let in to any block, drafts
+    included, unless the course has been taken down. Their answers are kept apart from the
+    cohort's (see Course.students).
+    """
+    block = get_object_or_404(
         Block.objects.select_related("course__creator"),
-        pk=block_pk, course_id=course_pk, published_at__isnull=False,
-        course__published_at__isnull=False, course__memberships__user=user,
+        pk=block_pk, course_id=course_pk, course__memberships__user=user,
     )
+    course = block.course
+    if course.creator_id == user.pk:
+        if course.taken_down_at:
+            raise Http404
+    elif not (block.published_at and course.published_at):
+        raise Http404
+    return block
+
+
+def previewing(user, course):
+    return course.creator_id == user.pk
 
 
 def _own_serving(user, serving_pk):
     serving = get_object_or_404(Serving.objects.select_related("question", "objective"), pk=serving_pk, student=user)
     block = _member_block(user, serving.block.course_id, serving.block_id)
     return serving, block
+
+
+def _edit_url(block, question):
+    """Where the creator can change a question they have just met. A calculation is its template."""
+    if question.kind == "num":
+        return reverse("numerical", args=[block.course_id, block.pk])
+    return reverse("question_edit", args=[block.course_id, block.pk, question.pk])
 
 
 def _score_changed(user, block):
@@ -43,11 +65,15 @@ def _score_changed(user, block):
 @login_required
 def overview(request, pk, block_pk, writing=False, nothing=False):
     block = _member_block(request.user, pk, block_pk)
+    preview = previewing(request.user, block.course)
     right = sprint.got_right(request.user, block)
-    if right >= sprint.NEARLY:
+    # A preview writes nothing for sprints, which it leaves out.
+    if right >= sprint.NEARLY and not preview:
         stock.request(block)
     return render(request, "practice/overview.html", {
         "course": block.course,
+        "preview": preview,
+        "course_home": reverse("course_preview" if preview else "course", args=[block.course_id]),
         "unit": block,
         "score": scoring.block_score(request.user, block),
         "changed": _score_changed(request.user, block),
@@ -125,8 +151,11 @@ def question(request, serving_pk):
         else:
             Serving.objects.filter(pk=serving.pk).update(viewed_at=timezone.now())
         serving.refresh_from_db()
+    preview = previewing(request.user, block.course)
     return render(request, "practice/question.html", {
         "course": block.course,
+        "preview": preview,
+        "edit_url": _edit_url(block, serving.question) if preview else "",
         "unit": block,
         "serving": serving,
         "question": {
@@ -185,10 +214,11 @@ def leave(request, serving_pk):
 @login_required
 @require_POST
 def report(request, serving_pk):
-    serving, _ = _own_serving(request.user, serving_pk)
+    serving, block = _own_serving(request.user, serving_pk)
     reason = request.POST.get("reason")
+    # A creator edits or retires the question instead: their report would be one for themselves.
     # Only once answered: leaving an open question to report it would count against it.
-    if serving.submitted_at and reason in Report.Reason.values:
+    if serving.submitted_at and reason in Report.Reason.values and not previewing(request.user, block.course):
         Report.objects.get_or_create(question=serving.question, student=request.user, defaults={"reason": reason})
         messages.success(request, "Thank you. The creator will see the report, without your name.")
     return redirect("question", serving_pk=serving.pk)

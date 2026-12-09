@@ -310,3 +310,9 @@ input[type="file"]::file-selector-button:hover { background: var(--chip); }
 .board th, .board td { padding-left: 0.4rem; }
 .locked, .locked a { color: var(--muted); }
 .padlock { vertical-align: -0.1rem; margin-right: 0.15rem; }
+
+/* The creator viewing as a student. */
+.preview { border: 1px solid var(--rule); border-left: 3px solid var(--caution); background: var(--caution-paper); padding: 0.4rem 0.9rem; margin: 0 0 1rem; }
+.preview p { margin: 0.2rem 0; }
+.preview .actions { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; align-items: baseline; }
+.preview form { display: inline; }

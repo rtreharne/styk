@@ -18,7 +18,7 @@ def run(objective_id, student_id):
         objective = Objective.objects.select_related("block__course__creator").get(pk=objective_id)
         course = objective.block.course
         student = course.memberships.get(user_id=student_id).user
-        payer = budget.Payer(course=course, creator=course.creator, student=student)
+        payer = budget.payer_for(course, student)
         existing = list(objective.questions.exclude(kind=Question.Kind.NUM).values_list("stem", flat=True))
         written = objective.block.written_on
         how = {"written": written, "maths": block_is_mathematical(objective.block),

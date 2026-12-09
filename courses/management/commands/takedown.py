@@ -27,7 +27,7 @@ class Command(BaseCommand):
                  else "published" if course.is_published else "not published")
         self.stdout.write(f"Course {course.pk}: {course.title}\n"
                           f"Creator: {course.creator.name} <{course.creator.email}>\n"
-                          f"Students: {course.memberships.count()}\nState: {state}")
+                          f"Students: {course.students().count()}\nState: {state}")
         if options["reason"] is not None:
             self.stdout.write("The creator sees the reason on their course page. No email is sent: write to them.")
 

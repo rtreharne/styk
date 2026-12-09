@@ -302,7 +302,7 @@ def _may_top_up(objective, now):
 def _affordable(student, block, now):
     course = block.course
     try:
-        budget.check(budget.Payer(course=course, creator=course.creator, student=student), 1, now)
+        budget.check(budget.payer_for(course, student), 1, now)
     except budget.BudgetExceeded:
         return False
     return True

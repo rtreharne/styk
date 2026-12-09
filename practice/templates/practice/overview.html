@@ -2,7 +2,8 @@
 {% load static richtext %}
 {% block title %}Practise {{ unit.title }}{% endblock %}
 {% block content %}
-<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
+{% include "web/preview_bar.html" %}
+<p class="small"><a href="{{ course_home }}">{{ course.title }}</a></p>
 <h1>{{ unit.title }}</h1>
 {% if changed %}<p class="warning" role="status">The creator has changed this block's objectives or what they ask for, so your score has been recalculated.</p>{% endif %}
 
@@ -33,13 +34,14 @@
   <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Start practising{% endif %}</button>
 </form>
 
-{% if sprint_short %}
+{% if preview %}
+{% elif sprint_short %}
 <p class="locked">{% include "practice/padlock.html" %} <a href="{% url 'sprint_start' course.pk unit.pk %}">Sprint<span class="unseen">, locked</span></a> <span class="small">· get {{ sprint_short }} more multiple-choice question{{ sprint_short|pluralize }} right to unlock</span></p>
 {% else %}
 <p><a href="{% url 'sprint_start' course.pk unit.pk %}">Sprint</a> <span class="small">· against the clock, with three lives</span></p>
 {% endif %}
 
-<p class="small">AI writes the questions and marks written answers. It can make mistakes. You can report a question after answering it.</p>
+<p class="small">AI writes the questions and marks written answers. It can make mistakes.{% if not preview %} You can report a question after answering it.{% endif %}</p>
 
 {% if history.links %}
 <h2>Your answers</h2>

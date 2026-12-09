@@ -14,7 +14,7 @@ from practice.views_student import open_next
 
 @login_required
 def dashboard(request):
-    joined = Membership.objects.filter(user=request.user).select_related("course__creator")
+    joined = Membership.objects.filter(user=request.user, preview=False).select_related("course__creator")
     return render(
         request,
         "courses/dashboard.html",
@@ -31,13 +31,20 @@ def course_detail(request, pk):
     course = get_object_or_404(Course.objects.select_related("creator"), pk=pk)
     if course.creator_id == request.user.pk:
         return manage_page(request, course)
-    if not course.is_published or not course.memberships.filter(user=request.user).exists():
+    if not course.is_published or not course.students().filter(user=request.user).exists():
         raise Http404
+    return student_page(request, course)
+
+
+def student_page(request, course, preview=False):
+    """The course as a student sees it. In a preview, drafts show too, marked as such."""
     blocks = list(course.blocks.prefetch_related("objectives"))
     scores = []
     for block in blocks:
         block.course = course
-        block.score = block_score(request.user, block) if block.published_at else None
+        # A block with nothing to practise is not offered, even in a preview.
+        block.open = bool(block.objectives.all()) if preview else block.published_at is not None
+        block.score = block_score(request.user, block) if block.open else None
         if block.score:
             scores.append(block.score)
     return render(
@@ -45,6 +52,7 @@ def course_detail(request, pk):
         "courses/course.html",
         {
             "course": course,
+            "preview": preview,
             "blocks": blocks,
             "course_percent": round(course_score(scores) * 100) if scores else None,
             "licence_name": LICENCE_NAME,
@@ -63,7 +71,7 @@ def join(request, token):
     )
     if course is None:
         return render(request, "courses/bad_link.html", status=404)
-    if course.creator_id == request.user.pk or course.memberships.filter(user=request.user).exists():
+    if course.creator_id == request.user.pk or course.students().filter(user=request.user).exists():
         return redirect("course", pk=course.pk)
     if request.method == "POST":
         Membership.objects.get_or_create(course=course, user=request.user)
@@ -93,7 +101,7 @@ def join_block(request, token, block_pk):
     if block is None:
         return render(request, "courses/bad_link.html", status=404)
     course = block.course
-    # Creators do not practise their own course.
+    # Creators view as a student by the button, which keeps their practice out of the cohort.
     if course.creator_id == request.user.pk:
         return redirect("block", pk=course.pk, block_pk=block.pk)
     _, joined = Membership.objects.get_or_create(course=course, user=request.user)
@@ -105,7 +113,7 @@ def join_block(request, token, block_pk):
 @login_required
 @require_POST
 def leave(request, pk):
-    deleted, _ = Membership.objects.filter(course_id=pk, user=request.user).delete()
+    deleted, _ = Membership.objects.filter(course_id=pk, user=request.user, preview=False).delete()
     if not deleted:
         raise Http404
     messages.success(request, "You have left the course.")

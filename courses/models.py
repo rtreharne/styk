@@ -63,9 +63,17 @@ class Course(models.Model):
         self.share_token = new_share_token()
         self.save(update_fields=["share_token"])
 
+    def students(self):
+        """The memberships of real students. The creator's own preview is never one of them.
+
+        Every count, total and scoreboard of the cohort goes through this, so that a creator
+        previewing cannot add to a small group and so uncover its members.
+        """
+        return self.memberships.filter(preview=False)
+
     def student_count_label(self):
         """A count only, never names; small groups are not counted exactly."""
-        count = self.memberships.count()
+        count = self.students().count()
         if count == 0:
             return "No students yet"
         if count < SMALLEST_REPORTED_GROUP:
@@ -127,6 +135,8 @@ class Membership(models.Model):
     course = models.ForeignKey(Course, models.CASCADE, related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="memberships")
     joined_at = models.DateTimeField(auto_now_add=True)
+    # The creator looking at their own course as a student. It is not a student: see Course.students.
+    preview = models.BooleanField(default=False)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["course", "user"], name="one_membership")]

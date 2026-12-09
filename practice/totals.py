@@ -26,7 +26,7 @@ def course_totals(course, now=None):
     one person has answered would otherwise show that person's result.
     """
     now = now or timezone.now()
-    students = set(course.memberships.values_list("user_id", flat=True))
+    students = set(course.students().values_list("user_id", flat=True))
     answers = defaultdict(lambda: defaultdict(list))  # objective -> student -> [(correct, ineligible, at, question, kind)]
     rows = Serving.objects.filter(
         block__course=course, student_id__in=students, submitted_at__isnull=False,

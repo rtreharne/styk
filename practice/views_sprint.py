@@ -2,6 +2,7 @@
 
 from math import ceil
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -10,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from practice import answers, sprint, stock
 from practice.models import SprintRun
 from practice.names import name_for
-from practice.views_student import _member_block
+from practice.views_student import _member_block, previewing
 
 
 def _own_run(user, run_pk):
@@ -18,10 +19,19 @@ def _own_run(user, run_pk):
     return run, _member_block(user, run.block.course_id, run.block_id)
 
 
+def _no_preview(request, block):
+    """Sprints are not part of a preview: their scoreboard is the students'."""
+    if previewing(request.user, block.course):
+        messages.info(request, "Sprints are not part of the student view.")
+        return redirect("practise", pk=block.course_id, block_pk=block.pk)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def start(request, pk, block_pk):
     block = _member_block(request.user, pk, block_pk)
+    if blocked := _no_preview(request, block):
+        return blocked
     if request.method == "POST":
         run = sprint.start(request.user, block)
         if run:

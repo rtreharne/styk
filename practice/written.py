@@ -24,7 +24,7 @@ class CannotMark(Exception):
 
 def payer_for(serving):
     course = serving.block.course
-    return budget.Payer(course=course, creator=course.creator, student=serving.student)
+    return budget.payer_for(course, serving.student)
 
 
 def _grade(serving, answer):

@@ -49,7 +49,7 @@ def course_engagement(course, now=None):
     """None until enough current students have answered something in a published block."""
     now = now or timezone.now()
     blocks = records.published_blocks(course)
-    students = set(course.memberships.values_list("user_id", flat=True))
+    students = set(course.students().values_list("user_id", flat=True))
     answers = list(Serving.objects.filter(block__in=blocks, student_id__in=students, submitted_at__isnull=False)
                    .values_list("student_id", "block_id", "submitted_at"))
     practised = {student for student, _, _ in answers}
