@@ -1,5 +1,8 @@
 // Tell the server when something is copied, cut, pasted or dropped, and when an open question is left.
 // Nothing is blocked: keyboard and assistive technology work as usual. The server keeps the record.
+// Inside another site's frame, tell the server, so that it uses the frame's own sign-in (web/frame.py).
+// "var", because more than one of these scripts declares it on the same page.
+var framed = window.top === window ? {} : { "X-STYK-Frame": "1" };
 const form = document.querySelector("[data-question]");
 if (form) {
   const token = form.querySelector("[name=csrfmiddlewaretoken]").value;
@@ -20,7 +23,7 @@ if (form) {
     body.append("csrfmiddlewaretoken", token);
     body.append("reason", reason);
     // keepalive lets the request finish while the page is closing.
-    fetch(form.dataset.question, { method: "POST", body, keepalive: true }).catch(() => {});
+    fetch(form.dataset.question, { method: "POST", body, keepalive: true, headers: framed }).catch(() => {});
     if (notice.hidden) {
       why.textContent = words[reason];
       notice.hidden = false;

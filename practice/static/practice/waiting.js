@@ -1,4 +1,7 @@
 // While a question is being written, check until it is ready and then open it.
+// Inside another site's frame, tell the server, so that it uses the frame's own sign-in (web/frame.py).
+// "var", because more than one of these scripts declares it on the same page.
+var framed = window.top === window ? {} : { "X-STYK-Frame": "1" };
 const waiting = document.querySelector("[data-waiting]");
 if (waiting) {
   // The page moves on by itself, so the button would only invite extra clicks.
@@ -9,7 +12,7 @@ if (waiting) {
   }, 30000);
   const check = async () => {
     try {
-      const reply = await fetch(waiting.dataset.waiting, { headers: { Accept: "application/json" } });
+      const reply = await fetch(waiting.dataset.waiting, { headers: { Accept: "application/json", ...framed } });
       if (reply.ok && !(await reply.json()).waiting) return document.querySelector("[data-next]").requestSubmit();
     } catch {
       // Offline for a moment: try again.

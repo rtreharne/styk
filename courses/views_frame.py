@@ -1,5 +1,7 @@
 """The page a creator embeds on another site, and the sign-in window it opens."""
 
+import logging
+
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.http import HttpResponseForbidden
@@ -14,6 +16,8 @@ from courses.models import Course, Membership
 from courses.views import student_page
 from web import frame
 from web.middleware import CONTENT_SECURITY_POLICY
+
+log = logging.getLogger(__name__)
 
 # How long the sign-in window's pass is good for. It is used within a second or so.
 PASS_SECONDS = 120
@@ -38,11 +42,17 @@ def card(request, token):
     elif request.framed and course.pk in request.session.get(frame.COURSES, []):
         response = student_page(request, course, preview=course.creator_id == request.user.pk)
     else:
+        refused = "signed" in request.GET
+        if refused:
+            # Names only, never values: enough to see why a browser's frame was not signed in.
+            log.warning("Frame sign-in not kept: dest=%s site=%s cookies=%s",
+                        request.headers.get("Sec-Fetch-Dest", "-"), request.headers.get("Sec-Fetch-Site", "-"),
+                        ",".join(request.cookies_sent) or "-")
         response = render(request, "courses/embed.html", {
             "course": course,
             "join_url": reverse("join", args=[token]),
             # Back from signing in, yet still not signed in: the browser kept no cookie.
-            "refused": "signed" in request.GET,
+            "refused": refused,
         })
     response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
     return frame.allow_framing(response)

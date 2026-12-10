@@ -151,6 +151,47 @@ class PractisingTests(FrameTestCase):
         self.assertEqual(page["X-Frame-Options"], "DENY")
         self.assertIn("frame-ancestors 'none'", page["Content-Security-Policy"])
 
+    def test_the_frame_works_when_the_browser_also_sends_the_ordinary_cookie(self):
+        """Firefox does this when the surrounding page is on the same site as STYK."""
+        frame = self.framed()
+        ordinary = Client()
+        ordinary.force_login(self.student)
+        frame.cookies["sessionid"] = ordinary.cookies["sessionid"].value
+        in_frame = {"sec-fetch-dest": "iframe"}
+        page = frame.get(self.card, headers=in_frame)
+        self.assertContains(page, "Lecture 1")
+        self.assertIn("frame-ancestors https:", page["Content-Security-Policy"])
+        practise = reverse("practise", args=[self.course.pk, self.block.pk])
+        self.assertNotIn("X-Frame-Options", frame.get(practise, headers=in_frame))
+        # A script on a framed page says so itself.
+        status = reverse("practise_status", args=[self.course.pk, self.block.pk])
+        self.assertNotIn("X-Frame-Options", frame.get(status, headers={"sec-fetch-dest": "empty", "x-styk-frame": "1"}))
+
+    def test_the_same_browser_in_a_tab_uses_its_ordinary_session_and_cannot_be_framed(self):
+        frame = self.framed()
+        other = User.objects.create(email="o@example.org", age_confirmed_at=timezone.now())
+        Membership.objects.create(course=self.course, user=other)
+        ordinary = Client()
+        ordinary.force_login(other)
+        frame.cookies["sessionid"] = ordinary.cookies["sessionid"].value
+        practise = reverse("practise", args=[self.course.pk, self.block.pk])
+        for headers in ({"sec-fetch-dest": "document"}, {}, {"sec-fetch-dest": "empty"}):
+            page = frame.get(practise, headers=headers)
+            self.assertEqual(page["X-Frame-Options"], "DENY", headers)
+            self.assertEqual(page.wsgi_request.user, other, headers)
+
+    def test_a_browser_that_says_nothing_still_works_in_the_frame(self):
+        frame = self.framed()
+        self.assertContains(frame.get(self.card), "Lecture 1")
+
+    def test_why_a_frame_was_not_signed_in_is_logged_without_values(self):
+        client = Client()
+        client.cookies["styk_frame"] = "secret-value"
+        with self.assertLogs("courses.views_frame", "WARNING") as logged:
+            client.get(self.card + "?signed=1", headers={"sec-fetch-dest": "iframe", "sec-fetch-site": "cross-site"})
+        self.assertIn("dest=iframe site=cross-site cookies=styk_frame", logged.output[0])
+        self.assertNotIn("secret-value", logged.output[0])
+
     def test_not_for_a_draft_or_an_old_link(self):
         self.course.replace_share_link()
         self.assertContains(self.client.get(self.card), "not available", status_code=404)

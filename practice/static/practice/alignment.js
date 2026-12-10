@@ -1,5 +1,8 @@
 // The alignment bar. Asks the server how close the answer is after a pause in typing.
 // The server decides everything; this only paces the requests and shows the result.
+// Inside another site's frame, tell the server, so that it uses the frame's own sign-in (web/frame.py).
+// "var", because more than one of these scripts declares it on the same page.
+var framed = window.top === window ? {} : { "X-STYK-Frame": "1" };
 const box = document.querySelector("textarea[data-check]");
 if (box) {
   const PAUSE = 1200; // after the last keystroke
@@ -29,7 +32,7 @@ if (box) {
     body.append("csrfmiddlewaretoken", token);
     body.append("answer", box.value);
     try {
-      const reply = await fetch(box.dataset.check, { method: "POST", body, signal: AbortSignal.timeout(20000) });
+      const reply = await fetch(box.dataset.check, { method: "POST", body, headers: framed, signal: AbortSignal.timeout(20000) });
       const result = reply.ok ? await reply.json() : { state: "unavailable" };
       if (result.state === "wait") return later(GAP);
       lastSent = text;

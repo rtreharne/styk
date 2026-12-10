@@ -16,6 +16,8 @@ from django.urls import Resolver404, resolve
 from practice.models import Serving
 
 COOKIE, CSRF_COOKIE = "styk_frame", "styk_frame_csrf"
+# Sent by STYK's own scripts when they run inside a frame (see practice/static/practice/).
+HEADER = "X-STYK-Frame"
 COURSES = "frame_courses"
 # The pages a frame's session works on, and which argument of each says what course it is.
 PAGES = {
@@ -64,6 +66,26 @@ def _allowed(request, key):
     return Serving.objects.filter(pk=match.kwargs["serving_pk"], block__course_id__in=courses).exists()
 
 
+def in_frame(request):
+    """Whether the request comes from inside a frame.
+
+    Browsers say so: a page loaded in a frame is marked "iframe", one in a tab "document". Which
+    cookies arrive is no guide. A browser may send the ordinary sign-in cookie into a frame as
+    well, for instance when the surrounding page is on the same site as STYK, or when it has let
+    the frame use STYK's ordinary cookies after the sign-in window.
+    """
+    dest = request.headers.get("Sec-Fetch-Dest")
+    if dest in ("iframe", "frame"):
+        return True
+    if dest == "document":
+        return False
+    if request.headers.get(HEADER) == "1":
+        return True
+    # A script's request without the header, or a browser too old to say: a visit with the
+    # ordinary cookie is taken to be in a tab.
+    return settings.SESSION_COOKIE_NAME not in request.COOKIES
+
+
 class FrameSessionMiddleware:
     """First in line, so that sessions, sign-in and forgery protection then work as they always do."""
 
@@ -72,10 +94,9 @@ class FrameSessionMiddleware:
 
     def __call__(self, request):
         key = request.COOKIES.get(COOKIE)
-        # A visit with the usual cookie is not in another site's frame.
-        request.framed = bool(
-            key and settings.SESSION_COOKIE_NAME not in request.COOKIES and _allowed(request, key)
-        )
+        # The names the browser sent, before the frame's are put in place of the usual ones.
+        request.cookies_sent = sorted(request.COOKIES)
+        request.framed = bool(key and in_frame(request) and _allowed(request, key))
         if request.framed:
             request.COOKIES[settings.SESSION_COOKIE_NAME] = key
             request.COOKIES.pop(settings.CSRF_COOKIE_NAME, None)
