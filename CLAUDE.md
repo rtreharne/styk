@@ -124,7 +124,11 @@ non-overlapping, and few enough for a student to cover (aim for about 4 to 8 per
 
 Owner, December 2026. Code: `drafting/captions.py`, `courses/views_import.py`.
 
-- A block may belong to a **week** (0 to 60), and a week may have a title. Positions are kept in
+- A block may belong to a numbered **group** (0 to 60), and a group may have a title. The creator
+  says what a group is called (`Course.group_word`: Week, Topic, Unit; default Group), and every
+  page, button and exam paper uses that word (`courses.blocks.week_name`); never write "week" in
+  the interface for a group (owner, December 2026). In code groups are still `week`. Importing
+  lectures sets the word to Week. Positions are kept in
   week order (`courses/blocks.py`), so use `order_by_week` after changing a week. Moving up or down
   stays within the week.
 - On the course pages each week is **collapsible and closed by default** (owner, December 2026).

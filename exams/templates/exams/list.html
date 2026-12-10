@@ -31,7 +31,7 @@
       {% for week in form.weeks %}
       {% if week.number is not None or form.weeks|length > 1 %}
       <div class="pick-week" role="group" aria-labelledby="week-{{ forloop.counter }}" data-week>
-        <label id="week-{{ forloop.counter }}"><input type="checkbox" data-all hidden> <span>{% if week.number is not None %}Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}{% else %}Not in a week{% endif %}</span></label>
+        <label id="week-{{ forloop.counter }}"><input type="checkbox" data-all hidden> <span>{{ week.name }}</span></label>
       {% else %}
       <div>
       {% endif %}

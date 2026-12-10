@@ -27,8 +27,11 @@ class Course(models.Model):
     description = models.TextField(max_length=1000, blank=True)
     # Open unless the creator says otherwise, which they can do only while it is unpublished.
     licence = models.CharField(max_length=20, choices=LICENCES, default=OPEN_LICENCE)
-    # A title for each week that has one, keyed by the week's number as text.
+    # A title for each group that has one, keyed by the group's number as text. (Groups are
+    # stored as Block.week, from when they were always weeks.)
     week_titles = models.JSONField(default=dict, blank=True)
+    # What the creator calls a group of blocks: "Week", "Topic", "Unit" and so on.
+    group_word = models.CharField(max_length=20, default="Group")
     published_at = models.DateTimeField(null=True, blank=True)
     # Set by whoever runs STYK, after a report. The creator cannot publish while it is set.
     taken_down_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -58,6 +61,10 @@ class Course(models.Model):
     @property
     def is_published(self):
         return self.published_at is not None
+
+    @property
+    def group_word_lower(self):
+        return self.group_word.lower()
 
     @property
     def is_open(self):

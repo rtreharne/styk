@@ -2,7 +2,7 @@
 {% block title %}Import lectures: {{ course.title }}{% endblock %}
 {% block content %}
 <h1>Import lectures</h1>
-<p>Each lecture becomes a block, grouped by week, with its learning objectives and notes. Students get a link from each question to the moment in the recording.</p>
+<p>Each lecture becomes a block, grouped by week (the course then calls its groups weeks), with its learning objectives and notes. Students get a link from each question to the moment in the recording.</p>
 <form method="post" class="stack" enctype="multipart/form-data">
   {% csrf_token %}
   {{ form.non_field_errors }}

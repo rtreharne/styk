@@ -15,14 +15,18 @@ def _lock(course):
 
 
 def week_name(course, number):
+    """A group's name, in the creator's word for a group: "Week 3: Enzymes", "Topic 2"."""
+    if number is None:
+        return f"Not in a {course.group_word_lower}"
     title = course.week_titles.get(str(number), "")
-    return f"Week {number}: {title}" if title else f"Week {number}"
+    return f"{course.group_word} {number}: {title}" if title else f"{course.group_word} {number}"
 
 
 def by_week(course, blocks):
     """Blocks, already in order, as the groups the course pages show."""
     return [
-        {"number": week, "title": course.week_titles.get(str(week), ""), "blocks": list(group)}
+        {"number": week, "title": course.week_titles.get(str(week), ""), "name": week_name(course, week),
+         "blocks": list(group)}
         for week, group in groupby(blocks, key=lambda block: block.week)
     ]
 

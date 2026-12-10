@@ -44,11 +44,11 @@
 {% if week.number is not None %}<div class="week-row" id="week-{{ week.number }}">
 <form method="post" action="{% url 'week_lock' course.pk week.number %}" id="week-{{ week.number }}-lock" data-lock>
   {% csrf_token %}<input type="hidden" name="locked" value="{% if week.all_locked %}0{% else %}1{% endif %}">
-  <button class="lock{% if week.all_locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if week.all_locked %}Unlock{% else %}Lock{% endif %} week<span class="unseen"> {{ week.number }}</span></button>
+  <button class="lock{% if week.all_locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if week.all_locked %}Unlock{% else %}Lock{% endif %} {{ course.group_word_lower }}<span class="unseen"> {{ week.number }}</span></button>
 </form>
 <details class="week">
-<summary><h3>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h3> <span class="small" id="week-{{ week.number }}-note" data-week-note>{{ week.note }}</span></summary>
-{% elif weeks|length > 1 %}<h3>Not in a week</h3>{% endif %}
+<summary><h3>{{ week.name }}</h3> <span class="small" id="week-{{ week.number }}-note" data-week-note>{{ week.note }}</span></summary>
+{% elif weeks|length > 1 %}<h3>{{ week.name }}</h3>{% endif %}
 <ol class="blocks">
   {% for block in week.blocks %}
   <li id="block-{{ block.pk }}"{% if block.drafting %} data-drafting{% endif %}>

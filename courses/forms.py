@@ -10,9 +10,10 @@ from drafting.forms import file_kind
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ["title", "description", "half_life_days", "written_answers", "written_every", "calculations",
+        fields = ["title", "description", "group_word", "half_life_days", "written_answers", "written_every", "calculations",
                   "conceptual_needed", "numerical_needed", "licence"]
-        labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life, in days",
+        labels = {"description": "Description (optional)", "group_word": "What to call a group of blocks",
+                  "half_life_days": "Coverage half-life, in days",
                   "written_answers": "Ask written-answer questions",
                   "written_every": "How often to ask one",
                   "calculations": "Include calculations",
@@ -20,6 +21,7 @@ class CourseForm(forms.ModelForm):
                   "numerical_needed": "Numerical right answers per objective",
                   "licence": "Sharing terms"}
         help_texts = {
+            "group_word": "Such as Week, Topic or Unit. Groups are shown as, for example, Week 1 and Week 2.",
             "half_life_days": ("How long until a right answer is worth half as much coverage. "
                                "Leave empty to turn fading off."),
             "written_answers": "Each block can override this.",
@@ -39,6 +41,7 @@ class CourseForm(forms.ModelForm):
         kwargs.setdefault("label_suffix", "")
         super().__init__(*args, **kwargs)
         self.fields["written_every"].required = False
+        self.fields["group_word"].required = False
         self.fields["conceptual_needed"].required = False
         self.fields["numerical_needed"].required = False
         licence = self.fields["licence"]
@@ -50,6 +53,14 @@ class CourseForm(forms.ModelForm):
             licence.help_text = "Unpublish the course to change this."
         else:
             licence.help_text = "An open licence cannot be withdrawn from people who already have a copy."
+
+    def clean_group_word(self):
+        word = " ".join(self.cleaned_data["group_word"].split())
+        if not word:
+            return self.instance.group_word
+        if not word.replace(" ", "").replace("-", "").isalpha():
+            raise forms.ValidationError("Use letters only, such as Week or Topic.")
+        return word[0].upper() + word[1:]
 
     def clean_licence(self):
         return self.cleaned_data["licence"] or self.instance.licence
@@ -74,16 +85,20 @@ class CourseForm(forms.ModelForm):
 
 
 class BlockForm(forms.ModelForm):
-    week_title = forms.CharField(required=False, max_length=120, label="Title for that week (optional)",
-                                 help_text="Shown above all the blocks of the week.")
+    week_title = forms.CharField(required=False, max_length=120)
 
     class Meta:
         model = Block
         fields = ["title", "week"]
-        labels = {"title": "Block title", "week": "Week (optional)"}
+        labels = {"title": "Block title"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        word = self.instance.course.group_word
+        self.fields["week"].label = f"{word} (optional)"
+        self.fields["week"].help_text = f"Blocks with the same number are shown together, as {word} 1, {word} 2 and so on."
+        self.fields["week_title"].label = f"Title for that {word.lower()} (optional)"
+        self.fields["week_title"].help_text = f"Shown above all the blocks of the {word.lower()}."
         self.fields["week_title"].initial = self.instance.course.week_titles.get(str(self.instance.week), "")
 
     def save_week_title(self):

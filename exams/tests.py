@@ -60,6 +60,7 @@ class WritingTests(ExamTestCase):
         self.assertNotContains(self.client.get(self.url("exams")), "data-week")
         self.course.blocks.filter(pk=self.block.pk).update(week=2)
         self.course.week_titles = {"2": "Genes"}
+        self.course.group_word = "Week"
         self.course.save()
         page = self.client.post(self.url("exams"), {"title": "Final", "blocks": [self.block.pk], "number": 99})
         self.assertContains(page, "Week 2: Genes")
@@ -135,6 +136,7 @@ class WritingTests(ExamTestCase):
     def test_a_course_with_weeks_names_the_week_too(self):
         self.course.blocks.filter(pk=self.block.pk).update(week=2)
         self.course.week_titles = {"2": "Genes"}
+        self.course.group_word = "Week"
         self.course.save()
         exam = self.exam(wanted=2)
         self.write(exam)
@@ -274,6 +276,7 @@ class FinalisingTests(ExamTestCase):
         self.assertNotIn(block.title + "\n", self.paper_text())
         self.course.blocks.filter(pk=block.pk).update(week=2)
         self.course.week_titles = {"2": "Genes & <cells>"}
+        self.course.group_word = "Week"
         self.course.save()
         self.assertEqual(self.paper_text().count(f"Week 2: Genes & <cells> · {block.title}"), 4)
 

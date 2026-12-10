@@ -58,7 +58,7 @@ class CreatorTests(LockTestCase):
         self.refreshed()
         self.assertEqual([self.first.locked, self.second.locked, self.later.locked], [True, True, False])
         page = self.client.get(reverse("course", args=[self.course.pk]))
-        self.assertContains(page, "Unlock week")
+        self.assertContains(page, "Unlock group")
         self.assertContains(page, "2 blocks · locked")
         self.assertContains(page, "Locked: students see it but cannot practise it", count=2)
         self.lock_week(1, locked=False)
@@ -70,7 +70,32 @@ class CreatorTests(LockTestCase):
         self.lock_block(self.first)
         page = self.client.get(reverse("course", args=[self.course.pk]))
         self.assertContains(page, "2 blocks · 1 locked")
-        self.assertContains(page, "Lock week")
+        self.assertContains(page, "Lock group")
+
+    def test_the_creators_word_for_a_group_is_used_everywhere(self):
+        response = self.client.post(reverse("course_edit", args=[self.course.pk]), {
+            "title": "Course", "group_word": "  topic  ", "half_life_days": 14, "written_every": 3,
+            "conceptual_needed": 1, "numerical_needed": 1})
+        self.assertEqual(response.status_code, 302)
+        self.course.refresh_from_db()
+        self.assertEqual(self.course.group_word, "Topic")
+        self.course.week_titles = {"1": "Cells"}
+        self.course.save()
+        page = self.client.get(reverse("course", args=[self.course.pk]))
+        self.assertContains(page, "Topic 1: Cells")
+        self.assertContains(page, "Lock topic")
+        self.assertNotContains(page, "Week")
+        rename = self.client.get(reverse("block_edit", args=[self.course.pk, self.first.pk]))
+        self.assertContains(rename, "Topic (optional)")
+        self.assertContains(rename, "Title for that topic (optional)")
+        self.lock_week(1)
+        self.assertContains(self.client.get(reverse("course", args=[self.course.pk])), "Topic 1: Cells is locked.")
+        Membership.objects.create(course=self.course, user=self.creator, preview=True)
+        self.assertContains(self.client.get(reverse("course_preview", args=[self.course.pk])), "Topic 2")
+        bad = self.client.post(reverse("course_edit", args=[self.course.pk]), {
+            "title": "Course", "group_word": "<b>", "half_life_days": 14, "written_every": 3,
+            "conceptual_needed": 1, "numerical_needed": 1})
+        self.assertContains(bad, "Use letters only")
 
     def test_only_the_creator_can_lock(self):
         self.client.force_login(self.student)
@@ -156,3 +181,39 @@ class StudentTests(LockTestCase):
         page = self.client.get(reverse("course", args=[self.course.pk]))
         # Lecture two at 100%, Lecture three at 0%; Lecture one, locked, does not count.
         self.assertContains(page, "Your course score: 50%")
+
+
+class GroupWordTests(LockTestCase):
+    """The creator says what a group is called, and every page uses that word."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.creator)
+
+    def test_the_word_is_used_on_the_pages_and_buttons(self):
+        page = self.client.get(reverse("course", args=[self.course.pk]))
+        self.assertContains(page, "Group 1")
+        self.assertContains(page, "Lock group")
+        self.assertNotContains(page, "Week 1")
+        self.course.group_word = "Topic"
+        self.course.save()
+        page = self.client.get(reverse("course", args=[self.course.pk]))
+        self.assertContains(page, "Topic 1")
+        self.assertContains(page, "Lock topic")
+        self.assertNotContains(page, "Lock group")
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(reverse("course", args=[self.course.pk])), "Topic 2")
+
+    def test_the_creator_sets_it_and_it_is_tidied(self):
+        url = reverse("course_edit", args=[self.course.pk])
+        page = self.client.get(url)
+        self.assertContains(page, "What to call a group of blocks")
+        data = {"title": "Course", "group_word": "  unit  ", "half_life_days": 14, "written_every": 3,
+                "conceptual_needed": 1, "numerical_needed": 1}
+        self.client.post(url, data)
+        self.course.refresh_from_db()
+        self.assertEqual(self.course.group_word, "Unit")
+        self.assertContains(self.client.post(url, {**data, "group_word": "<b>"}), "Use letters only")
+        self.client.post(url, {**data, "group_word": ""})
+        self.course.refresh_from_db()
+        self.assertEqual(self.course.group_word, "Unit")

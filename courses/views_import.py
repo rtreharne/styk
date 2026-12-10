@@ -43,6 +43,10 @@ def _import(request, course, form):
     except (captions.CaptionError, CannotStart) as error:
         form.add_error(None, str(error))
         return False
+    if course.group_word == "Group":
+        # Lectures come grouped by week.
+        course.group_word = "Week"
+        course.save(update_fields=["group_word"])
     if publish and not course.is_published:
         course.published_at = timezone.now()
         course.save(update_fields=["published_at"])

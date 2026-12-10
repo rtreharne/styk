@@ -8,8 +8,8 @@
 {% if course_percent is not None %}<p><strong>Your course score: {{ course_percent }}%</strong>{% if not preview and not request.framed %} · <a href="{% url 'course_records' course.pk %}">Practice record</a>{% endif %}</p>{% endif %}
 {% for week in weeks %}
 {% if week.number is not None %}<details class="week"{% if week.open %} open{% endif %}>
-<summary><h2>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}</span></summary>
-{% elif weeks|length > 1 %}<h2>Not in a week</h2>{% endif %}
+<summary><h2>{{ week.name }}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}</span></summary>
+{% elif weeks|length > 1 %}<h2>{{ week.name }}</h2>{% endif %}
 {% for block in week.blocks %}
 <section class="unit" aria-labelledby="block-{{ block.pk }}">
   {% if week.number is not None or weeks|length > 1 %}<h3 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h3>{% else %}<h2 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h2>{% endif %}
