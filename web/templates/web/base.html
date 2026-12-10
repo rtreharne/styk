@@ -21,6 +21,7 @@
   {% endif %}
 </header>
 <main id="main" class="page">
+  {% block back %}{% if request.creator_course and not preview %}<p class="back"><a href="{% url 'course' request.creator_course.pk %}"><span aria-hidden="true">←</span> Back to {{ request.creator_course.title|truncatechars:40 }}</a></p>{% endif %}{% endblock %}
   {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   {% block content %}{% endblock %}
 </main>
@@ -30,5 +31,7 @@
   {% include "web/modes.html" %}
   <span class="credit">{% include "web/source_link.html" %}<span>&copy; 2026</span></span>
 </footer>
+{# Last, so that it stays at the foot of the screen without covering the end of the page. #}
+{% include "web/preview_bar.html" %}
 </body>
 </html>

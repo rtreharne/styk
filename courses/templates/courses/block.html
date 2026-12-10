@@ -2,7 +2,6 @@
 {% load static richtext %}
 {% block title %}{{ unit.title }}{% endblock %}
 {% block content %}
-<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
 <h1>{{ unit.title }}</h1>
 <p class="small">{% if unit.published_at %}Ready for students{% else %}Not ready: students cannot see its objectives{% endif %}</p>
 

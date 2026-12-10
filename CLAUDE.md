@@ -103,6 +103,9 @@ Out for now:
    its objectives, not its notes. Uploading again replaces the block's objectives and notes.
 6. Share the course link.
 
+Every creator page under a course has a "Back to <course>" button that stays at the top while
+scrolling (owner, December 2026). `creator_only` supplies it, so use that decorator for new pages.
+
 Good objectives are specific, assessable by MCQ, MAQ or WAQ, grounded in the material,
 non-overlapping, and few enough for a student to cover (aim for about 4 to 8 per block).
 
@@ -302,9 +305,10 @@ to check it before publishing. Code: `courses/views_preview.py`.
   `course.memberships`, for anything about the cohort, or a creator could make a group of four reach
   five and so pick its members out.
 - Student pages work for the creator on any block, published or not, unless the course was taken
-  down. The page is `/courses/<pk>/preview/`; practice pages are the students'. A banner says
-  it is the student view and offers "Back to editing" and "Reset my practice here", which deletes
-  only the creator's own servings, progress and sprint runs there.
+  down. The page is `/courses/<pk>/preview/`; practice pages are the students'. A bar pinned to
+  the foot of the screen says it is the student view and offers "Leave student view" (back to
+  editing) and "Reset my practice here", which deletes only the creator's own servings, progress and
+  sprint runs there.
 - Marking, ineligibility, retries and decay are the real ones. Practice is kept until reset.
 - The creator is charged to the course and creator allowances, never a student's (`budget.payer_for`).
   Questions written for them join the shared bank.

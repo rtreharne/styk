@@ -126,6 +126,24 @@ a.button { display: inline-block; text-decoration: none; }
 }
 .check label { display: inline; }
 
+/* A creator's way back to their course page, kept in reach however far down they are. */
+.back { position: sticky; top: 0; z-index: 2; margin: -1.2rem 0 0.8rem; padding: 0.5rem 0; background: var(--paper); }
+.back a { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid var(--ink); border-radius: 2px; text-decoration: none; font-size: 0.85rem; }
+.back a:hover { background: var(--chip); }
+/* Keeps whatever has the keyboard focus from scrolling underneath it. */
+html:has(.back) { scroll-padding-top: 4rem; }
+@media print { .back { display: none; } }
+
+/* The head of a creator's course page: its settings, then what can be done with it. */
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 1.25rem; margin: 1.2rem 0 0; font-size: 0.85rem; }
+.facts dt { font-size: inherit; }
+.facts dd { margin: 0; }
+.facts + p { margin: 0.4rem 0 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.4rem; font-size: 0.85rem; }
+.toolbar form, .toolbar .button { margin: 0; }
+.toolbar .button { padding: 0.55rem 1.1rem; font-size: 0.85rem; }
+.toolbar nav { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; }
+
 /* Block material. Code keeps its spacing and scrolls rather than wrapping. */
 code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; font-size: 0.85em; }
 :not(pre) > code { background: var(--chip); border-radius: 3px; padding: 0.05em 0.3em; }
@@ -311,11 +329,21 @@ input[type="file"]::file-selector-button:hover { background: var(--chip); }
 .locked, .locked a { color: var(--muted); }
 .padlock { vertical-align: -0.1rem; margin-right: 0.15rem; }
 
-/* The creator viewing as a student. */
-.preview { border: 1px solid var(--rule); border-left: 3px solid var(--caution); background: var(--caution-paper); padding: 0.4rem 0.9rem; margin: 0 0 1rem; }
-.preview p { margin: 0.2rem 0; }
-.preview .actions { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; align-items: baseline; }
-.preview form { display: inline; }
+/* The creator viewing as a student: a bar raised over the foot of the screen. */
+.preview {
+  position: sticky; bottom: 0; z-index: 2; background: var(--caution-paper); border-top: 3px solid var(--caution);
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 0.18); padding: 0.7rem 0 calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  font-size: 0.8rem; line-height: 1.5;
+}
+.preview-inner { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; justify-content: space-between; align-items: center; width: min(40rem, calc(100% - 2.5rem)); margin: 0 auto; padding: 0 0.75rem; }
+.preview-text { flex: 1 1 14rem; }
+/* The button sits at the right, and goes above the reset link where there is no room for both. */
+.preview-actions { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 0.4rem 1.25rem; }
+.preview p, .preview form { margin: 0; }
+.preview .button { margin: 0; padding: 0.55rem 1.1rem; font-size: 0.85rem; }
+/* Keeps whatever has the keyboard focus from scrolling underneath the bar. */
+html:has(.preview) { scroll-padding-bottom: 9rem; }
+@media print { .preview { display: none; } }
 
 /* An item the creator has just moved. */
 .moved { animation: moved 1.4s ease-out; }

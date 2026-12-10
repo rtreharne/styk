@@ -1520,7 +1520,7 @@ class PreviewTests(PracticeTestCase):
         Objective.objects.create(block=draft, text="Draft objective", notes="n", position=1)
         empty = add_block(self.course, "Empty block")
         page = self.client.get(reverse("course_preview", args=[self.course.pk]))
-        self.assertContains(page, "Student view.")
+        self.assertContains(page, "Leave student view")
         self.assertContains(page, "Draft block")
         self.assertContains(page, reverse("practise", args=[self.course.pk, draft.pk]))
         self.assertNotContains(page, reverse("practise", args=[self.course.pk, empty.pk]))

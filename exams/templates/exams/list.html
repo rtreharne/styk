@@ -1,7 +1,6 @@
 {% extends "web/base.html" %}
 {% block title %}Exam papers: {{ course.title }}{% endblock %}
 {% block content %}
-<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
 <h1>Exam papers</h1>
 <p>A printed question paper with an answer sheet that Print Scan Grade can mark. Exam questions are written
   fresh and are never shown to students in practice. Written-answer questions are not included.</p>

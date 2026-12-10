@@ -2,7 +2,6 @@
 {% load static richtext %}
 {% block title %}Question{% endblock %}
 {% block content %}
-{% include "web/preview_bar.html" %}
 <p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
 <ul class="standing" aria-label="Your scores for this block">
   {% for label, percent, change in standing %}

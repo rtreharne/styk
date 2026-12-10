@@ -2,7 +2,6 @@
 {% load richtext %}
 {% block title %}Cohort progress: {{ course.title }}{% endblock %}
 {% block content %}
-<p class="small"><a href="{% url 'course' course.pk %}">{{ course.title }}</a></p>
 <h1>Cohort progress</h1>
 <p class="small">{{ course.student_count_label }}. These are anonymous totals: you cannot see any one student's answers or scores. An objective's figures appear once at least {{ smallest }} students have answered a question on it.</p>
 <p class="small"><strong>Coverage</strong> is how recently students have shown they know an objective, averaged over everyone in the course{% if course.half_life_days %}, and it fades over time{% endif %}. <strong>Mastery</strong> is the share of answers that were right, averaged over the students who answered.</p>

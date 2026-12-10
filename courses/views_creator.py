@@ -31,6 +31,8 @@ def creator_only(view):
     @wraps(view)
     def wrapped(request, pk, **kwargs):
         course = get_object_or_404(Course, pk=pk, creator=request.user)
+        # For the "Back to" button, on pages whose own context may not carry the course.
+        request.creator_course = course
         return view(request, course, **kwargs)
 
     return wrapped

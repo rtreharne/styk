@@ -222,6 +222,26 @@ class SharingTests(CourseTestCase):
         self.assertContains(self.client.get(self.page()), "5 students")
 
 
+class WayBackTests(CourseTestCase):
+    def link(self):
+        return f'<p class="back"><a href="{self.page()}">'
+
+    def test_pages_under_a_course_lead_straight_back_to_it(self):
+        self.client.force_login(self.creator)
+        urls = [self.page(name) for name in ("course_edit", "course_delete", "progress", "engagement", "exams")]
+        urls += [self.page(name, self.block.pk)
+                 for name in ("block", "block_edit", "block_delete", "objective_new", "questions", "numerical")]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), self.link())
+
+    def test_the_course_page_has_no_button_to_itself(self):
+        self.client.force_login(self.creator)
+        self.assertNotContains(self.client.get(self.page()), 'class="back"')
+        # Nor when it is shown again with an error.
+        self.assertNotContains(self.client.post(self.page("course_publish")), 'class="back"')
+
+
 class DeletionTests(CourseTestCase):
     def test_deleting_a_course(self):
         Membership.objects.create(course=self.course, user=self.student)

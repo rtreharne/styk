@@ -1,9 +1,14 @@
 {% if preview %}
-<div class="preview" role="region" aria-label="Student view">
-  <p><strong>Student view.</strong> You are seeing this as a student would, using your own account. Nothing you do here counts towards your students' figures, and they never see it.{% if unit and not unit.published_at %} This block is a draft: students cannot see it until you publish it.{% endif %}</p>
-  <p class="actions">
-    <a href="{% url 'course' course.pk %}">Back to editing</a>
-    <form method="post" action="{% url 'preview_reset' course.pk %}">{% csrf_token %}<button class="linklike" type="submit">Reset my practice here</button></form>
-  </p>
-</div>
+<aside class="preview" aria-label="Student view">
+  <div class="preview-inner">
+    <div class="preview-text">
+      <p><strong>Student view</strong> · nothing here is counted</p>
+      {% if unit and not unit.published_at %}<p>This block is a draft: students cannot see it until you publish it.</p>{% endif %}
+    </div>
+    <div class="preview-actions">
+      <form method="post" action="{% url 'preview_reset' course.pk %}">{% csrf_token %}<button class="linklike" type="submit">Reset my practice here</button></form>
+      <a class="button" href="{% url 'course' course.pk %}">Leave student view</a>
+    </div>
+  </div>
+</aside>
 {% endif %}

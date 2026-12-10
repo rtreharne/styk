@@ -2,7 +2,6 @@
 {% load static richtext %}
 {% block title %}Practise {{ unit.title }}{% endblock %}
 {% block content %}
-{% include "web/preview_bar.html" %}
 <p class="small"><a href="{{ course_home }}">{{ course.title }}</a></p>
 <h1>{{ unit.title }}</h1>
 {% if changed %}<p class="warning" role="status">The creator has changed this block's objectives or what they ask for, so your score has been recalculated.</p>{% endif %}
