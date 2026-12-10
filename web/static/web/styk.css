@@ -126,6 +126,19 @@ a.button { display: inline-block; text-decoration: none; }
 }
 .check label { display: inline; }
 
+/* A settings form in sections: label, control, then a quieter hint. A tick box leads its label. */
+.settings .field { margin: 1rem 0; }
+.settings .field > label { display: block; margin-bottom: 0.3rem; }
+.settings .tick { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; align-items: start; }
+.settings .tick > input { width: 1.15rem; height: 1.15rem; margin: 0.2rem 0 0; }
+.settings .tick > label { margin: 0; }
+.settings .tick > .hint, .settings .tick > .warning { grid-column: 2; }
+.settings .hint { color: var(--muted); font-size: 0.85rem; margin: 0.3rem 0 0; }
+.stack input.short { width: 7rem; }
+.settings .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); column-gap: 1.5rem; }
+.settings select { max-width: 100%; }
+.settings .submit { display: flex; align-items: center; gap: 1.5rem; margin-top: 2rem; }
+
 /* A creator's way back to their course page, kept in reach however far down they are. */
 .back { position: sticky; top: 0; z-index: 2; margin: -1.2rem 0 0.8rem; padding: 0.5rem 0; background: var(--paper); }
 .back a { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid var(--ink); border-radius: 2px; text-decoration: none; font-size: 0.85rem; }
@@ -139,6 +152,17 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .week:last-of-type { border-bottom: 1px solid var(--line); }
 .week + .course-end { border-top: 0; }
 .week > summary { padding: 0.8rem 0; }
+/* The creator's weeks carry a lock button beside the heading, outside the part that opens it. */
+.week-row { position: relative; }
+.week-row > form { position: absolute; top: 0.7rem; right: 0; margin: 0; }
+.week-row > .week > summary { padding-right: 8.5rem; }
+.week-row > .week:last-of-type { border-bottom: 0; }
+.week-row:not(:has(~ .week-row)) > .week { border-bottom: 1px solid var(--line); }
+/* One click locks or unlocks: students still see a locked block, but cannot practise it. */
+.lock { font: inherit; font-size: 0.8rem; color: var(--ink); background: transparent; border: 1px solid var(--edge); border-radius: 2px; padding: 0.2rem 0.55rem; cursor: pointer; white-space: nowrap; }
+.lock.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.lock:hover { border-color: var(--ink); }
+.blocks .locked { display: block; }
 .page .week > summary :is(h2, h3) { display: inline; margin: 0; border: 0; padding: 0; font-size: 1.05rem; line-height: 1.4; }
 .week > summary .small { display: block; margin-left: 1.15rem; }
 .week[open] > summary { border-bottom: 1px solid var(--line); }
@@ -158,7 +182,7 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .facts dt { font-size: inherit; }
 .facts dd { margin: 0; }
 .facts + p { margin: 0.4rem 0 0; }
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.4rem; font-size: 0.85rem; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1.4rem 0 1.6rem; font-size: 0.85rem; }
 .toolbar form, .toolbar .button { margin: 0; }
 .toolbar .button { padding: 0.55rem 1.1rem; font-size: 0.85rem; }
 .toolbar nav { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; }

@@ -45,7 +45,10 @@ def _week_note(blocks):
     failed = sum(bool(block.failure) for block in blocks)
     unpublished = sum(not block.published_at and not block.drafting for block in blocks)
     reported = sum(block.reported for block in blocks)
+    locked = sum(block.locked for block in blocks)
     parts = [f"{len(blocks)} block{'' if len(blocks) == 1 else 's'}"]
+    if locked:
+        parts.append("locked" if locked == len(blocks) else f"{locked} locked")
     if drafting:
         parts.append(f"{drafting} being drafted")
     if failed:
@@ -83,6 +86,7 @@ def manage_page(request, course, block_form=None, publish_form=None):
     weeks = by_week(course, blocks)
     for week in weeks:
         week["note"] = _week_note(week["blocks"])
+        week["all_locked"] = all(block.locked for block in week["blocks"])
     return render(
         request,
         "courses/manage.html",
@@ -106,7 +110,7 @@ def new_course(request):
         form.instance.creator = request.user
         course = form.save()
         return redirect("course", pk=course.pk)
-    return render(request, "courses/form.html", {"form": form, "heading": "New course"})
+    return render(request, "courses/course_form.html", {"form": form, "heading": "New course"})
 
 
 @creator_only
@@ -120,7 +124,7 @@ def edit_course(request, course):
             for block in course.blocks.all():
                 block.objectives_changed()
         return redirect("course", pk=course.pk)
-    return render(request, "courses/form.html", {"form": form, "heading": "Edit course"})
+    return render(request, "courses/course_form.html", {"form": form, "heading": "Edit course"})
 
 
 @creator_only

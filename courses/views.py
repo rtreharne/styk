@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from courses.blocks import by_week
 from courses.models import Block, Course, Membership
 from courses.views_creator import manage_page
+from practice.locked import turn_away
 from practice.scoring import block_score, course_score
 from practice.views_student import open_next
 
@@ -45,13 +46,17 @@ def student_page(request, course, preview=False):
         block.course = course
         # A block with nothing to practise is not offered, even in a preview.
         block.open = bool(block.objectives.all()) if preview else block.published_at is not None
-        block.score = block_score(request.user, block) if block.open else None
-        if block.score:
+        # Locked: shown, but not practised, and left out of the course score. The creator viewing
+        # as a student may still try it.
+        block.shut = block.open and block.locked and not preview
+        block.score = block_score(request.user, block) if block.open and not block.shut else None
+        if block.score and not block.locked:
             scores.append(block.score)
     weeks = by_week(course, blocks)
     # Coming back from a block, its week is already open.
     for week in weeks:
         week["open"] = any(str(block.pk) == request.GET.get("block") for block in week["blocks"])
+        week["locked"] = sum(block.locked for block in week["blocks"])
     return render(
         request,
         "courses/course.html",
@@ -106,6 +111,8 @@ def join_block(request, token, block_pk):
     _, joined = Membership.objects.get_or_create(course=course, user=request.user)
     if joined:
         messages.success(request, f"You have joined {course.title}, by {course.creator_name}.")
+    if block.locked:
+        return turn_away(request, block)
     return open_next(request, block)
 
 

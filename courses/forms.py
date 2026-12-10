@@ -12,25 +12,31 @@ class CourseForm(forms.ModelForm):
         model = Course
         fields = ["title", "description", "half_life_days", "written_answers", "written_every", "calculations",
                   "conceptual_needed", "numerical_needed", "licence"]
-        labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life in days",
-                  "written_answers": "Ask written-answer questions (each block can override this)",
-                  "written_every": "How often to ask a written-answer question",
+        labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life, in days",
+                  "written_answers": "Ask written-answer questions",
+                  "written_every": "How often to ask one",
                   "calculations": "Include calculations",
-                  "conceptual_needed": "Conceptual right answers each objective needs",
-                  "numerical_needed": "Numerical right answers each objective needs",
+                  "conceptual_needed": "Conceptual right answers per objective",
+                  "numerical_needed": "Numerical right answers per objective",
                   "licence": "Sharing terms"}
         help_texts = {
-            "half_life_days": "How long until a right answer is worth half as much coverage. Leave empty to turn fading off.",
-            "written_every": "At most this often, and never two in a row. It applies where written answers are on.",
+            "half_life_days": ("How long until a right answer is worth half as much coverage. "
+                               "Leave empty to turn fading off."),
+            "written_answers": "Each block can override this.",
+            "written_every": "At most this often, and never two in a row, wherever written answers are on.",
             "calculations": ("Adds multiple-choice calculations, written and checked by STYK as students practise, "
                              "to objectives that have something to calculate. The checks can miss mistakes. Other "
                              "questions then test ideas without sums."),
-            "conceptual_needed": "Multiple choice, multiple answer or written, from 0 to 5. You can change this for any objective.",
-            "numerical_needed": "From 0 to 5. Used only when calculations are included.",
+            "conceptual_needed": "Multiple choice, multiple answer or written. 0 to 5; you can change it for any objective.",
+            "numerical_needed": "0 to 5. Used only when calculations are included.",
         }
-        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+        widgets = {"description": forms.Textarea(attrs={"rows": 3}),
+                   "half_life_days": forms.NumberInput(attrs={"class": "short"}),
+                   "conceptual_needed": forms.NumberInput(attrs={"class": "short"}),
+                   "numerical_needed": forms.NumberInput(attrs={"class": "short"})}
 
     def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")
         super().__init__(*args, **kwargs)
         self.fields["written_every"].required = False
         self.fields["conceptual_needed"].required = False

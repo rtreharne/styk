@@ -1,0 +1,34 @@
+{% extends "web/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" class="stack settings" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="warning" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <section aria-labelledby="about">
+    <h2 id="about">About</h2>
+    {% include "courses/field.html" with field=form.title %}
+    {% include "courses/field.html" with field=form.description %}
+  </section>
+  <section aria-labelledby="questions">
+    <h2 id="questions">Questions</h2>
+    {% include "courses/field.html" with field=form.written_answers %}
+    {% include "courses/field.html" with field=form.written_every %}
+    {% include "courses/field.html" with field=form.calculations %}
+    <div class="pair">
+      {% include "courses/field.html" with field=form.conceptual_needed %}
+      {% include "courses/field.html" with field=form.numerical_needed %}
+    </div>
+  </section>
+  <section aria-labelledby="scores">
+    <h2 id="scores">Scores</h2>
+    {% include "courses/field.html" with field=form.half_life_days %}
+  </section>
+  <section aria-labelledby="sharing">
+    <h2 id="sharing">Sharing</h2>
+    {% include "courses/field.html" with field=form.licence %}
+  </section>
+  <p class="submit"><button class="button" type="submit">Save</button>
+    <a href="{% if form.instance.pk %}{% url 'course' form.instance.pk %}{% else %}{% url 'dashboard' %}{% endif %}">Cancel</a></p>
+</form>
+{% endblock %}

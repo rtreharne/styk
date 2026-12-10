@@ -1,6 +1,6 @@
 from django.urls import path
 
-from courses import views, views_content, views_creator, views_frame, views_import, views_preview
+from courses import views, views_content, views_creator, views_frame, views_import, views_lock, views_preview
 
 urlpatterns = [
     path("courses/", views.dashboard, name="dashboard"),
@@ -60,6 +60,8 @@ urlpatterns = [
         views_creator.reorder_block,
         name="block_move",
     ),
+    path("courses/<int:pk>/blocks/<int:block_pk>/lock/", views_lock.lock_block, name="block_lock"),
+    path("courses/<int:pk>/weeks/<int:week>/lock/", views_lock.lock_week, name="week_lock"),
     path("embed/<slug:token>/", views_frame.card, name="embed_card"),
     path("embed/<slug:token>/connect/", views_frame.connect, name="embed_connect"),
     path("embed/<slug:token>/session/", views_frame.session, name="embed_session"),

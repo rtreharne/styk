@@ -120,6 +120,9 @@ class Block(models.Model):
     position = models.PositiveIntegerField()
     # Set by the creator after reviewing the objectives; students see them only then.
     published_at = models.DateTimeField(null=True, blank=True)
+    # Locked by the creator: students still see it, but cannot practise it, and it leaves their
+    # course score until it is unlocked (courses/views_lock.py).
+    locked = models.BooleanField(default=False)
     # None follows the course; True or False wins over it.
     written_answers = models.BooleanField(null=True, blank=True)
     # Raised when objectives are added or removed, which changes students' scores.

@@ -11,13 +11,14 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.models import Block
 from practice import answers, history, marking, scoring, selection, sprint, stock, written
+from practice.locked import BlockLocked
 from practice.models import Progress, Report, Serving
 from practice.needs import needs
 from web.middleware import allow_lecture_player
 
 
 def _member_block(user, course_pk, block_pk):
-    """Only a member, only while both course and block are published.
+    """Only a member, only while both course and block are published, and the block is not locked.
 
     The creator, once they have chosen to view as a student, is let in to any block, drafts
     included, unless the course has been taken down. Their answers are kept apart from the
@@ -33,6 +34,9 @@ def _member_block(user, course_pk, block_pk):
             raise Http404
     elif not (block.published_at and course.published_at):
         raise Http404
+    elif block.locked:
+        # Turned away kindly, back to the course (practice/locked.py).
+        raise BlockLocked(block)
     return block
 
 

@@ -55,7 +55,8 @@ def make(student, course, now=None):
         "creator": course.creator_name,
         "as_at": timezone.localdate(now).isoformat(),
         "half_life": course.half_life_days,
-        "score": round(course_score(scores) * 100),
+        # A locked block is left out of the course score, as on the course page.
+        "score": round(course_score([s for b, s in zip(blocks, scores) if not b.locked]) * 100),
         "blocks": [
             {"title": block.title, "answered": per_block[block.pk], "sprint": sprints.get(block.pk),
              **score.percents}

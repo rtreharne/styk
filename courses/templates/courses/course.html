@@ -8,13 +8,23 @@
 {% if course_percent is not None %}<p><strong>Your course score: {{ course_percent }}%</strong>{% if not preview and not request.framed %} · <a href="{% url 'course_records' course.pk %}">Practice record</a>{% endif %}</p>{% endif %}
 {% for week in weeks %}
 {% if week.number is not None %}<details class="week"{% if week.open %} open{% endif %}>
-<summary><h2>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}</span></summary>
+<summary><h2>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}</span></summary>
 {% elif weeks|length > 1 %}<h2>Not in a week</h2>{% endif %}
 {% for block in week.blocks %}
 <section class="unit" aria-labelledby="block-{{ block.pk }}">
   {% if week.number is not None or weeks|length > 1 %}<h3 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h3>{% else %}<h2 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h2>{% endif %}
-  {% if block.open %}
+  {% if block.shut %}
+    <p class="small locked">{% include "practice/padlock.html" %} Locked for now: you can practise it once it is unlocked.</p>
+    {% with count=block.objectives.all|length %}
+    <details>
+      <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
+      <p class="small">By the end of this block you should be able to:</p>
+      <ul class="objectives">{% for objective in block.objectives.all %}<li>{{ objective.text|inline_code }}</li>{% endfor %}</ul>
+    </details>
+    {% endwith %}
+  {% elif block.open %}
     {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
+    {% if block.locked %}<p class="small locked">{% include "practice/padlock.html" %} Locked: students see this block but cannot practise it.</p>{% endif %}
     <p class="small">Score {{ block.score.percents.overall }}% · Coverage {{ block.score.percents.coverage }}%</p>
     <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
     {% with count=block.objectives.all|length %}

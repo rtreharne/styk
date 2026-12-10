@@ -37,18 +37,23 @@
 </div>
 {% endif %}
 
-<h2>Blocks</h2>
-<p class="small">A block is a unit of teaching, such as a lecture or workshop.</p>
+<h2 class="unseen">Blocks</h2>
 <p class="unseen" role="status" data-block-news></p>
 {% if blocks %}
 {% for week in weeks %}
-{% if week.number is not None %}<details class="week">
+{% if week.number is not None %}<div class="week-row" id="week-{{ week.number }}">
+<form method="post" action="{% url 'week_lock' course.pk week.number %}" id="week-{{ week.number }}-lock" data-lock>
+  {% csrf_token %}<input type="hidden" name="locked" value="{% if week.all_locked %}0{% else %}1{% endif %}">
+  <button class="lock{% if week.all_locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if week.all_locked %}Unlock{% else %}Lock{% endif %} week<span class="unseen"> {{ week.number }}</span></button>
+</form>
+<details class="week">
 <summary><h3>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h3> <span class="small" id="week-{{ week.number }}-note" data-week-note>{{ week.note }}</span></summary>
 {% elif weeks|length > 1 %}<h3>Not in a week</h3>{% endif %}
 <ol class="blocks">
   {% for block in week.blocks %}
   <li id="block-{{ block.pk }}"{% if block.drafting %} data-drafting{% endif %}>
     <a href="{% url 'block' course.pk block.pk %}">{{ block.title }}</a>
+    {% if block.locked %}<span class="small locked">{% include "practice/padlock.html" %} Locked: students see it but cannot practise it</span>{% endif %}
     {% if block.drafting %}
       <span class="working"><span class="spinner" aria-hidden="true"></span> Drafting objectives. This usually takes under a minute.</span>
     {% else %}
@@ -60,6 +65,10 @@
     {% endif %}
     {% if block.reported %}<span class="small"><a href="{% url 'questions' course.pk block.pk %}">{{ block.reported }} reported question{{ block.reported|pluralize }} to check<span class="skip"> in {{ block.title }}</span></a></span>{% endif %}
     <span class="actions">
+      <form method="post" action="{% url 'block_lock' course.pk block.pk %}" id="block-{{ block.pk }}-lock" data-lock>
+        {% csrf_token %}<input type="hidden" name="locked" value="{% if block.locked %}0{% else %}1{% endif %}">
+        <button class="lock{% if block.locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if block.locked %}Unlock{% else %}Lock{% endif %}<span class="unseen"> {{ block.title }}</span></button>
+      </form>
       <form method="post" action="{% url 'block_move' course.pk block.pk %}">
         {% csrf_token %}
         <button class="linklike" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ block.title }} up">Up</button>
@@ -71,7 +80,7 @@
   </li>
   {% endfor %}
 </ol>
-{% if week.number is not None %}</details>{% endif %}
+{% if week.number is not None %}</details></div>{% endif %}
 {% endfor %}
 {% endif %}
 <h3 id="add">Add a block</h3>
@@ -137,5 +146,6 @@
 <script src="{% static 'courses/copy.js' %}" defer></script>
 <script src="{% static 'courses/blocks.js' %}" defer></script>
 <script src="{% static 'courses/reorder.js' %}" defer></script>
+<script src="{% static 'courses/lock.js' %}" defer></script>
 <script src="{% static 'courses/pdf-option.js' %}" defer></script>
 {% endblock %}

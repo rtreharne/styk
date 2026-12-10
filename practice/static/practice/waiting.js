@@ -13,6 +13,8 @@ if (waiting) {
   const check = async () => {
     try {
       const reply = await fetch(waiting.dataset.waiting, { headers: { Accept: "application/json", ...framed } });
+      // Locked by the creator meanwhile: the page itself says so.
+      if (reply.status === 409) return location.reload();
       if (reply.ok && !(await reply.json()).waiting) return document.querySelector("[data-next]").requestSubmit();
     } catch {
       // Offline for a moment: try again.

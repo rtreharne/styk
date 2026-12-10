@@ -61,7 +61,9 @@ def course_engagement(course, now=None):
         by_block[block].add(student)
     scores = {(student, block.pk): score
               for block in blocks for student, score in block_scores(practised, block, now).items()}
-    course_scores = [100 * sum(scores[student, b.pk].overall for b in blocks) / len(blocks) for student in practised]
+    # Locked blocks are left out of the course score, as students see it; if all are, none is.
+    counted = [b for b in blocks if not b.locked] or blocks
+    course_scores = [100 * sum(scores[student, b.pk].overall for b in counted) / len(counted) for student in practised]
 
     # Totals and the calendar count only blocks that are themselves shown, so that nothing about
     # a barely used block can be had by taking one figure from another.
