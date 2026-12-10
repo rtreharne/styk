@@ -41,6 +41,7 @@ def exam_list(request, course):
 
 def _page(request, course, exam, form=None):
     questions = lifecycle.in_paper_order(exam)
+    lifecycle.name_sources(course, questions)
     return render(request, "exams/detail.html", {
         "course": course, "exam": exam, "questions": questions, "short": exam.wanted - len(questions),
         "form": form or CheckedForm(),
@@ -150,6 +151,10 @@ def download(request, course, exam_pk, what):
     questions = lifecycle.in_paper_order(exam)
     stem = slugify(exam.title) or "exam"
     if what == "paper":
+        # A paper names each question's week and block only where the course groups blocks by week.
+        if not lifecycle.name_sources(course, questions):
+            for question in questions:
+                question.source = ""
         return _download(paper.make_paper(course.title, exam.title, course.creator_name, questions),
                          f"{stem}-question-paper")
     try:

@@ -3,6 +3,7 @@
 {% block title %}Question{% endblock %}
 {% block back %}{% include "practice/back.html" %}{% endblock %}
 {% block content %}
+{% if preview and not unit.published_at %}<p class="small">This block is a draft: students cannot see it until you publish it.</p>{% endif %}
 <p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
 <ul class="standing" aria-label="Your scores for this block">
   {% for label, percent, change in standing %}

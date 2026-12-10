@@ -10,6 +10,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.blocks import add_block, by_week, move_block, order_by_week
@@ -56,6 +57,17 @@ def _week_note(blocks):
     return " · ".join(parts)
 
 
+def _embed_code(request, course, share_url):
+    """To paste into another site's page. The link under the frame is there if the frame is not."""
+    return format_html(
+        '<iframe src="{}" title="Practise {} on STYK" width="100%" height="260" '
+        'style="border: 0; max-width: 40rem;"></iframe>\n'
+        '<p><a href="{}" target="_blank" rel="noopener">Open {} on STYK in a new tab</a></p>',
+        request.build_absolute_uri(reverse("embed_card", args=[course.share_token])), course.title,
+        share_url, course.title,
+    )
+
+
 def manage_page(request, course, block_form=None, publish_form=None):
     # Ordered here: a model's default ordering is dropped from a query that groups, as this one does.
     blocks = list(course.blocks.annotate(objective_count=Count("objectives")).order_by("position", "pk"))
@@ -67,6 +79,7 @@ def manage_page(request, course, block_form=None, publish_form=None):
         block.failure = ""
         if job and (job.status == "failed" or job.is_lost):
             block.failure = job.message or "Drafting stopped unexpectedly. Please try again."
+    share_url = request.build_absolute_uri(reverse("join", args=[course.share_token]))
     weeks = by_week(course, blocks)
     for week in weeks:
         week["note"] = _week_note(week["blocks"])
@@ -79,7 +92,8 @@ def manage_page(request, course, block_form=None, publish_form=None):
             "weeks": weeks,
             "block_form": block_form or AddBlockForm(course=course),
             "publish_form": publish_form or PublishForm(course=course),
-            "share_url": request.build_absolute_uri(reverse("join", args=[course.share_token])),
+            "share_url": share_url,
+            "embed_code": _embed_code(request, course, share_url),
         },
     )
 

@@ -8,7 +8,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).value);
       status.textContent = "Copied";
     } catch {
-      status.textContent = "Select the link and copy it";
+      status.textContent = "Select it and copy it";
     }
   });
 }

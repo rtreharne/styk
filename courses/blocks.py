@@ -14,6 +14,11 @@ def _lock(course):
     Course.objects.select_for_update().get(pk=course.pk)
 
 
+def week_name(course, number):
+    title = course.week_titles.get(str(number), "")
+    return f"Week {number}: {title}" if title else f"Week {number}"
+
+
 def by_week(course, blocks):
     """Blocks, already in order, as the groups the course pages show."""
     return [

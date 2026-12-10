@@ -1,4 +1,5 @@
 {% extends "web/base.html" %}
+{% load static %}
 {% block title %}Exam papers: {{ course.title }}{% endblock %}
 {% block content %}
 <h1>Exam papers</h1>
@@ -21,10 +22,33 @@
   <p class="small">Writing the questions uses this course's monthly AI allowance.</p>
   <form method="post" class="stack">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form.non_field_errors }}
+    {{ form.title.errors }}
+    <p>{{ form.title.label_tag }} {{ form.title }}</p>
+    <fieldset class="pick">
+      <legend>{{ form.blocks.label }}</legend>
+      {{ form.blocks.errors }}
+      {% for week in form.weeks %}
+      {% if week.number is not None or form.weeks|length > 1 %}
+      <div class="pick-week" role="group" aria-labelledby="week-{{ forloop.counter }}" data-week>
+        <label id="week-{{ forloop.counter }}"><input type="checkbox" data-all hidden> <span>{% if week.number is not None %}Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}{% else %}Not in a week{% endif %}</span></label>
+      {% else %}
+      <div>
+      {% endif %}
+        <ul>
+          {% for block in week.blocks %}
+          <li><label title="{{ block.title }}"><input type="checkbox" name="blocks" value="{{ block.pk }}"{% if block.ticked %} checked{% endif %}> <span>{{ block.title }}</span></label></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </fieldset>
+    {{ form.number.errors }}
+    <p>{{ form.number.label_tag }} {{ form.number }}</p>
     <button class="button" type="submit">Write the questions</button>
   </form>
 {% else %}
   <p>Add objectives to a block first.</p>
 {% endif %}
+<script src="{% static 'exams/pick.js' %}" defer></script>
 {% endblock %}

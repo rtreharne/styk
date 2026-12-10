@@ -85,6 +85,11 @@ Out for now:
   the courses they created.
 - A published course is joined through its share link, after signing in. It is not listed publicly.
   The creator can revoke and replace the link.
+- The course page's Sharing section also gives an **embed code** for another site, such as a Canvas
+  page (owner, December 2026): a card at `/embed/<token>/` needing no sign-in and setting no
+  cookies, the one page that may be framed. Practising opens STYK in a new tab, because sign-in does
+  not work inside another site's page.
+- **Anything shown in an iframe always offers a way to open it in a new tab** (owner, December 2026).
 - Each published block also has a link, built on the course's token. After sign-in it joins the
   course without a join page and opens a question; the first question carries the notices. Members
   can share it too, from the practice page (owner: no setting to switch this off). A creator who
@@ -340,8 +345,8 @@ to check it before publishing. Code: `courses/views_preview.py`.
   five and so pick its members out.
 - Student pages work for the creator on any block, published or not, unless the course was taken
   down. The page is `/courses/<pk>/preview/`; practice pages are the students'. A bar pinned to
-  the foot of the screen says it is the student view and offers "Leave student view" (back to
-  editing) and "Reset my practice here", which deletes only the creator's own servings, progress and
+  the foot of the screen holds just two buttons (owner, December 2026): "Leave student view" (back
+  to editing) and "Reset student", which deletes only the creator's own servings, progress and
   sprint runs there.
 - Marking, ineligibility, retries and decay are the real ones. Practice is kept until reset.
 - The creator is charged to the course and creator allowances, never a student's (`budget.payer_for`).
@@ -399,6 +404,10 @@ For real assessment. Code is in `exams/`.
 - The creator picks blocks and a number of questions (1 to 60, the most an answer sheet holds).
   MCQ and MAQ only. Blocks get equal shares, and objectives within a block are picked at random
   among those least asked.
+- Blocks are chosen week by week, indented, with a box that ticks a whole week; each block keeps to
+  one line (owner, December 2026).
+- Where blocks are grouped by week, **every question shows its week and block**, on the review page
+  and on the printed paper (owner, December 2026).
 - Exam questions are **written fresh** and kept in their own table. They never enter the practice
   bank, and students never see them in STYK.
 - The creator must check, and may edit, replace or remove, every question before making the exam

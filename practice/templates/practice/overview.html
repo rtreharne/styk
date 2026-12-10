@@ -3,6 +3,7 @@
 {% block title %}Practise {{ unit.title }}{% endblock %}
 {% block back %}{% include "practice/back.html" %}{% endblock %}
 {% block content %}
+{% if preview and not unit.published_at %}<p class="small">This block is a draft: students cannot see it until you publish it.</p>{% endif %}
 <p class="small">{{ course.title }}</p>
 <h1>{{ unit.title }}</h1>
 {% if changed %}<p class="warning" role="status">The creator has changed this block's objectives or what they ask for, so your score has been recalculated.</p>{% endif %}

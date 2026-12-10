@@ -45,7 +45,7 @@
 {% for question in questions %}
 <section class="objective" aria-labelledby="q{{ question.pk }}">
   <h3 id="q{{ question.pk }}">Question {{ forloop.counter }}</h3>
-  <p class="small">{% if question.objective %}<strong>{{ question.objective.block.title }}</strong> · {% endif %}{{ question.get_kind_display }}{% if question.objective %} · {{ question.objective.text|inline_code }}{% endif %}</p>
+  <p class="small">{% if question.source %}<strong>{{ question.source }}</strong> · {% endif %}{{ question.get_kind_display }}{% if question.objective %} · {{ question.objective.text|inline_code }}{% endif %}</p>
   {{ question.stem|rich }}
   <ol type="A">{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ol>
   {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}

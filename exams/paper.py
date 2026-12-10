@@ -87,7 +87,8 @@ def _question(number, question):
     ]
     # A heavy rule above each question. It is kept with its question, so never stranded at a page end.
     rule = HRFlowable(width="100%", thickness=1.8, color=black, spaceBefore=5 * mm, spaceAfter=3 * mm)
-    return KeepTogether([rule, Paragraph(f"Question {number}", NUMBER), *_stem(question.stem),
+    source = [Paragraph(_filled(question.source), HOW)] if getattr(question, "source", "") else []
+    return KeepTogether([rule, Paragraph(f"Question {number}", NUMBER), *source, *_stem(question.stem),
                          Paragraph(how, HOW), *options])
 
 

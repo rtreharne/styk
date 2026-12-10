@@ -4,6 +4,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from courses.blocks import by_week
@@ -11,6 +13,7 @@ from courses.models import Block, Course, Membership
 from courses.views_creator import manage_page
 from practice.scoring import block_score, course_score
 from practice.views_student import open_next
+from web.middleware import allow_framing
 
 
 @login_required
@@ -62,6 +65,22 @@ def student_page(request, course, preview=False):
             "course_percent": round(course_score(scores) * 100) if scores else None,
         },
     )
+
+
+@require_GET
+@xframe_options_exempt
+def embed_card(request, token):
+    """A card for a creator to put on another site, such as a page in Canvas.
+
+    It needs no sign-in and sets no cookies, so it works inside a frame. Practising opens STYK in a
+    new tab: sign-in does not work inside another site's page.
+    """
+    course = Course.objects.select_related("creator").filter(share_token=token, published_at__isnull=False).first()
+    response = render(request, "courses/embed.html", {
+        "course": course,
+        "join_url": request.build_absolute_uri(reverse("join", args=[token])) if course else "",
+    }, status=200 if course else 404)
+    return allow_framing(response)
 
 
 @require_http_methods(["GET", "POST"])

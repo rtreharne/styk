@@ -56,6 +56,15 @@ class WritingTests(ExamTestCase):
         self.assertEqual((exam.wanted, exam.block_ids, exam.status), (6, [self.block.pk], "writing"))
         self.queue.assert_called_once_with(exam.pk)
 
+    def test_blocks_are_offered_by_week_and_ticks_survive_a_mistake(self):
+        self.assertNotContains(self.client.get(self.url("exams")), "data-week")
+        self.course.blocks.filter(pk=self.block.pk).update(week=2)
+        self.course.week_titles = {"2": "Genes"}
+        self.course.save()
+        page = self.client.post(self.url("exams"), {"title": "Final", "blocks": [self.block.pk], "number": 99})
+        self.assertContains(page, "Week 2: Genes")
+        self.assertContains(page, f'name="blocks" value="{self.block.pk}" checked')
+
     def test_more_than_a_sheet_holds_and_other_courses_blocks_are_refused(self):
         other = type(self.course).objects.create(creator=self.student, title="Other")
         theirs = add_block(other, "Theirs")
@@ -122,6 +131,15 @@ class WritingTests(ExamTestCase):
         self.write(exam)
         page = self.client.get(self.url("exam", exam.pk))
         self.assertContains(page, f"<strong>{self.block.title}</strong>", count=2)
+
+    def test_a_course_with_weeks_names_the_week_too(self):
+        self.course.blocks.filter(pk=self.block.pk).update(week=2)
+        self.course.week_titles = {"2": "Genes"}
+        self.course.save()
+        exam = self.exam(wanted=2)
+        self.write(exam)
+        page = self.client.get(self.url("exam", exam.pk))
+        self.assertContains(page, f"<strong>Week 2: Genes · {self.block.title}</strong>", count=2)
 
     def test_the_model_is_shown_practice_questions_to_avoid(self):
         self.question(self.first, stem="Practice stem")
@@ -244,6 +262,20 @@ class FinalisingTests(ExamTestCase):
         for hidden in ("SECRET-WHY", "(correct)"):
             self.assertNotIn(hidden, text)
         self.assertEqual(response["Cache-Control"], "private, no-store")
+
+    def paper_text(self):
+        response = self.client.get(self.url("exam_paper", self.item.pk))
+        with pdfplumber.open(BytesIO(response.content)) as document:
+            return "\n".join(page.extract_text() for page in document.pages)
+
+    def test_the_paper_names_week_and_block_only_where_there_are_weeks(self):
+        self.finalise(checked="on")
+        block = self.item.questions.first().objective.block
+        self.assertNotIn(block.title + "\n", self.paper_text())
+        self.course.blocks.filter(pk=block.pk).update(week=2)
+        self.course.week_titles = {"2": "Genes & <cells>"}
+        self.course.save()
+        self.assertEqual(self.paper_text().count(f"Week 2: Genes & <cells> · {block.title}"), 4)
 
     def test_only_the_creator_gets_anywhere(self):
         question = self.item.questions.first()

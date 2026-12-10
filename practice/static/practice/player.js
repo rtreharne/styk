@@ -1,6 +1,6 @@
 // Plays the lecture inside the page, from the moment its link points to. Panopto's own player does
 // the playing and the signing in. Without this script the link opens Panopto in a new tab, and it
-// stays on offer under the player for anyone the player will not sign in.
+// is always on offer under the player.
 (function () {
   var playing = null; // Only one at a time.
 
@@ -29,13 +29,9 @@
 
     var under = document.createElement("p");
     under.className = "small instead";
-    under.append("Trouble signing in? ", link);
+    under.append(link);
     link.className = "";
-    link.textContent = "Open in Panopto";
-    var warning = document.createElement("span");
-    warning.className = "unseen";
-    warning.textContent = ", in a new tab";
-    link.append(warning);
+    link.textContent = "Open in a new tab";
 
     button.addEventListener("click", function () {
       var mine = playing && playing.button === button;

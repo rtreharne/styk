@@ -102,9 +102,15 @@
     <button type="button" class="button" data-copy="share" hidden>Copy</button>
     <span class="small" role="status" data-copied></span>
   </p>
+  <p><label for="embed">To put it on a web page, such as a Canvas page, paste this into the page's HTML editor. It shows a card with a button that opens STYK in a new tab, and a plain link underneath.</label></p>
+  <div class="share">
+    <textarea id="embed" rows="5" readonly>{{ embed_code|force_escape }}</textarea>
+    <button type="button" class="button" data-copy="embed" hidden>Copy embed code</button>
+    <span class="small" role="status" data-copied></span>
+  </div>
   <form method="post" action="{% url 'course_replace_link' course.pk %}">
     {% csrf_token %}
-    <p class="small">If the link has spread too far, replace it. People who have already joined stay.</p>
+    <p class="small">If the link has spread too far, replace it. People who have already joined stay. The embed code changes too, so paste it again.</p>
     <button class="linklike" type="submit">Replace the link</button>
   </form>
   <form method="post" action="{% url 'course_unpublish' course.pk %}">

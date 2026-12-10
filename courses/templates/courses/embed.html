@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% if course %}{{ course.title }}{% else %}Not available{% endif %} · STYK</title>
+<link rel="stylesheet" href="{% static 'web/styk.css' %}">
+</head>
+<body class="card-page">
+<main class="card">
+  <p class="brand">STYK</p>
+  {% if course %}
+  <h1>{{ course.title }}</h1>
+  <p class="small">by {{ course.creator_name }} · {{ course.licence_name }}</p>
+  <p><a class="button" href="{{ join_url }}" target="_blank" rel="noopener">Practise in a new tab</a></p>
+  {% else %}
+  <p>This course is not available.</p>
+  {% endif %}
+</main>
+</body>
+</html>

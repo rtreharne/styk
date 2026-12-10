@@ -1,5 +1,6 @@
 from django import forms
 
+from courses.blocks import by_week
 from exams.models import MOST_QUESTIONS
 
 
@@ -13,8 +14,13 @@ class ExamForm(forms.Form):
 
     def __init__(self, *args, course, **kwargs):
         super().__init__(*args, **kwargs)
-        usable = course.blocks.filter(objectives__isnull=False).distinct().order_by("position", "pk")
+        usable = list(course.blocks.filter(objectives__isnull=False).distinct().order_by("position", "pk"))
         self.fields["blocks"].choices = [(str(b.pk), b.title) for b in usable]
+        # The page draws the boxes itself, week by week.
+        ticked = {str(value) for value in self["blocks"].value() or []}
+        for block in usable:
+            block.ticked = str(block.pk) in ticked
+        self.weeks = by_week(course, usable)
 
 
 class CheckedForm(forms.Form):

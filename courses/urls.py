@@ -60,6 +60,7 @@ urlpatterns = [
         views_creator.reorder_block,
         name="block_move",
     ),
+    path("embed/<slug:token>/", views.embed_card, name="embed_card"),
     path("join/<slug:token>/", views.join, name="join"),
     path("join/<slug:token>/blocks/<int:block_pk>/", views.join_block, name="join_block"),
 ]

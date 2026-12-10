@@ -39,6 +39,14 @@ def allow_lecture_player(response):
     return response
 
 
+def allow_framing(response):
+    """Let other https sites show this page in a frame. Only for a page with nothing to act on."""
+    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY.replace(
+        "frame-ancestors 'none'", "frame-ancestors https:"
+    )
+    return response
+
+
 class ContentSecurityPolicyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

@@ -5,6 +5,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from courses.blocks import week_name
 from courses.templatetags.richtext import has_maths
 from exams import psg, tasks
 from exams.models import Exam
@@ -39,6 +40,21 @@ def in_paper_order(exam):
         return (0, o.block.position, o.block_id, o.position, o.pk, question.pk) if o else (1, question.pk)
 
     return sorted(questions, key=place)
+
+
+def name_sources(course, questions):
+    """Where each question is from: its week and block. Returns whether any of them is in a week.
+
+    Lectures are numbered within a week, so a block's title alone would not say which is meant.
+    """
+    grouped = False
+    for question in questions:
+        block = question.objective.block if question.objective else None
+        in_week = block is not None and block.week is not None
+        grouped = grouped or in_week
+        question.week = week_name(course, block.week) if in_week else ""
+        question.source = " · ".join(filter(None, [question.week, block.title])) if block else ""
+    return grouped
 
 
 def answers(questions):
