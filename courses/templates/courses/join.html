@@ -2,7 +2,7 @@
 {% block title %}Join {{ course.title }}{% endblock %}
 {% block content %}
 <h1>{{ course.title }}</h1>
-<p class="small">by {{ course.creator_name }} · <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a></p>
+<p class="small">by {{ course.creator_name }} · {% if course.licence_url %}<a href="{{ course.licence_url }}" rel="license">{{ course.licence_name }}</a>{% else %}{{ course.licence_name }}{% endif %}</p>
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
 <p>The creator can see how many people have joined and anonymous totals of how the group is doing. They cannot see who you are, or your answers or scores, unless you give them a practice record.</p>
 <p>AI writes the questions and marks written answers. It can make mistakes.</p>

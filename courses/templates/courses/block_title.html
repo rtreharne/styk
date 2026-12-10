@@ -1,0 +1,1 @@
+{# Practise goes straight to a question, so the title is the way to the block's own page. #}{% if block.open %}<a class="quiet" href="{% url 'practise' course.pk block.pk %}">{{ block.title }}</a>{% else %}{{ block.title }}{% endif %}

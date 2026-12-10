@@ -64,6 +64,7 @@
           <button class="linklike" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move objective {{ forloop.counter }} up">Up</button>
           <button class="linklike" name="direction" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move objective {{ forloop.counter }} down">Down</button>
         </form>
+        {% if objective.watch_url %}<a href="{{ objective.watch_url }}" target="_blank" rel="noopener noreferrer" aria-label="Watch objective {{ forloop.counter }} in the lecture, at {{ objective.watch_label }}, in a new tab">Watch {{ objective.watch_label }}</a>{% endif %}
         <a href="{% url 'objective_edit' course.pk unit.pk objective.pk %}" aria-label="Edit objective {{ forloop.counter }}">Edit</a>
         <a href="{% url 'objective_delete' course.pk unit.pk objective.pk %}" aria-label="Delete objective {{ forloop.counter }}">Delete</a>
       </div>

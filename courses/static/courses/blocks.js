@@ -14,6 +14,11 @@
           row.replaceWith(document.adoptNode(now));
           news.textContent = "Drafting has finished for " + now.querySelector("a").textContent;
         });
+        // A closed week sums up its rows, so keep that in step.
+        document.querySelectorAll("[data-week-note]").forEach(function (note) {
+          var now = fresh.getElementById(note.id);
+          if (now) note.textContent = now.textContent;
+        });
       }
     } catch {
       // Offline for a moment: try again.

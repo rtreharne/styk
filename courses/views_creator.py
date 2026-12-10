@@ -12,9 +12,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from courses.blocks import add_block, move_block
+from courses.blocks import add_block, by_week, move_block, order_by_week
 from courses.forms import AddBlockForm, BlockForm, CourseForm, PublishForm
-from courses.models import LICENCE_NAME, LICENCE_URL, Course
+from courses.models import Course
 from drafting.start import CannotStart, start
 from practice.reports import reported_questions_by_block
 
@@ -38,6 +38,24 @@ def creator_only(view):
     return wrapped
 
 
+def _week_note(blocks):
+    """What a closed week says about itself, so that nothing needing the creator is hidden."""
+    drafting = sum(block.drafting for block in blocks)
+    failed = sum(bool(block.failure) for block in blocks)
+    unpublished = sum(not block.published_at and not block.drafting for block in blocks)
+    reported = sum(block.reported for block in blocks)
+    parts = [f"{len(blocks)} block{'' if len(blocks) == 1 else 's'}"]
+    if drafting:
+        parts.append(f"{drafting} being drafted")
+    if failed:
+        parts.append(f"drafting failed for {failed}")
+    if unpublished:
+        parts.append(f"{unpublished} not published")
+    if reported:
+        parts.append(f"{reported} reported question{'' if reported == 1 else 's'}")
+    return " · ".join(parts)
+
+
 def manage_page(request, course, block_form=None, publish_form=None):
     # Ordered here: a model's default ordering is dropped from a query that groups, as this one does.
     blocks = list(course.blocks.annotate(objective_count=Count("objectives")).order_by("position", "pk"))
@@ -49,17 +67,19 @@ def manage_page(request, course, block_form=None, publish_form=None):
         block.failure = ""
         if job and (job.status == "failed" or job.is_lost):
             block.failure = job.message or "Drafting stopped unexpectedly. Please try again."
+    weeks = by_week(course, blocks)
+    for week in weeks:
+        week["note"] = _week_note(week["blocks"])
     return render(
         request,
         "courses/manage.html",
         {
             "course": course,
             "blocks": blocks,
-            "block_form": block_form or AddBlockForm(),
-            "publish_form": publish_form or PublishForm(),
+            "weeks": weeks,
+            "block_form": block_form or AddBlockForm(course=course),
+            "publish_form": publish_form or PublishForm(course=course),
             "share_url": request.build_absolute_uri(reverse("join", args=[course.share_token])),
-            "licence_name": LICENCE_NAME,
-            "licence_url": LICENCE_URL,
         },
     )
 
@@ -109,7 +129,7 @@ def publish(request, course):
     # The page itself says why; the publish form is not offered.
     if course.taken_down_at:
         return redirect("course", pk=course.pk)
-    form = PublishForm(request.POST)
+    form = PublishForm(request.POST, course=course)
     valid = form.is_valid()
     if not course.blocks.exists():
         form.add_error(None, "Add at least one block before publishing.")
@@ -147,7 +167,7 @@ def create_block(request, course):
     if int(request.META.get("CONTENT_LENGTH") or 0) > settings.FILE_UPLOAD_MAX_MEMORY_SIZE:
         messages.error(request, "The file is larger than 15 MB.")
         return redirect("course", pk=course.pk)
-    form = AddBlockForm(request.POST, request.FILES)
+    form = AddBlockForm(request.POST, request.FILES, course=course)
     if not form.is_valid():
         return manage_page(request, course, block_form=form)
     given = form.cleaned_data
@@ -169,11 +189,16 @@ def create_block(request, course):
 @require_http_methods(["GET", "POST"])
 def edit_block(request, course, block_pk):
     block = get_object_or_404(course.blocks, pk=block_pk)
+    block.course = course
     form = BlockForm(request.POST or None, instance=block)
     if form.is_valid():
         # The creator's name for it stands, whatever is drafted next.
-        form.instance.untitled = False
+        if "title" in form.changed_data:
+            form.instance.untitled = False
         form.save()
+        form.save_week_title()
+        if "week" in form.changed_data:
+            order_by_week(course)
         return redirect("course", pk=course.pk)
     return render(request, "courses/form.html", {"form": form, "heading": "Rename block"})
 

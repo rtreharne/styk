@@ -6,7 +6,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from courses.models import LICENCE_NAME, LICENCE_URL, Block, Course, Membership
+from courses.blocks import by_week
+from courses.models import Block, Course, Membership
 from courses.views_creator import manage_page
 from practice.scoring import block_score, course_score
 from practice.views_student import open_next
@@ -47,16 +48,18 @@ def student_page(request, course, preview=False):
         block.score = block_score(request.user, block) if block.open else None
         if block.score:
             scores.append(block.score)
+    weeks = by_week(course, blocks)
+    # Coming back from a block, its week is already open.
+    for week in weeks:
+        week["open"] = any(str(block.pk) == request.GET.get("block") for block in week["blocks"])
     return render(
         request,
         "courses/course.html",
         {
             "course": course,
             "preview": preview,
-            "blocks": blocks,
+            "weeks": weeks,
             "course_percent": round(course_score(scores) * 100) if scores else None,
-            "licence_name": LICENCE_NAME,
-            "licence_url": LICENCE_URL,
         },
     )
 
@@ -77,11 +80,7 @@ def join(request, token):
         Membership.objects.get_or_create(course=course, user=request.user)
         messages.success(request, "You have joined the course.")
         return redirect("course", pk=course.pk)
-    return render(
-        request,
-        "courses/join.html",
-        {"course": course, "licence_name": LICENCE_NAME, "licence_url": LICENCE_URL},
-    )
+    return render(request, "courses/join.html", {"course": course})
 
 
 @require_GET

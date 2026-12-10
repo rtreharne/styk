@@ -1,6 +1,7 @@
 {% extends "web/base.html" %}
 {% load static richtext %}
 {% block title %}Question{% endblock %}
+{% block back %}{% include "practice/back.html" %}{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
 <ul class="standing" aria-label="Your scores for this block">
@@ -9,10 +10,12 @@
   {% endfor %}
 </ul>
 {% include "practice/chain.html" %}
+{% if changed %}<p class="warning" role="status">The creator has changed this block's objectives or what they ask for, so your score has been recalculated.</p>{% endif %}
 
 {% if serving.submitted_at %}
   <h1>{% if serving.correct %}Correct{% else %}Not correct{% endif %}</h1>
   <div class="stem">{{ question.stem|rich }}</div>
+  {% include "practice/watch.html" %}
   {% if is_written %}
     <h2>Your answer</h2>
     <p class="answer">{{ serving.response }}</p>
@@ -71,6 +74,7 @@
   <form method="post" data-question="{% url 'question_left' serving.pk %}"{% if away_counts %} data-away{% endif %}>
     {% csrf_token %}
     <div class="stem" id="stem">{{ question.stem|rich }}</div>
+    {% include "practice/watch.html" %}
     {% if is_written %}
     <p><label for="answer">Your answer, in a sentence or three</label></p>
     <textarea id="answer" name="answer" rows="6" maxlength="{{ max_chars }}" required aria-describedby="stem"

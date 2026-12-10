@@ -3,16 +3,20 @@
 {% block title %}{{ course.title }}{% endblock %}
 {% block content %}
 <h1>{{ course.title }}</h1>
-<p class="small">by {{ course.creator_name }} · <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a></p>
+<p class="small">by {{ course.creator_name }} · {% if course.licence_url %}<a href="{{ course.licence_url }}" rel="license">{{ course.licence_name }}</a>{% else %}{{ course.licence_name }}{% endif %}</p>
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
 {% if course_percent is not None %}<p><strong>Your course score: {{ course_percent }}%</strong>{% if not preview %} · <a href="{% url 'course_records' course.pk %}">Practice record</a>{% endif %}</p>{% endif %}
-{% for block in blocks %}
+{% for week in weeks %}
+{% if week.number is not None %}<details class="week"{% if week.open %} open{% endif %}>
+<summary><h2>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}</span></summary>
+{% elif weeks|length > 1 %}<h2>Not in a week</h2>{% endif %}
+{% for block in week.blocks %}
 <section class="unit" aria-labelledby="block-{{ block.pk }}">
-  <h2 id="block-{{ block.pk }}">{{ block.title }}</h2>
+  {% if week.number is not None or weeks|length > 1 %}<h3 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h3>{% else %}<h2 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h2>{% endif %}
   {% if block.open %}
     {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
     <p class="small">Score {{ block.score.percents.overall }}% · Coverage {{ block.score.percents.coverage }}%</p>
-    <p class="go"><a class="button" href="{% url 'practise' course.pk block.pk %}" aria-label="Practise {{ block.title }}">Practise</a></p>
+    <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
     {% with count=block.objectives.all|length %}
     <details>
       <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
@@ -24,6 +28,8 @@
     <p class="small">{% if preview %}No objectives yet.{% else %}Not ready yet.{% endif %}</p>
   {% endif %}
 </section>
+{% endfor %}
+{% if week.number is not None %}</details>{% endif %}
 {% empty %}
 <p>No blocks yet.</p>
 {% endfor %}

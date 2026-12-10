@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
+from drafting.captions import MARKER
 from drafting.science import looks_mathematical
 from drafting.verbatim import Source
 from llm import client
@@ -35,6 +36,15 @@ class Draft(BaseModel):
     objectives: list[DraftObjective]
 
 
+class CaptionObjective(DraftObjective):
+    marker: int
+
+
+class CaptionDraft(BaseModel):
+    title: str
+    objectives: list[CaptionObjective]
+
+
 class Rewrites(BaseModel):
     passages: list[str]
 
@@ -57,6 +67,14 @@ SYSTEM = (
     "each with its language. Otherwise leave it empty.\n"
     "Never copy sentences or code blocks from the material.\n" + BRITISH
 )
+CAPTIONS = (
+    "The material is a transcript of a recorded lecture, made by speech recognition. Expect mis-heard "
+    "words: use the correct subject term where it is plain what was meant, and leave out what you cannot "
+    "make sense of. Ignore chatter, assessment arrangements and anything students ask or say about "
+    "themselves.\n"
+    "Markers such as [#12] appear about once a minute. For each objective give marker: the number of the "
+    "marker just before the lecturer starts teaching it."
+)
 REWRITE_SYSTEM = (
     "Each passage repeats its source too closely. Rewrite every one in completely different words "
     "and sentence structure, keeping the facts; use a different original example for any code. "
@@ -76,11 +94,16 @@ class Result:
     objectives: list  # of (objective, notes) pairs
     removed: int = 0
     title: str = ""
+    # For captions: the marker named for each objective, in step with `objectives`.
+    markers: list = None
 
 
-def draft_block(text, payer, pdf=None, pdf_pages=0):
-    """`pdf` is the file itself, sent instead of its text when the creator asked for that."""
-    system = SYSTEM
+def draft_block(text, payer, pdf=None, pdf_pages=0, captions=False):
+    """`pdf` is the file itself, sent instead of its text when the creator asked for that.
+
+    `captions` is a lecture's transcript with numbered markers (drafting/captions.py).
+    """
+    system = SYSTEM + ("\n" + CAPTIONS if captions else "")
     if pdf or looks_mathematical(text):
         system += "\n" + MATHS
     if pdf:
@@ -91,21 +114,23 @@ def draft_block(text, payer, pdf=None, pdf_pages=0):
         # The material cannot close its own wrapper.
         material = text.replace("</material>", "</ material>")
         user = f"<material>\n{material}\n</material>"
-    reply = client.ask("draft", system=system, user=user, schema=Draft, payer=payer, max_tokens=16_000,
-                       pdf=pdf, pdf_pages=pdf_pages, timeout=240 if pdf else 120)
+    reply = client.ask("draft", system=system, user=user, schema=CaptionDraft if captions else Draft,
+                       payer=payer, max_tokens=16_000, pdf=pdf, pdf_pages=pdf_pages, timeout=240 if pdf else 120)
+    drafted = [o for o in reply.objectives[:MAX_OBJECTIVES] if o.objective.strip()]
     objectives = [
         (o.objective.strip()[:MAX_OBJECTIVE_CHARS],
          [n.strip()[:MAX_NOTE_CHARS] for n in o.notes[:MAX_NOTES] if n.strip()]
          + [_fenced(e) for e in o.code_examples[:MAX_EXAMPLES] if e.code.strip()])
-        for o in reply.objectives[:MAX_OBJECTIVES]
-        if o.objective.strip()
+        for o in drafted
     ]
-    result = _without_copying(objectives, Source(text), payer)
+    markers = [o.marker if captions else None for o in drafted]
+    source = Source(MARKER.sub(" ", text) if captions else text)
+    result = _without_copying(objectives, source, payer, markers)
     result.title = " ".join(re.sub(r"[`$*#\\]", "", reply.title).split())[:MAX_TITLE_CHARS]
     return result
 
 
-def _without_copying(objectives, source, payer):
+def _without_copying(objectives, source, payer, markers):
     """Rewrite copied passages once; drop any that still copy. Nothing copied is ever kept."""
     passages = [p for objective, notes in objectives for p in (objective, *notes)]
     copied = list(dict.fromkeys(p for p in passages if source.is_copied_by(p)))
@@ -123,8 +148,8 @@ def _without_copying(objectives, source, payer):
                 new = new.strip()[:MAX_NOTE_CHARS]
                 replacements[old] = new if new and not source.is_copied_by(new) else None
 
-    result = Result([])
-    for objective, notes in objectives:
+    result = Result([], markers=[])
+    for (objective, notes), marker in zip(objectives, markers):
         kept = [replacements.get(n, n) for n in notes]
         result.removed += kept.count(None)
         kept = [n for n in kept if n is not None]
@@ -133,6 +158,7 @@ def _without_copying(objectives, source, payer):
             result.removed += 1
             continue
         result.objectives.append((objective[:MAX_OBJECTIVE_CHARS], kept))
+        result.markers.append(marker)
     if not result.objectives:
         raise client.ModelError("nothing usable")
     return result

@@ -29,6 +29,16 @@ CONTENT_SECURITY_POLICY = "; ".join([
 ])
 
 
+def allow_lecture_player(response):
+    """Let this one page show a recorded lecture in Panopto's player, the one thing from elsewhere."""
+    response.headers["Content-Security-Policy"] = (
+        CONTENT_SECURITY_POLICY + "; frame-src https://*.panopto.eu https://*.panopto.com"
+    )
+    # The player signs students in with a window of its own, which has to be able to report back.
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    return response
+
+
 class ContentSecurityPolicyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

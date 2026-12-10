@@ -1,5 +1,7 @@
 """Keeping a course's blocks in order."""
 
+from itertools import groupby
+
 from django.db import transaction
 from django.db.models import Max
 
@@ -12,6 +14,27 @@ def _lock(course):
     Course.objects.select_for_update().get(pk=course.pk)
 
 
+def by_week(course, blocks):
+    """Blocks, already in order, as the groups the course pages show."""
+    return [
+        {"number": week, "title": course.week_titles.get(str(week), ""), "blocks": list(group)}
+        for week, group in groupby(blocks, key=lambda block: block.week)
+    ]
+
+
+@transaction.atomic
+def order_by_week(course):
+    """Keep each week's blocks together, in week order, with those in no week last.
+
+    Every list of blocks is ordered by position, so this is all that grouping them needs.
+    """
+    _lock(course)
+    ordered = sorted(course.blocks.all(), key=lambda b: (b.week is None, b.week or 0, b.position, b.pk))
+    for position, item in enumerate(ordered, start=1):
+        item.position = position
+    course.blocks.bulk_update(ordered, ["position"])
+
+
 @transaction.atomic
 def add_block(course, title):
     """An empty title waits for drafting to supply one."""
@@ -22,12 +45,12 @@ def add_block(course, title):
 
 @transaction.atomic
 def move_block(course, block, step):
-    """Swap a block with its neighbour; step is -1 (up) or 1 (down)."""
+    """Swap a block with its neighbour in the same week; step is -1 (up) or 1 (down)."""
     _lock(course)
     ordered = list(course.blocks.all())
     index = next(i for i, b in enumerate(ordered) if b.pk == block.pk)
     other = index + step
-    if not 0 <= other < len(ordered):
+    if not 0 <= other < len(ordered) or ordered[other].week != ordered[index].week:
         return
     ordered[index], ordered[other] = ordered[other], ordered[index]
     for position, item in enumerate(ordered, start=1):

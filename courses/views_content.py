@@ -47,7 +47,7 @@ def _render_block(request, course, block, upload_form=None):
                 looks_mathematical(f"{o.text}\n{o.notes}") for o in objectives),
             "job": job,
             "drafting": bool(job and job.is_active),
-            "upload_form": upload_form or UploadForm(),
+            "upload_form": upload_form or UploadForm(course=course),
             "reported": reported_questions_by_block(course).get(block.pk, 0),
         },
     )
@@ -66,7 +66,7 @@ def block_page(request, course, block_pk):
 @require_POST
 def upload(request, course, block_pk):
     block = _block(course, block_pk)
-    form = UploadForm(request.POST, request.FILES)
+    form = UploadForm(request.POST, request.FILES, course=course)
     # An oversized file is discarded as it arrives, so say why it is missing.
     if int(request.META.get("CONTENT_LENGTH") or 0) > settings.FILE_UPLOAD_MAX_MEMORY_SIZE:
         messages.error(request, "The file is larger than 15 MB.")

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from courses import views, views_content, views_creator, views_preview
+from courses import views, views_content, views_creator, views_import, views_preview
 
 urlpatterns = [
     path("courses/", views.dashboard, name="dashboard"),
@@ -17,6 +17,7 @@ urlpatterns = [
     path("courses/<int:pk>/preview/start/<int:block_pk>/", views_preview.start, name="preview_block_start"),
     path("courses/<int:pk>/preview/reset/", views_preview.reset, name="preview_reset"),
     path("courses/<int:pk>/blocks/", views_creator.create_block, name="block_new"),
+    path("courses/<int:pk>/import/", views_import.import_captions, name="import_captions"),
     path("courses/<int:pk>/blocks/<int:block_pk>/", views_content.block_page, name="block"),
     path("courses/<int:pk>/blocks/<int:block_pk>/rename/", views_creator.edit_block, name="block_edit"),
     path("courses/<int:pk>/blocks/<int:block_pk>/upload/", views_content.upload, name="block_upload"),

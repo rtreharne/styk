@@ -1,14 +1,17 @@
 """Run one drafting job. The upload is deleted however it ends."""
 
+import json
 import logging
 
 from django.db import transaction
+from django.utils import timezone
 
 from courses.models import Block, Objective
+from courses.templatetags.richtext import maths_problem
 from drafting import fetch, uploads
 from drafting.draft import draft_block
 from drafting.extraction import ExtractionError, extract, pdf
-from drafting.models import DraftJob
+from drafting.models import CAPTIONS, DraftJob
 from drafting.science import looks_mathematical
 from llm import budget, client
 
@@ -20,6 +23,7 @@ MESSAGES = {
     "creator": "You have used your drafting allowance for this month.",
 }
 FAILED = "Drafting did not work. Nothing has changed; please try again."
+NOT_PUBLISHED = "Not published: some maths does not display. Correct it, then publish."
 # More pages than this would make the prompt long enough for the model's higher price.
 MOST_PDF_PAGES_SENT = 20
 TOO_MANY_PAGES = f"A whole PDF can be sent only up to {MOST_PDF_PAGES_SENT} pages. Split it, one block per part."
@@ -46,8 +50,16 @@ def run(job_id):
 
 def _run(job):
     course = job.block.course
+    payer = budget.Payer(course=course, creator=course.creator)
+    moments = None
     try:
         data, kind = uploads.read(job.pk), job.kind
+        if kind == CAPTIONS:
+            # Made ready when imported: the marked transcript, and the link for each marker.
+            lecture = json.loads(data)
+            moments = lecture["moments"]
+            result = draft_block(lecture["text"], payer, captions=True)
+            return _done(job, result, [], moments)
         if kind == "url":
             # What waits in the memory-only folder is the address; the page is only ever held in memory.
             data, kind = fetch.fetch(data.decode())
@@ -60,7 +72,7 @@ def _run(job):
             if pages > MOST_PDF_PAGES_SENT:
                 return _finish(job.pk, DraftJob.Status.FAILED, TOO_MANY_PAGES)
             whole = {"pdf": data, "pdf_pages": pages}
-        result = draft_block(extracted.text, budget.Payer(course=course, creator=course.creator), **whole)
+        result = draft_block(extracted.text, payer, **whole)
     except (ExtractionError, fetch.FetchError) as error:
         return _finish(job.pk, DraftJob.Status.FAILED, str(error))
     except budget.BudgetExceeded as error:
@@ -76,17 +88,27 @@ def _run(job):
     warnings = list(extracted.warnings)
     if kind == "pdf" and not send_pdf and looks_mathematical(extracted.text):
         warnings.append(GARBLED)
+    _done(job, result, warnings, title=extracted.title or result.title)
+
+
+def _done(job, result, warnings, moments=None, title=""):
     if result.removed:
         warnings.append(f"Left out {result.removed} passage(s) that repeated your material word for word.")
-    _replace_objectives(job.block_id, result.objectives, extracted.title or result.title)
+    links = [moments[n - 1] if moments and 0 < n <= len(moments) else ("", "")
+             for n in (result.markers if moments else [0] * len(result.objectives))]
+    publish = job.publish
+    if publish and any(maths_problem(text, "\n\n".join(notes)) for text, notes in result.objectives):
+        publish = False
+        warnings.append(NOT_PUBLISHED)
+    _replace_objectives(job.block_id, result.objectives, title, links, publish)
     _finish(job.pk, DraftJob.Status.DONE, "\n".join(warnings))
 
 
 @transaction.atomic
-def _replace_objectives(block_id, objectives, title):
-    # A new draft is unpublished until the creator has looked at it.
+def _replace_objectives(block_id, objectives, title, links, publish):
+    # A new draft is unpublished until the creator has looked at it, unless they chose otherwise.
     block = Block.objects.select_for_update().get(pk=block_id)
-    block.published_at = None
+    block.published_at = timezone.now() if publish else None
     # Only a block the creator left unnamed is named for them.
     if block.untitled and title:
         block.title, block.untitled = title, False
@@ -94,8 +116,9 @@ def _replace_objectives(block_id, objectives, title):
     block.objectives_changed()
     block.objectives.all().delete()
     Objective.objects.bulk_create(
-        Objective(block=block, text=text, notes="\n\n".join(notes), position=position)
-        for position, (text, notes) in enumerate(objectives, start=1)
+        Objective(block=block, text=text, notes="\n\n".join(notes), position=position,
+                  watch_url=url, watch_label=label)
+        for position, ((text, notes), (url, label)) in enumerate(zip(objectives, links), start=1)
     )
 
 

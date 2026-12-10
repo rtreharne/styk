@@ -44,7 +44,8 @@ In:
 
 - Sign-in with Google or GitHub.
 - Creating courses, publishing them, and sharing them by link.
-- Free, openly licensed courses only.
+- Free courses only, openly licensed unless the creator chooses otherwise.
+- Importing recorded lectures from their captions, a block each, grouped by week.
 - Paper exams: a creator prints a question paper and marks it with Print Scan Grade.
 - Practice with MCQ, MAQ and WAQ questions, with scores.
 - Branding a course with its creator's colours, fonts and logo.
@@ -109,6 +110,37 @@ scrolling (owner, December 2026). `creator_only` supplies it, so use that decora
 Good objectives are specific, assessable by MCQ, MAQ or WAQ, grounded in the material,
 non-overlapping, and few enough for a student to cover (aim for about 4 to 8 per block).
 
+## Weeks and recorded lectures
+
+Owner, December 2026. Code: `drafting/captions.py`, `courses/views_import.py`.
+
+- A block may belong to a **week** (0 to 60), and a week may have a title. Positions are kept in
+  week order (`courses/blocks.py`), so use `order_by_week` after changing a week. Moving up or down
+  stays within the week.
+- On the course pages each week is **collapsible and closed by default** (owner, December 2026).
+  Blocks in no week stay open. A closed week on the creator's page says what needs attention.
+- **Practise** on the course page opens a question directly (owner, December 2026). The block page
+  (scores, objectives, sprint, sharing) is reached by the block's title. While a first question is
+  being written, only the wait is shown.
+- Question and block pages have an **"All blocks"** button that stays at the top while scrolling
+  (owner, December 2026). It returns to the course with that block's week open.
+- **Import:** `index.csv` (Week, Lecture, Title, Caption file, Panopto link, optional Week title)
+  and `.srt` files. Each lecture becomes a block and is drafted. Captions are uploads: memory-only,
+  deleted after drafting, never logged. Importing again adds only what is missing.
+- The import may **publish blocks without review** (and the course), ticked by default. This is the
+  one exception to step 5 above. No questions are written: that still waits for students.
+- Drafting names the transcript marker where each objective is taught; code turns it into a Panopto
+  link and time (`Objective.watch_url`). Only Panopto viewer links are accepted.
+- Questions and the block page offer **"Watch this in the lecture"**. It plays **in the page** in
+  Panopto's own player (owner, December 2026), with a link to Panopto in a new tab underneath.
+  Looking there is invited, so it does not count as leaving the question. Not offered in sprints or
+  exams.
+- The player is the only thing loaded from elsewhere, and only when pressed. Only pages that offer it
+  get a `frame-src` for Panopto and `Cross-Origin-Opener-Policy: same-origin-allow-popups`
+  (`web.middleware.allow_lecture_player`); without the latter, Panopto's sign-in window cannot
+  report back.
+- Students need their own Panopto permission; STYK does not check it.
+
 ## Copyright and licensing
 
 **STYK must not store uploaded material.** Only objectives, notes and questions are kept.
@@ -122,14 +154,16 @@ non-overlapping, and few enough for a student to cover (aim for about 4 to 8 per
   source before the source is deleted. Do not keep figures or images.
 - Questions are generated from the notes, so notes must be detailed enough to support them.
 - To rebuild a block from its original, the creator uploads again.
-- Published courses are licensed **CC BY-NC-SA 4.0**: others may copy and adapt with credit, not
-  sell, and must share on the same terms. Record the creator and licence on every course.
+- Published courses are licensed **CC BY-NC-SA 4.0** by default: others may copy and adapt with
+  credit, not sell, and must share on the same terms. A creator may instead mark a course **all
+  rights reserved** (owner, December 2026), changeable only while it is unpublished. Such a course
+  cannot be copied. Record the creator and licence on every course.
 - Provide a way to report infringing content, and to take a course down quickly.
 - Deleting uploads lowers copyright risk but does not remove it. Do not describe it as a guarantee.
 
 ## Copying courses
 
-- Any signed-in user with a course's link can copy it, edit the copy and share it.
+- Any signed-in user with an openly licensed course's link can copy it, edit the copy and share it.
 - A copy takes the blocks, objectives, notes and questions. It does not take students, attempts,
   scores, flags or branding.
 - A copy credits the original and its creator, shows what it was adapted from, and keeps

@@ -13,6 +13,7 @@ from courses.models import Block
 from practice import answers, history, marking, scoring, selection, sprint, stock, written
 from practice.models import Progress, Report, Serving
 from practice.needs import needs
+from web.middleware import allow_lecture_player
 
 
 def _member_block(user, course_pk, block_pk):
@@ -37,6 +38,10 @@ def _member_block(user, course_pk, block_pk):
 
 def previewing(user, course):
     return course.creator_id == user.pk
+
+
+def _course_home(block, preview):
+    return reverse("course_preview" if preview else "course", args=[block.course_id])
 
 
 def _own_serving(user, serving_pk):
@@ -70,12 +75,13 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
     # A preview writes nothing for sprints, which it leaves out.
     if right >= sprint.NEARLY and not preview:
         stock.request(block)
-    return render(request, "practice/overview.html", {
+    score = scoring.block_score(request.user, block)
+    response = render(request, "practice/overview.html", {
         "course": block.course,
         "preview": preview,
-        "course_home": reverse("course_preview" if preview else "course", args=[block.course_id]),
+        "course_home": _course_home(block, preview),
         "unit": block,
-        "score": scoring.block_score(request.user, block),
+        "score": score,
         "changed": _score_changed(request.user, block),
         "several": any(sum(need) > 1 for need in needs(block, block.objectives.all()).values()),
         "open": selection.open_serving(request.user, block),
@@ -89,6 +95,9 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
         "share_url": request.build_absolute_uri(
             reverse("join_block", args=[block.course.share_token, block.pk])),
     })
+    if any(item.objective.watch_url for item in score.objectives):
+        allow_lecture_player(response)
+    return response
 
 
 @login_required
@@ -152,9 +161,12 @@ def question(request, serving_pk):
             Serving.objects.filter(pk=serving.pk).update(viewed_at=timezone.now())
         serving.refresh_from_db()
     preview = previewing(request.user, block.course)
-    return render(request, "practice/question.html", {
+    response = render(request, "practice/question.html", {
         "course": block.course,
         "preview": preview,
+        "course_home": _course_home(block, preview),
+        # Told here too, as practising now starts without passing the block's page.
+        "changed": _score_changed(request.user, block),
         "edit_url": _edit_url(block, serving.question) if preview else "",
         "unit": block,
         "serving": serving,
@@ -179,6 +191,9 @@ def question(request, serving_pk):
         "history": history.chain(request.user, block, current=serving),
         "has_open": selection.open_serving(request.user, block) is not None,
     })
+    if serving.objective.watch_url:
+        allow_lecture_player(response)
+    return response
 
 
 @login_required

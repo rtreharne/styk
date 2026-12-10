@@ -1,6 +1,6 @@
 from django import forms
 
-from courses.models import LICENCE_NAME, Block, Course, Objective
+from courses.models import Block, Course, Objective
 from courses.validators import MATHS_HELP, maths
 from drafting.extraction import READERS
 from drafting.fetch import FetchError, check_address
@@ -11,13 +11,14 @@ class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
         fields = ["title", "description", "half_life_days", "written_answers", "written_every", "calculations",
-                  "conceptual_needed", "numerical_needed"]
+                  "conceptual_needed", "numerical_needed", "licence"]
         labels = {"description": "Description (optional)", "half_life_days": "Coverage half-life in days",
                   "written_answers": "Ask written-answer questions (each block can override this)",
                   "written_every": "How often to ask a written-answer question",
                   "calculations": "Include calculations",
                   "conceptual_needed": "Conceptual right answers each objective needs",
-                  "numerical_needed": "Numerical right answers each objective needs"}
+                  "numerical_needed": "Numerical right answers each objective needs",
+                  "licence": "Sharing terms"}
         help_texts = {
             "half_life_days": "How long until a right answer is worth half as much coverage. Leave empty to turn fading off.",
             "written_every": "At most this often, and never two in a row. It applies where written answers are on.",
@@ -34,6 +35,18 @@ class CourseForm(forms.ModelForm):
         self.fields["written_every"].required = False
         self.fields["conceptual_needed"].required = False
         self.fields["numerical_needed"].required = False
+        licence = self.fields["licence"]
+        licence.required = False
+        # No "---------" choice: it is always one or the other.
+        licence.choices = Course._meta.get_field("licence").choices
+        if self.instance.is_published:
+            licence.disabled = True
+            licence.help_text = "Unpublish the course to change this."
+        else:
+            licence.help_text = "An open licence cannot be withdrawn from people who already have a copy."
+
+    def clean_licence(self):
+        return self.cleaned_data["licence"] or self.instance.licence
 
     def clean_conceptual_needed(self):
         number = self.cleaned_data["conceptual_needed"]
@@ -55,10 +68,29 @@ class CourseForm(forms.ModelForm):
 
 
 class BlockForm(forms.ModelForm):
+    week_title = forms.CharField(required=False, max_length=120, label="Title for that week (optional)",
+                                 help_text="Shown above all the blocks of the week.")
+
     class Meta:
         model = Block
-        fields = ["title"]
-        labels = {"title": "Block title"}
+        fields = ["title", "week"]
+        labels = {"title": "Block title", "week": "Week (optional)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["week_title"].initial = self.instance.course.week_titles.get(str(self.instance.week), "")
+
+    def save_week_title(self):
+        """Typing a title names the week. Emptying the box unnames it, unless the block has just moved."""
+        week, title = self.cleaned_data["week"], self.cleaned_data["week_title"].strip()
+        course = self.instance.course
+        if week is None:
+            return
+        if title:
+            course.week_titles[str(week)] = title
+        elif "week" not in self.changed_data:
+            course.week_titles.pop(str(week), None)
+        course.save(update_fields=["week_titles"])
 
 
 class AddBlockForm(forms.Form):
@@ -73,14 +105,15 @@ class AddBlockForm(forms.Form):
         widget=forms.TextInput(attrs={"inputmode": "url", "placeholder": "https://"}),
     )
     title = forms.CharField(required=False, max_length=200, label="Title (leave empty to have one written)")
-    rights = forms.BooleanField(
-        required=False,
-        label=f"I have the right to use this material and to share what is made from it openly under {LICENCE_NAME}",
-    )
+    rights = forms.BooleanField(required=False)
     whole_pdf = forms.BooleanField(
         required=False,
         label="This PDF has equations (sends the whole file, pictures included; 20 pages at most)",
     )
+
+    def __init__(self, *args, course, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rights"].label = course.rights_wording
 
     def clean_material(self):
         upload = self.cleaned_data["material"]
@@ -119,10 +152,11 @@ class NeedsForm(forms.Form):
 
 
 class PublishForm(forms.Form):
-    agree = forms.BooleanField(
-        label=f"I have the right to share this course, and I publish it under {LICENCE_NAME}",
-        error_messages={"required": "Tick the box to publish."},
-    )
+    agree = forms.BooleanField(error_messages={"required": "Tick the box to publish."})
+
+    def __init__(self, *args, course, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["agree"].label = course.publish_wording
 
 
 class ObjectiveForm(forms.ModelForm):

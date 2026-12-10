@@ -7,10 +7,15 @@ if (form) {
   const why = notice.querySelector("[data-why]");
   const words = { left: "you left the question", clipboard: "something was copied, cut, pasted or dropped" };
   let submitting = false;
+  // Looking something up in the lecture is invited, so it is not leaving the question.
+  let watching = false;
+
+  // A lecture played here takes the focus, and signs in with a window of its own: neither is leaving.
+  const inPlayer = () => Boolean(document.activeElement && document.activeElement.matches("iframe[data-player]"));
 
   const record = (reason) => {
     // Submitting also unloads the page, and is not leaving.
-    if (submitting) return;
+    if (submitting || (reason === "left" && (watching || inPlayer()))) return;
     const body = new FormData();
     body.append("csrfmiddlewaretoken", token);
     body.append("reason", reason);
@@ -23,10 +28,15 @@ if (form) {
   };
 
   form.addEventListener("submit", () => { submitting = true; });
+  for (const link of document.querySelectorAll("[data-lecture]")) {
+    link.addEventListener("click", () => { watching = true; });
+  }
+  window.addEventListener("focus", () => { watching = false; });
   // Leaving the page only matters while the server says so.
   if ("away" in form.dataset) {
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") record("left"); });
-    window.addEventListener("blur", () => record("left"));
+    // After a moment, by which time the player has the focus if that is where it went.
+    window.addEventListener("blur", () => setTimeout(() => record("left")));
     window.addEventListener("pagehide", () => record("left"));
   }
   for (const type of ["copy", "cut", "paste", "drop"]) document.addEventListener(type, () => record("clipboard"));

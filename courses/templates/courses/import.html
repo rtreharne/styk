@@ -1,0 +1,19 @@
+{% extends "web/base.html" %}
+{% block title %}Import lectures: {{ course.title }}{% endblock %}
+{% block content %}
+<h1>Import lectures</h1>
+<p>Each lecture becomes a block, grouped by week, with its learning objectives and notes. Students get a link from each question to the moment in the recording.</p>
+<form method="post" class="stack" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.files.errors }}
+  <p><label for="{{ form.files.id_for_label }}">{{ form.files.label }}</label><br>{{ form.files }}</p>
+  {{ form.rights.errors }}
+  <p class="check">{{ form.rights }} <label for="{{ form.rights.id_for_label }}">{{ form.rights.label }}</label></p>
+  <p class="check">{{ form.publish }} <label for="{{ form.publish.id_for_label }}">{{ form.publish.label }}</label></p>
+  <button class="button" type="submit">Import</button>
+</form>
+<p class="small"><code>index.csv</code> has a row for each recording, with the columns Week, Lecture, Title, Caption file and Panopto link, and optionally Week title. Rows with the same week and lecture make one block. Importing again adds only lectures that are not there yet.</p>
+<p class="small">STYK does not keep the captions, only the links and times. The text is sent to Anthropic's Claude to draft the objectives and notes. Captions made by software mis-hear words, so check what is drafted.</p>
+<p class="small">Students need their own permission to open the recordings. Questions are not written now, only as students practise.</p>
+{% endblock %}

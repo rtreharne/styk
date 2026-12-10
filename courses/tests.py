@@ -44,13 +44,16 @@ class CreatingTests(CourseTestCase):
         self.assertEqual((course.creator, course.is_published), (self.stranger, False))
         self.assertEqual(course.licence, "CC-BY-NC-SA-4.0")
 
-    def test_creator_and_licence_cannot_be_posted(self):
+    def test_creator_and_made_up_licences_cannot_be_posted(self):
         self.client.force_login(self.creator)
+        token = self.course.share_token
+        # Only the two listed licences are accepted.
+        self.assertContains(self.client.post(self.page("course_edit"), {"title": "Mine", "licence": "mine"}),
+                            "Select a valid choice")
         self.client.post(
             self.page("course_edit"),
-            {"title": "Renamed", "licence": "mine", "creator": self.stranger.pk, "share_token": "x"},
+            {"title": "Renamed", "creator": self.stranger.pk, "share_token": "x"},
         )
-        token = self.course.share_token
         self.course.refresh_from_db()
         self.assertEqual(
             (self.course.title, self.course.licence, self.course.creator, self.course.share_token),

@@ -41,8 +41,12 @@
 <p class="small">A block is a unit of teaching, such as a lecture or workshop.</p>
 <p class="unseen" role="status" data-block-news></p>
 {% if blocks %}
+{% for week in weeks %}
+{% if week.number is not None %}<details class="week">
+<summary><h3>Week {{ week.number }}{% if week.title %}: {{ week.title }}{% endif %}</h3> <span class="small" id="week-{{ week.number }}-note" data-week-note>{{ week.note }}</span></summary>
+{% elif weeks|length > 1 %}<h3>Not in a week</h3>{% endif %}
 <ol class="blocks">
-  {% for block in blocks %}
+  {% for block in week.blocks %}
   <li id="block-{{ block.pk }}"{% if block.drafting %} data-drafting{% endif %}>
     <a href="{% url 'block' course.pk block.pk %}">{{ block.title }}</a>
     {% if block.drafting %}
@@ -67,6 +71,8 @@
   </li>
   {% endfor %}
 </ol>
+{% if week.number is not None %}</details>{% endif %}
+{% endfor %}
 {% endif %}
 <h3 id="add">Add a block</h3>
 <form method="post" action="{% url 'block_new' course.pk %}" class="stack" enctype="multipart/form-data">
@@ -83,6 +89,7 @@
   <p class="check" data-pdf-only>{{ block_form.whole_pdf }} <label for="{{ block_form.whole_pdf.id_for_label }}">{{ block_form.whole_pdf.label }}</label></p>
   <button class="button" type="submit">Add block</button>
 </form>
+<p class="small">Or <a href="{% url 'import_captions' course.pk %}">import recorded lectures from their captions</a>, a block for each.</p>
 <p class="small">STYK does not keep your file, the web address or the page. The text is sent to Anthropic's Claude to draft objectives and notes, so remove names and other personal details first. Being public on the web does not make a page free to reuse.</p>
 
 <h2>Sharing</h2>
@@ -105,9 +112,13 @@
     <button class="linklike" type="submit">Unpublish</button>
   </form>
 {% else %}
+  {% if course.is_open %}
   <p>Publishing makes the share link work. The course is free and licensed
-    <a href="{{ licence_url }}" rel="license">{{ licence_name }}</a>: others may copy and adapt it with credit to you,
+    <a href="{{ course.licence_url }}" rel="license">{{ course.licence_name }}</a>: others may copy and adapt it with credit to you,
     not sell it, and must share on the same terms.</p>
+  {% else %}
+  <p>Publishing makes the share link work. The course is free to those with the link. It is not openly licensed: all rights are reserved.</p>
+  {% endif %}
   <form method="post" action="{% url 'course_publish' course.pk %}">
     {% csrf_token %}
     {{ publish_form.non_field_errors }}{{ publish_form.agree.errors }}

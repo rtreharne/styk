@@ -1,7 +1,6 @@
 from django import forms
 from django.conf import settings
 
-from courses.models import LICENCE_NAME
 from drafting.extraction import READERS
 
 
@@ -12,7 +11,6 @@ class UploadForm(forms.Form):
         error_messages={"required": "Choose a file."},
     )
     rights = forms.BooleanField(
-        label=f"I have the right to use this material and to share what is made from it openly under {LICENCE_NAME}",
         error_messages={"required": "Tick the box to confirm your right to use the material."},
     )
 
@@ -21,10 +19,45 @@ class UploadForm(forms.Form):
         label="This PDF has equations (sends the whole file, pictures included; 20 pages at most)",
     )
 
+    def __init__(self, *args, course, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rights"].label = course.rights_wording
+
     def clean_material(self):
         upload = self.cleaned_data["material"]
         self.kind = file_kind(upload)
         return upload
+
+
+class _ManyFiles(forms.FileInput):
+    allow_multiple_selected = True
+
+
+class _ManyFilesField(forms.FileField):
+    def clean(self, data, initial=None):
+        one = super().clean
+        if not data:
+            return one(data, initial)
+        return [one(item, initial) for item in data]
+
+
+class ImportForm(forms.Form):
+    files = _ManyFilesField(
+        label="The files from the captions folder: index.csv and the .srt files (up to 15 MB in all)",
+        widget=_ManyFiles(attrs={"accept": ".csv,.srt"}),
+        error_messages={"required": "Choose the files."},
+    )
+    rights = forms.BooleanField(
+        error_messages={"required": "Tick the box to confirm your right to use the material."},
+    )
+    publish = forms.BooleanField(
+        required=False, initial=True,
+        label="Publish each block as soon as it is drafted, and the course, so that its link works",
+    )
+
+    def __init__(self, *args, course, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rights"].label = course.rights_wording
 
 
 def file_kind(upload):

@@ -1,0 +1,2 @@
+{% load static %}{% with objective=serving.objective %}{% if objective.watch_url %}<div class="lecture" data-lecture-box><a class="watch" href="{{ objective.watch_url }}" target="_blank" rel="noopener noreferrer" data-lecture data-embed="{{ objective.watch_embed_url }}" data-at="{{ objective.watch_label }}"><span class="play" aria-hidden="true">▶</span>Watch this in the lecture · {{ objective.watch_label }}<span class="unseen">, opens in a new tab</span></a></div>
+<script src="{% static 'practice/player.js' %}" defer></script>{% endif %}{% endwith %}

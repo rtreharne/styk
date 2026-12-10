@@ -11,33 +11,38 @@ from django.conf import settings
 
 # Longer than the longest a job may run.
 STALE_SECONDS = 15 * 60
+# Imported lectures also wait their turn behind each other.
+IMPORT_STALE_SECONDS = 60 * 60
 
 
-def _path(job_id):
-    return Path(settings.UPLOAD_DIR) / f"job-{job_id}"
+def _path(job_id, queued_long=False):
+    return Path(settings.UPLOAD_DIR) / f"{'import' if queued_long else 'job'}-{job_id}"
 
 
-def save(job_id, data):
-    _path(job_id).write_bytes(data)
+def save(job_id, data, queued_long=False):
+    _path(job_id, queued_long).write_bytes(data)
 
 
 def read(job_id):
-    return _path(job_id).read_bytes()
+    path = _path(job_id)
+    return (path if path.exists() else _path(job_id, True)).read_bytes()
 
 
 def delete(job_id):
-    _path(job_id).unlink(missing_ok=True)
+    for queued_long in (False, True):
+        _path(job_id, queued_long).unlink(missing_ok=True)
 
 
 def exists(job_id):
-    return _path(job_id).exists()
+    return _path(job_id).exists() or _path(job_id, True).exists()
 
 
 def sweep(now=None):
-    cutoff = (now or time.time()) - STALE_SECONDS
-    for path in Path(settings.UPLOAD_DIR).glob("job-*"):
-        try:
-            if path.stat().st_mtime < cutoff:
-                path.unlink()
-        except FileNotFoundError:
-            pass
+    now = now or time.time()
+    for pattern, kept in (("job-*", STALE_SECONDS), ("import-*", IMPORT_STALE_SECONDS)):
+        for path in Path(settings.UPLOAD_DIR).glob(pattern):
+            try:
+                if path.stat().st_mtime < now - kept:
+                    path.unlink()
+            except FileNotFoundError:
+                pass

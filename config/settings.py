@@ -158,6 +158,8 @@ SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
 UPLOAD_MAX_BYTES = 15 * 1024 * 1024
 FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.MemoryFileUploadHandler"]
 FILE_UPLOAD_MAX_MEMORY_SIZE = UPLOAD_MAX_BYTES + 64 * 1024
+# A folder of lecture captions is many small files.
+DATA_UPLOAD_MAX_NUMBER_FILES = 200
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/uploads")
 
 # Background work. The queue carries job numbers only, and keeps no results.
