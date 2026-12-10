@@ -1,4 +1,4 @@
-{% if preview %}
+{% if preview and not request.framed %}
 <aside class="preview" aria-label="Student view">
   <div class="preview-inner">
     <form method="post" action="{% url 'preview_reset' course.pk %}">{% csrf_token %}<button class="button plain" type="submit">Reset student</button></form>

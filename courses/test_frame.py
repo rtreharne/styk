@@ -1,0 +1,163 @@
+"""Practising inside another site's page: the sign-in window, the frame's own session, its limits."""
+
+import re
+
+from django.core.signing import TimestampSigner
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import User
+from courses.models import Course, Membership, Objective
+from practice.models import Question, Serving
+
+ORIGIN = "http://testserver"
+
+
+class FrameTestCase(TestCase):
+    def setUp(self):
+        now = timezone.now()
+        self.creator = User.objects.create(email="c@example.org", name="Cee", age_confirmed_at=now)
+        self.student = User.objects.create(email="s@example.org", age_confirmed_at=now)
+        self.course = Course.objects.create(creator=self.creator, title='Cells "and" <genes>', published_at=now)
+        self.block = self.course.blocks.create(title="Lecture 1", position=1, published_at=now)
+        objective = Objective.objects.create(block=self.block, text="Explain", notes="n", position=1)
+        self.question = Question.objects.create(
+            objective=objective, kind="mcq", stem="Why?", explanation="Because.",
+            options=[{"text": "a", "correct": True}, {"text": "b", "correct": False}])
+        self.card = reverse("embed_card", args=[self.course.share_token])
+        self.connect = reverse("embed_connect", args=[self.course.share_token])
+        self.trade = reverse("embed_session", args=[self.course.share_token])
+
+    def handed_over(self, user):
+        """The pass the sign-in window gives, for someone already a member."""
+        window = Client()
+        window.force_login(user)
+        return re.search(r'data-send="([^"]+)"', window.get(self.connect).content.decode()).group(1)
+
+    def framed(self, user=None):
+        """A browser inside the frame: only the frame's own cookies, with forgery checks on."""
+        user = user or self.student
+        Membership.objects.get_or_create(course=self.course, user=user,
+                                         defaults={"preview": user == self.creator})
+        frame = Client(enforce_csrf_checks=True)
+        frame.post(self.trade, {"pass": self.handed_over(user)}, headers={"origin": ORIGIN})
+        return frame
+
+    def post(self, frame, page, url, **data):
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page.content.decode()).group(1)
+        return frame.post(url, {"csrfmiddlewaretoken": token, **data}, headers={"origin": ORIGIN})
+
+
+class SigningInTests(FrameTestCase):
+    def test_before_signing_in_the_page_asks_nothing_and_has_no_new_tab_button(self):
+        page = self.client.get(self.card)
+        self.assertContains(page, "Sign in to practise")
+        self.assertContains(page, "&lt;genes&gt;")
+        self.assertNotContains(page, "new tab")
+        self.assertIn("frame-ancestors https:", page["Content-Security-Policy"])
+        self.assertNotIn("X-Frame-Options", page)
+        self.assertEqual(page["Cross-Origin-Opener-Policy"], "unsafe-none")
+        self.assertFalse(page.cookies)
+
+    def test_the_window_signs_in_then_joins_only_when_asked(self):
+        self.assertIn(reverse("account_login"), self.client.get(self.connect).url)
+        self.client.force_login(self.student)
+        asked = self.client.get(self.connect)
+        self.assertContains(asked, "Join and practise")
+        self.assertNotContains(asked, "data-send")
+        self.assertFalse(Membership.objects.exists())
+        self.assertContains(self.client.post(self.connect), "data-send")
+        self.assertFalse(Membership.objects.get(user=self.student).preview)
+        self.assertEqual(asked["X-Frame-Options"], "DENY")
+        self.assertEqual(self.client.get(reverse("account_login"))["Cross-Origin-Opener-Policy"], "unsafe-none")
+
+    def test_the_creator_is_not_counted_as_a_student(self):
+        self.client.force_login(self.creator)
+        self.assertContains(self.client.get(self.connect), "data-send")
+        self.assertTrue(Membership.objects.get(user=self.creator).preview)
+        self.assertEqual(self.course.students().count(), 0)
+
+    def test_the_pass_becomes_a_cookie_kept_for_the_surrounding_site_only(self):
+        Membership.objects.create(course=self.course, user=self.student)
+        response = Client().post(self.trade, {"pass": self.handed_over(self.student)}, headers={"origin": ORIGIN})
+        header = response.cookies["styk_frame"].output()
+        for flag in ("Secure", "HttpOnly", "SameSite=None", "Partitioned"):
+            self.assertIn(flag, header)
+        self.assertNotIn("sessionid", response.cookies)
+
+    def test_no_cookie_for_a_bad_or_stale_pass_or_a_form_from_elsewhere(self):
+        Membership.objects.create(course=self.course, user=self.student)
+        good = self.handed_over(self.student)
+        stale = TimestampSigner(salt="styk.frame-pass").sign_object([self.student.pk, self.course.pk + 1])
+        for pass_ in ("", good + "x", stale):
+            response = Client().post(self.trade, {"pass": pass_}, headers={"origin": ORIGIN})
+            self.assertNotIn("styk_frame", response.cookies)
+        for headers in ({"origin": "https://elsewhere.example"}, {}):
+            self.assertEqual(Client().post(self.trade, {"pass": good}, headers=headers).status_code, 403)
+
+    def test_a_browser_that_keeps_no_cookie_is_told(self):
+        self.assertContains(Client().get(self.card + "?signed=1"), "would not keep you signed in")
+
+
+class PractisingTests(FrameTestCase):
+    def test_a_question_is_answered_inside_the_frame(self):
+        frame = self.framed()
+        page = frame.get(self.card)
+        self.assertContains(page, "Lecture 1")
+        self.assertNotContains(page, "Leave this course")
+        self.assertNotContains(page, "Practice record")
+        self.assertNotContains(page, "Sign out")
+        serving = Serving.objects.create(student=self.student, block=self.block, objective=self.question.objective,
+                                         question=self.question, opened_at=timezone.now(), option_order=[0, 1])
+        opened = self.post(frame, page, reverse("practise_next", args=[self.course.pk, self.block.pk]))
+        self.assertEqual(opened.url, reverse("question", args=[serving.pk]))
+        shown = frame.get(opened.url)
+        self.assertContains(shown, "Why?")
+        self.assertContains(shown, f'href="{self.card}?block={self.block.pk}#block-{self.block.pk}"')
+        self.assertIn("frame-ancestors https:", shown["Content-Security-Policy"])
+        self.assertNotIn("X-Frame-Options", shown)
+        self.post(frame, shown, opened.url, option="0")
+        serving.refresh_from_db()
+        self.assertTrue(serving.correct)
+        self.assertNotIn("sessionid", frame.cookies)
+
+    def test_the_frames_session_opens_nothing_else(self):
+        frame = self.framed()
+        other = Course.objects.create(creator=self.creator, title="Other", published_at=timezone.now())
+        block = other.blocks.create(title="B", position=1, published_at=timezone.now())
+        Membership.objects.create(course=other, user=self.student)
+        elsewhere = [reverse("account"), reverse("dashboard"), reverse("course", args=[self.course.pk]),
+                     reverse("practise", args=[other.pk, block.pk]),
+                     reverse("sprint_start", args=[self.course.pk, self.block.pk])]
+        for url in elsewhere:
+            response = frame.get(url)
+            self.assertEqual(response.status_code, 302, url)
+            self.assertIn(reverse("account_login"), response.url)
+            self.assertEqual(response["X-Frame-Options"], "DENY")
+        leaving = frame.post(reverse("course_leave", args=[self.course.pk]))
+        self.assertNotEqual(leaving.status_code, 200)
+        self.assertTrue(Membership.objects.filter(course=self.course, user=self.student).exists())
+
+    def test_the_creator_cannot_edit_from_the_frame(self):
+        frame = self.framed(self.creator)
+        self.assertNotContains(frame.get(self.card), "Leave student view")
+        self.assertEqual(frame.get(reverse("course_edit", args=[self.course.pk])).status_code, 302)
+
+    def test_an_ordinary_visit_still_cannot_be_framed(self):
+        self.client.force_login(self.student)
+        Membership.objects.create(course=self.course, user=self.student)
+        page = self.client.get(reverse("practise", args=[self.course.pk, self.block.pk]))
+        self.assertEqual(page["X-Frame-Options"], "DENY")
+        self.assertIn("frame-ancestors 'none'", page["Content-Security-Policy"])
+
+    def test_not_for_a_draft_or_an_old_link(self):
+        self.course.replace_share_link()
+        self.assertContains(self.client.get(self.card), "not available", status_code=404)
+
+    def test_the_creator_is_given_the_code_with_a_link_beside_the_frame(self):
+        self.client.force_login(self.creator)
+        page = self.client.get(reverse("course", args=[self.course.pk]))
+        self.assertContains(page, "&lt;iframe src=")
+        self.assertContains(page, "/embed/" + self.course.share_token)
+        self.assertContains(page, "on STYK in a new tab&lt;/a&gt;")

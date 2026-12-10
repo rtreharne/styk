@@ -225,41 +225,6 @@ class SharingTests(CourseTestCase):
         self.assertContains(self.client.get(self.page()), "5 students")
 
 
-class EmbedTests(CourseTestCase):
-    def test_the_card_can_be_framed_and_asks_nothing_of_the_visitor(self):
-        Course.objects.filter(pk=self.course.pk).update(published_at=timezone.now(), title='Cells "and" <genes>')
-        self.course.refresh_from_db()
-        card = reverse("embed_card", args=[self.course.share_token])
-        self.client.logout()
-        page = self.client.get(card)
-        self.assertContains(page, reverse("join", args=[self.course.share_token]))
-        self.assertContains(page, 'target="_blank"')
-        self.assertContains(page, "&lt;genes&gt;")
-        self.assertIn("frame-ancestors https:", page["Content-Security-Policy"])
-        self.assertNotIn("X-Frame-Options", page)
-        self.assertFalse(page.cookies)
-
-    def test_not_for_a_draft_or_an_old_link(self):
-        card = reverse("embed_card", args=[self.course.share_token])
-        self.assertContains(self.client.get(card), "not available", status_code=404)
-        Course.objects.filter(pk=self.course.pk).update(published_at=timezone.now())
-        self.course.replace_share_link()
-        self.assertEqual(self.client.get(card).status_code, 404)
-
-    def test_the_creator_is_given_the_code_with_a_link_beside_the_frame(self):
-        self.client.force_login(self.course.creator)
-        home = reverse("course", args=[self.course.pk])
-        self.assertNotContains(self.client.get(home), "embed code")
-        Course.objects.filter(pk=self.course.pk).update(published_at=timezone.now())
-        page = self.client.get(home)
-        # Escaped, so that the box holds the code as text.
-        self.assertContains(page, "&lt;iframe src=")
-        self.assertContains(page, "/embed/" + self.course.share_token)
-        self.assertContains(page, "on STYK in a new tab&lt;/a&gt;")
-        self.assertEqual(page["X-Frame-Options"], "DENY")
-        self.assertIn("frame-ancestors 'none'", page["Content-Security-Policy"])
-
-
 class WayBackTests(CourseTestCase):
     def link(self):
         return f'<p class="back"><a href="{self.page()}">'

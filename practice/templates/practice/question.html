@@ -46,7 +46,8 @@
     {% csrf_token %}<button class="button" type="submit">{% if has_open %}Return to your question{% else %}Next question{% endif %}</button>
   </form>
   <p><a href="{% url 'practise' course.pk unit.pk %}">See your score</a></p>
-  {% if preview %}
+  {% if preview and request.framed %}
+  {% elif preview %}
     <p class="small">Something wrong with it? <a href="{{ edit_url }}">{% if question.kind == "num" %}Review or retire its calculation{% else %}Edit or retire this question{% endif %}</a>.</p>
   {% elif reported %}
     <p class="small">You have reported this question.</p>

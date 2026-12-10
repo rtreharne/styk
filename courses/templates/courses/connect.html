@@ -1,0 +1,15 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+{% if pass %}
+  <p role="status" data-send="{{ pass }}">You are signed in. This window should close by itself.</p>
+  <p class="small">If it stays open, close it and use the link under the box on your course page.</p>
+  <script src="{% static 'courses/connect.js' %}" defer></script>
+{% else %}
+  <p>by {{ course.creator_name }}</p>
+  <p>Joining lets you practise this course. The creator sees only anonymous totals.</p>
+  <form method="post">{% csrf_token %}<button class="button" type="submit">Join and practise</button></form>
+{% endif %}
+{% endblock %}

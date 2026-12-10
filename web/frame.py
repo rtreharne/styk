@@ -1,0 +1,106 @@
+"""Practising inside another site's page, such as a Canvas page.
+
+A browser does not send STYK's usual cookies to a page framed by another site, so a frame has a
+session of its own. Its cookie is partitioned: the browser keeps it for that one surrounding site.
+It is only ever honoured on the pages named below, and for the courses it was started for, so it
+cannot reach the account, creator pages or anything that cannot be undone.
+"""
+
+from http.cookies import Morsel
+
+from django.conf import settings
+from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
+from django.contrib.sessions.backends.db import SessionStore
+from django.urls import Resolver404, resolve
+
+from practice.models import Serving
+
+COOKIE, CSRF_COOKIE = "styk_frame", "styk_frame_csrf"
+COURSES = "frame_courses"
+# The pages a frame's session works on, and which argument of each says what course it is.
+PAGES = {
+    "embed_card": None,
+    "practise": "pk", "practise_next": "pk", "practise_status": "pk",
+    "question": "serving_pk", "question_check": "serving_pk", "question_left": "serving_pk",
+    "question_set_aside": "serving_pk", "question_report": "serving_pk",
+}
+
+# Python learns the Partitioned attribute in 3.14. Until then it has to be told.
+Morsel._reserved.setdefault("partitioned", "Partitioned")
+Morsel._flags.add("partitioned")
+
+
+def _frame_cookie(response, name, value, max_age):
+    response.set_cookie(name, value, max_age=max_age, secure=True, httponly=True, samesite="None")
+    response.cookies[name]["partitioned"] = True
+
+
+def start(request, response, user, course):
+    """Give this frame a session for the course, adding to the one it has for the same person."""
+    store = SessionStore(request.COOKIES.get(COOKIE))
+    if store.get(SESSION_KEY) != str(user.pk):
+        store = SessionStore()
+    store[SESSION_KEY] = str(user.pk)
+    store[BACKEND_SESSION_KEY] = settings.AUTHENTICATION_BACKENDS[0]
+    store[HASH_SESSION_KEY] = user.get_session_auth_hash()
+    store[COURSES] = sorted(set(store.get(COURSES, [])) | {course.pk})
+    store.save()
+    _frame_cookie(response, COOKIE, store.session_key, settings.SESSION_COOKIE_AGE)
+
+
+def _allowed(request, key):
+    try:
+        match = resolve(request.path_info)
+    except Resolver404:
+        return False
+    if match.url_name not in PAGES:
+        return False
+    argument = PAGES[match.url_name]
+    if argument is None:
+        return True
+    courses = SessionStore(key).get(COURSES, [])
+    if argument == "pk":
+        return match.kwargs["pk"] in courses
+    return Serving.objects.filter(pk=match.kwargs["serving_pk"], block__course_id__in=courses).exists()
+
+
+class FrameSessionMiddleware:
+    """First in line, so that sessions, sign-in and forgery protection then work as they always do."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        key = request.COOKIES.get(COOKIE)
+        # A visit with the usual cookie is not in another site's frame.
+        request.framed = bool(
+            key and settings.SESSION_COOKIE_NAME not in request.COOKIES and _allowed(request, key)
+        )
+        if request.framed:
+            request.COOKIES[settings.SESSION_COOKIE_NAME] = key
+            request.COOKIES.pop(settings.CSRF_COOKIE_NAME, None)
+            if CSRF_COOKIE in request.COOKIES:
+                request.COOKIES[settings.CSRF_COOKIE_NAME] = request.COOKIES[CSRF_COOKIE]
+        response = self.get_response(request)
+        if request.framed:
+            self._keep_in_frame(response)
+        if request.path_info.startswith(("/accounts/", "/embed/")):
+            # The sign-in window has to be able to answer the frame that opened it.
+            response.headers["Cross-Origin-Opener-Policy"] = "unsafe-none"
+        return response
+
+    def _keep_in_frame(self, response):
+        for usual, ours in ((settings.SESSION_COOKIE_NAME, COOKIE), (settings.CSRF_COOKIE_NAME, CSRF_COOKIE)):
+            if usual in response.cookies:
+                cookie = response.cookies.pop(usual)
+                _frame_cookie(response, ours, cookie.value, cookie["max-age"])
+        allow_framing(response)
+
+
+def allow_framing(response):
+    """Let another https site show this page in a frame."""
+    policy = response.headers.get("Content-Security-Policy", "")
+    response.headers["Content-Security-Policy"] = policy.replace("frame-ancestors 'none'", "frame-ancestors https:")
+    if "X-Frame-Options" in response.headers:
+        del response.headers["X-Frame-Options"]
+    return response

@@ -13,7 +13,11 @@
   {% if course %}
   <h1>{{ course.title }}</h1>
   <p class="small">by {{ course.creator_name }} · {{ course.licence_name }}</p>
-  <p><a class="button" href="{{ join_url }}" target="_blank" rel="noopener">Practise in a new tab</a></p>
+  <p><button class="button" type="button" data-connect="{% url 'embed_connect' course.share_token %}" data-join="{{ join_url }}" hidden>Sign in to practise</button></p>
+  <p class="small" role="status" data-news>{% if refused %}Your browser would not keep you signed in inside this page. Use the link under this box instead.{% endif %}</p>
+  <noscript><p class="small">Use the link under this box to practise.</p></noscript>
+  <form method="post" action="{% url 'embed_session' course.share_token %}" data-pass hidden><input type="hidden" name="pass"></form>
+  <script src="{% static 'courses/frame.js' %}" defer></script>
   {% else %}
   <p>This course is not available.</p>
   {% endif %}

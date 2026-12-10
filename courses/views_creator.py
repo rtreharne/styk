@@ -58,9 +58,9 @@ def _week_note(blocks):
 
 
 def _embed_code(request, course, share_url):
-    """To paste into another site's page. The link under the frame is there if the frame is not."""
+    """To paste into another site's page. The link under the frame is the way to a tab of its own."""
     return format_html(
-        '<iframe src="{}" title="Practise {} on STYK" width="100%" height="260" '
+        '<iframe src="{}" title="Practise {} on STYK" width="100%" height="720" allow="fullscreen" '
         'style="border: 0; max-width: 40rem;"></iframe>\n'
         '<p><a href="{}" target="_blank" rel="noopener">Open {} on STYK in a new tab</a></p>',
         request.build_absolute_uri(reverse("embed_card", args=[course.share_token])), course.title,

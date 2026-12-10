@@ -8,9 +8,10 @@
 <link rel="stylesheet" href="{% static 'web/styk.css' %}">
 <script src="{% static 'web/mode.js' %}" defer></script>
 </head>
-<body>
+<body{% if request.framed %} class="framed"{% endif %}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar">
+{# In another site's page only the work itself is shown. #}
+{% if not request.framed %}<header class="bar">
   <a class="brand" href="{% url 'home' %}">STYK</a>
   {% if user.is_authenticated %}
   <nav aria-label="Account">
@@ -19,18 +20,18 @@
     <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="linklike" type="submit">Sign out</button></form>
   </nav>
   {% endif %}
-</header>
+</header>{% endif %}
 <main id="main" class="page">
   {% block back %}{% if request.creator_course and not preview %}<p class="back"><a href="{% url 'course' request.creator_course.pk %}"><span aria-hidden="true">←</span> Back to {{ request.creator_course.title|truncatechars:40 }}</a></p>{% endif %}{% endblock %}
   {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer class="foot">
+{% if not request.framed %}<footer class="foot">
   <span class="mark">STYK</span>
   {% include "web/legal_links.html" %}
   {% include "web/modes.html" %}
   <span class="credit">{% include "web/source_link.html" %}<span>&copy; 2026</span></span>
-</footer>
+</footer>{% endif %}
 {# Last, so that it stays at the foot of the screen without covering the end of the page. #}
 {% include "web/preview_bar.html" %}
 </body>

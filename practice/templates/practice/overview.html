@@ -39,7 +39,7 @@
 </form>
 
 {% if not writing %}
-{% if preview %}
+{% if preview or request.framed %}
 {% elif sprint_short %}
 <p class="locked">{% include "practice/padlock.html" %} <a href="{% url 'sprint_start' course.pk unit.pk %}">Sprint<span class="unseen">, locked</span></a> <span class="small">· get {{ sprint_short }} more multiple-choice question{{ sprint_short|pluralize }} right to unlock</span></p>
 {% else %}
@@ -69,6 +69,7 @@
 <p class="small">In this course, coverage does not fade once earned.</p>
 {% endif %}
 <p class="small">If you {% if away_counts %}leave an open question (another tab or window, or reloading), or {% endif %}copy, cut, paste or drop on {% if away_counts %}it{% else %}an open question{% endif %}, that answer still counts towards mastery but cannot raise coverage.</p>
+{% if not request.framed %}
 <details>
   <summary>Share this block</summary>
   <p><label for="share">Anyone with this link can sign in, join the course and practise this block.</label></p>
@@ -78,6 +79,7 @@
     <span class="small" role="status" data-copied></span>
   </p>
 </details>
+{% endif %}
 {% endif %}
 <script src="{% static 'practice/waiting.js' %}" defer></script>
 <script src="{% static 'practice/player.js' %}" defer></script>

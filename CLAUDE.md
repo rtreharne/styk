@@ -86,9 +86,14 @@ Out for now:
 - A published course is joined through its share link, after signing in. It is not listed publicly.
   The creator can revoke and replace the link.
 - The course page's Sharing section also gives an **embed code** for another site, such as a Canvas
-  page (owner, December 2026): a card at `/embed/<token>/` needing no sign-in and setting no
-  cookies, the one page that may be framed. Practising opens STYK in a new tab, because sign-in does
-  not work inside another site's page.
+  page (owner, December 2026). Students **practise inside the frame** (`/embed/<token>/`). The code
+  carries a link under the frame that opens STYK in a new tab; there is no such button inside it.
+- Sign-in is in a pop-up window, which hands the frame a short-lived pass. The frame then has its
+  **own session** (`web/frame.py`): a partitioned cookie, honoured only on the practice pages of the
+  courses it was started for. Only those requests may be framed. Keep account, creator and
+  destructive pages out of `web.frame.PAGES`. Sprints, records, sharing and leaving are not offered.
+- Browsers without partitioned cookies (Safari before 26.2) cannot stay signed in there; the frame
+  says so and points to the link.
 - **Anything shown in an iframe always offers a way to open it in a new tab** (owner, December 2026).
 - Each published block also has a link, built on the course's token. After sign-in it joins the
   course without a join page and opens a question; the first question carries the notices. Members

@@ -217,7 +217,11 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 
 .share textarea { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.75rem; line-height: 1.5; resize: vertical; }
 
-/* The card a creator embeds on another site. */
+/* Practising inside another site's page: the work alone, close to the edges. */
+.framed .page { padding-top: 0.75rem; }
+.framed .back { margin-top: -0.75rem; }
+
+/* The page a creator embeds on another site, before signing in. */
 .card-page { min-height: 0; }
 .card { margin: 0.5rem; padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: 4px; line-height: 1.5; overflow-wrap: anywhere; }
 .card .brand { margin: 0; font-size: 0.75rem; color: var(--muted); }

@@ -40,7 +40,9 @@ def previewing(user, course):
     return course.creator_id == user.pk
 
 
-def _course_home(block, preview):
+def _course_home(request, block, preview):
+    if request.framed:
+        return reverse("embed_card", args=[block.course.share_token])
     return reverse("course_preview" if preview else "course", args=[block.course_id])
 
 
@@ -79,7 +81,7 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
     response = render(request, "practice/overview.html", {
         "course": block.course,
         "preview": preview,
-        "course_home": _course_home(block, preview),
+        "course_home": _course_home(request, block, preview),
         "unit": block,
         "score": score,
         "changed": _score_changed(request.user, block),
@@ -164,7 +166,7 @@ def question(request, serving_pk):
     response = render(request, "practice/question.html", {
         "course": block.course,
         "preview": preview,
-        "course_home": _course_home(block, preview),
+        "course_home": _course_home(request, block, preview),
         # Told here too, as practising now starts without passing the block's page.
         "changed": _score_changed(request.user, block),
         "edit_url": _edit_url(block, serving.question) if preview else "",
