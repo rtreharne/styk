@@ -14,7 +14,7 @@
 <section class="unit" aria-labelledby="block-{{ block.pk }}">
   {% if week.number is not None or weeks|length > 1 %}<h3 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h3>{% else %}<h2 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h2>{% endif %}
   {% if block.shut %}
-    <p class="small locked">{% include "practice/padlock.html" %} Locked for now: you can practise it once it is unlocked.</p>
+    <p class="small locked">{% include "practice/padlock.html" %} Locked for now: you can practise it once it is unlocked.{% if preview and not block.published_at %} It is also a draft.{% endif %}</p>
     {% with count=block.objectives.all|length %}
     <details>
       <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
@@ -24,7 +24,6 @@
     {% endwith %}
   {% elif block.open %}
     {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
-    {% if block.locked %}<p class="small locked">{% include "practice/padlock.html" %} Locked: students see this block but cannot practise it.</p>{% endif %}
     <p class="small">Score {{ block.score.percents.overall }}% · Coverage {{ block.score.percents.coverage }}%</p>
     <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
     {% with count=block.objectives.all|length %}

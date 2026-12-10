@@ -80,13 +80,19 @@ class CreatorTests(LockTestCase):
         self.assertFalse(self.first.locked)
         self.assertEqual(self.client.get(reverse("block_lock", args=[self.course.pk, self.first.pk])).status_code, 404)
 
-    def test_the_creator_viewing_as_a_student_can_still_try_it(self):
+    def test_viewing_as_a_student_shows_the_lock_as_students_meet_it(self):
         self.lock_block(self.first)
         Membership.objects.create(course=self.course, user=self.creator, preview=True)
         page = self.client.get(reverse("course_preview", args=[self.course.pk]))
-        self.assertContains(page, "Locked: students see this block but cannot practise it.")
-        self.assertContains(page, f'aria-label="Practise {self.first.title}"')
-        self.assertEqual(self.client.get(reverse("practise", args=[self.course.pk, self.first.pk])).status_code, 200)
+        self.assertContains(page, "Locked for now")
+        self.assertNotContains(page, f'aria-label="Practise {self.first.title}"')
+        self.assertContains(page, f'aria-label="Practise {self.second.title}"')
+        preview = reverse("course_preview", args=[self.course.pk]) + f"?block={self.first.pk}#block-{self.first.pk}"
+        for url in (reverse("practise", args=[self.course.pk, self.first.pk]),):
+            self.assertRedirects(self.client.get(url), preview, fetch_redirect_response=False)
+        response = self.client.post(reverse("practise_next", args=[self.course.pk, self.first.pk]))
+        self.assertRedirects(response, preview, fetch_redirect_response=False)
+        self.assertFalse(Serving.objects.filter(block=self.first).exists())
 
 
 class StudentTests(LockTestCase):

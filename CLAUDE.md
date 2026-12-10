@@ -132,7 +132,8 @@ Owner, December 2026. Code: `drafting/captions.py`, `courses/views_import.py`.
 - A creator can **lock** a block, or a whole week, in one click on the course page, and unlock it
   the same way (owner, December 2026; `courses/views_lock.py`). Students still see a locked block
   and its objectives, but cannot practise it (`practice/locked.py` turns them back to the course),
-  and it leaves their course score until unlocked. The creator viewing as a student may still try it.
+  and it leaves their course score until unlocked. Viewing as a student shows the lock exactly as
+  students meet it.
 - **Practise** on the course page opens a question directly (owner, December 2026). The block page
   (scores, objectives, sprint, sharing) is reached by the block's title. While a first question is
   being written, only the wait is shown.

@@ -34,8 +34,9 @@ def _member_block(user, course_pk, block_pk):
             raise Http404
     elif not (block.published_at and course.published_at):
         raise Http404
-    elif block.locked:
-        # Turned away kindly, back to the course (practice/locked.py).
+    if block.locked:
+        # Turned away kindly, back to the course (practice/locked.py). The creator viewing as a
+        # student too, so that what they see is what students get.
         raise BlockLocked(block)
     return block
 

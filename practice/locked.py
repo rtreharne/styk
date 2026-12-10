@@ -14,8 +14,14 @@ class BlockLocked(Exception):
 
 def course_home(request, block):
     """The course page with this block's week open: inside another site's frame, the frame's own."""
-    name, arg = ("embed_card", block.course.share_token) if getattr(request, "framed", False) else ("course", block.course_id)
-    return reverse(name, args=[arg]) + f"?block={block.pk}#block-{block.pk}"
+    course = block.course
+    if getattr(request, "framed", False):
+        url = reverse("embed_card", args=[course.share_token])
+    elif course.creator_id == request.user.pk:
+        url = reverse("course_preview", args=[course.pk])
+    else:
+        url = reverse("course", args=[course.pk])
+    return url + f"?block={block.pk}#block-{block.pk}"
 
 
 def turn_away(request, block):

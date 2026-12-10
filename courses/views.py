@@ -46,9 +46,9 @@ def student_page(request, course, preview=False):
         block.course = course
         # A block with nothing to practise is not offered, even in a preview.
         block.open = bool(block.objectives.all()) if preview else block.published_at is not None
-        # Locked: shown, but not practised, and left out of the course score. The creator viewing
-        # as a student may still try it.
-        block.shut = block.open and block.locked and not preview
+        # Locked: shown, but not practised, and left out of the course score. The same for the
+        # creator viewing as a student.
+        block.shut = block.open and block.locked
         block.score = block_score(request.user, block) if block.open and not block.shut else None
         if block.score and not block.locked:
             scores.append(block.score)
