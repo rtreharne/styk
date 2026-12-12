@@ -155,7 +155,7 @@ html:has(.back) { scroll-padding-top: 4rem; }
 /* The creator's weeks carry a lock button beside the heading, outside the part that opens it. */
 .week-row { position: relative; }
 .week-row > form { position: absolute; top: 0.7rem; right: 0; margin: 0; }
-.week-row > .week > summary { padding-right: 8.5rem; }
+.week-row > .week > summary { padding-right: 3rem; }
 .week-row > .week:last-of-type { border-bottom: 0; }
 .week-row:not(:has(~ .week-row)) > .week { border-bottom: 1px solid var(--line); }
 /* One click locks or unlocks: students still see a locked block, but cannot practise it. */
@@ -199,6 +199,16 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .js .tabpanel.inactive { display: none; }
 .js .tabpanel > h2:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tabpanel > .facts:first-of-type { margin-top: 0; }
+/* A block's row: its title and what it needs, then one line of controls that fits a phone. */
+.blocks .actions { gap: 0.2rem 0.4rem; align-items: center; margin-top: 0.3rem; }
+.blocks .actions form { gap: 0.2rem; }
+.blocks .step, .blocks .more > summary { display: inline-block; min-width: 2rem; min-height: 2rem; padding: 0.3rem; text-align: center; text-decoration: none; border: 1px solid var(--edge); border-radius: 2px; line-height: 1.2; font-size: 0.85rem; }
+.blocks .step:disabled { border-color: var(--line); }
+.blocks .more > summary { list-style: none; }
+.blocks .more > summary::-webkit-details-marker { display: none; }
+.blocks .more[open] { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
+.blocks .more[open] > summary { background: var(--chip); }
+.blocks .more > a { padding: 0.45rem 0; }
 .danger-zone { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 
 /* Block material. Code keeps its spacing and scrolls rather than wrapping. */

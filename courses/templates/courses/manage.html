@@ -50,12 +50,11 @@
   {% for block in week.blocks %}
   <li id="block-{{ block.pk }}"{% if block.drafting %} data-drafting{% endif %}>
     <a href="{% url 'block' course.pk block.pk %}">{{ block.title }}</a>
-    {% if block.locked %}<span class="small locked">{% include "practice/padlock.html" %} Locked: students see it but cannot practise it</span>{% endif %}
     {% if block.drafting %}
       <span class="working"><span class="spinner" aria-hidden="true"></span> Drafting objectives. This usually takes under a minute.</span>
     {% else %}
       {% if block.failure %}<span class="warning small">{{ block.failure }}</span>{% endif %}
-      {% if block.published_at %}<span class="small">Ready for students</span>
+      {% if block.published_at %}{# Ready is the usual state, so only what needs the creator is said. #}
       {% elif block.objective_count %}<span class="small">{{ block.objective_count }} objective{{ block.objective_count|pluralize }} to check</span>
         <span><a class="button" href="{% url 'block' course.pk block.pk %}#objectives" aria-label="Review and publish {{ block.title }}">Review and publish</a></span>
       {% else %}<span class="small">Not ready: no objectives yet</span>{% endif %}
@@ -68,11 +67,14 @@
       </form>
       <form method="post" action="{% url 'block_move' course.pk block.pk %}">
         {% csrf_token %}
-        <button class="linklike" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ block.title }} up">Up</button>
-        <button class="linklike" name="direction" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ block.title }} down">Down</button>
+        <button class="linklike step" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ block.title }} up" title="Move up"><span aria-hidden="true">↑</span></button>
+        <button class="linklike step" name="direction" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ block.title }} down" title="Move down"><span aria-hidden="true">↓</span></button>
       </form>
-      <a href="{% url 'block_edit' course.pk block.pk %}" aria-label="Rename {{ block.title }}">Rename</a>
-      <a href="{% url 'block_delete' course.pk block.pk %}" aria-label="Delete {{ block.title }}">Delete</a>
+      <details class="more">
+        <summary aria-label="More for {{ block.title }}" title="Rename or delete"><span aria-hidden="true">⋯</span></summary>
+        <a href="{% url 'block_edit' course.pk block.pk %}" aria-label="Rename {{ block.title }}">Rename</a>
+        <a href="{% url 'block_delete' course.pk block.pk %}" aria-label="Delete {{ block.title }}">Delete</a>
+      </details>
     </span>
   </li>
   {% endfor %}
@@ -166,7 +168,6 @@
   <dt>Right answers per objective</dt>
   <dd>{{ course.conceptual_needed }} conceptual{% if course.calculations %}, and {{ course.numerical_needed }} numerical where there is something to calculate{% endif %}</dd>
 </dl>
-<p class="small"><a href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
 
 <p><a class="button" href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
 <p class="danger-zone"><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
