@@ -94,6 +94,8 @@ class Generation(models.Model):
     numerical = models.BooleanField(default=False)
     started_at = models.DateTimeField()
     failed_at = models.DateTimeField(null=True, blank=True)
+    # In a row: calculations are tried again soon the first few times, and after an hour then.
+    failures = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["objective", "numerical"], name="one_generation")]

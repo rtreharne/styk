@@ -150,6 +150,8 @@ def open_next(request, block):
 
 
 def _ask(request, block, choice):
+    if choice.state != selection.NOTHING:
+        selection.warm_calculations(request.user, block)
     if choice.state == selection.WRITING:
         selection.request_questions(request.user, choice.objective, numerical=choice.numerical)
         return overview(request, block.course_id, block.pk, writing=True)

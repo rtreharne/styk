@@ -32,6 +32,11 @@ GIVE_UP_AFTER = timedelta(minutes=5)
 RETRY_AFTER = timedelta(minutes=2)
 # Longer, as there is an old question to serve in the meantime.
 WRITTEN_RETRY_AFTER = timedelta(hours=1)
+# Calculations are rejected fairly often, so the first few failures are tried again soon.
+CALCULATION_RETRY_AFTER = timedelta(minutes=5)
+SOON_RETRIES = 3
+# Calculations written ahead of the student, this many objectives at a time.
+WARM_AT_ONCE = 3
 
 READY, WRITING, NOTHING = "ready", "writing", "nothing"
 
@@ -111,8 +116,11 @@ class _Chooser:
             pk = item.objective.pk
             has_unseen = (any(q.pk not in self.seen for q in self.banks.get(pk, []))
                           or bool(item.tally.need[1] and self._unseen_versions(pk)))
-            return (pk == just_asked, round(item.coverage, 2), item.last_attempt or never, not has_unseen,
-                    item.objective.position, pk)
+            # An objective whose idea has just been shown has its calculation next, so that each is
+            # asked with its sum soon after; otherwise the one just asked waits behind the others.
+            finishing = item.partial and item.last_correct and self._side(item) == "num"
+            return (pk == just_asked and not finishing, not finishing, round(item.coverage, 2),
+                    item.last_attempt or never, not has_unseen, item.objective.position, pk)
 
         order = sorted(self.score.objectives, key=priority)
         # With two objectives half done, finish the one waiting longest before starting another.
@@ -292,12 +300,19 @@ def _may_calculate(student, block, objective, held, now):
     return held < MOST_TEMPLATES and _may_write(student, block, objective, now, numerical=True)
 
 
+def _retry_after(generation, numerical):
+    if not numerical:
+        return RETRY_AFTER
+    # Calculations cost more to write, so after a few failures in a row the wait is longer.
+    return CALCULATION_RETRY_AFTER if generation.failures < SOON_RETRIES else WRITTEN_RETRY_AFTER
+
+
 def _may_write(student, block, objective, now, numerical=False, free=False):
     generation = Generation.objects.filter(objective=objective, numerical=numerical).first()
     if generation:
         if generation.failed_at:
             # Calculations cost more to write, so a failure waits longer.
-            if now - generation.failed_at < (WRITTEN_RETRY_AFTER if numerical else RETRY_AFTER):
+            if now - generation.failed_at < _retry_after(generation, numerical):
                 return False
         elif now - generation.started_at < GIVE_UP_AFTER:
             return True  # Someone is already writing: wait for it.
@@ -334,6 +349,35 @@ def request_questions(student, objective, now=None, numerical=False):
     except Exception as error:
         log.error("could not queue questions for objective %s: %s", objective.pk, type(error).__name__)
         Generation.objects.filter(**mine).update(failed_at=now)
+
+
+def warm_calculations(student, block, now=None):
+    """Start writing calculations for the objectives likely to be asked soonest, so they are ready.
+
+    Only for objectives with none yet, a few at a time. What cannot be written is not tried again
+    sooner than request_questions allows.
+    """
+    now = now or timezone.now()
+    if not block.course.calculations:
+        return
+    chooser = _Chooser(student, block, now)
+    writing = {g.objective_id: g for g in Generation.objects.filter(objective__block=block, numerical=True)}
+
+    def under_way(objective_id):
+        g = writing.get(objective_id)
+        return bool(g and not g.failed_at and now - g.started_at < GIVE_UP_AFTER)
+
+    room = WARM_AT_ONCE - sum(under_way(pk) for pk in writing)
+    for item in chooser.ordered():
+        objective = item.objective
+        if room <= 0:
+            break
+        if (not item.tally.need[1] or chooser.versions.get(objective.pk) or chooser.templates[objective.pk]
+                or under_way(objective.pk)
+                or not _may_write(student, block, objective, now, numerical=True)):
+            continue
+        request_questions(student, objective, now, numerical=True)
+        room -= 1
 
 
 def prepare_next(student, block, current_objective_id, now=None):

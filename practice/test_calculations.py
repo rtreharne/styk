@@ -129,24 +129,25 @@ class OrderTests(CalculationTestCase):
             for n in range(3):
                 self.question(objective, stem=f"Idea {n} of {objective.position}?")
 
-    def test_interleaved_with_the_idea_before_the_sum(self):
+    def test_each_idea_is_followed_by_its_sum(self):
         asked = [self.answer() for _ in range(6)]
-        self.assertEqual(asked, [(1, "c"), (2, "c"), (1, "n"), (3, "c"), (2, "n"), (3, "n")])
+        self.assertEqual(asked, [(1, "c"), (1, "n"), (2, "c"), (2, "n"), (3, "c"), (3, "n")])
         self.assertEqual(self.score(timezone.now()).percents["coverage"], 100)
 
     def test_a_wrong_answer_moves_on_and_comes_back_later(self):
-        asked = [self.answer(), self.answer(), self.answer(right=False)]
-        self.assertEqual(asked[2], (1, "n"))
-        following = [self.answer() for _ in range(3)]
+        asked = [self.answer(), self.answer(right=False)]
+        self.assertEqual(asked[1], (1, "n"))
+        following = [self.answer() for _ in range(4)]
         self.assertNotEqual(following[0][0], 1)
-        self.assertIn((1, "n"), following)
+        # Back after three others have been answered.
+        self.assertEqual(following[3], (1, "n"))
 
     def test_repeated_mistakes_do_not_stop_the_others_being_started(self):
         asked = [self.answer(right=False) for _ in range(6)]
         self.assertEqual({position for position, _ in asked}, {1, 2, 3})
 
     def test_a_missed_calculation_returns_with_new_numbers(self):
-        self.answer(), self.answer()
+        self.answer()
         self.answer(right=False)
         missed = Serving.objects.order_by("pk").last().question
         for _ in range(4):
@@ -336,3 +337,74 @@ class CreatorTests(CalculationTestCase):
         item = self.stock()
         self.client.post(self.url("numerical_retire", item.pk))
         self.assertFalse(Question.objects.filter(retired_at=None).exists())
+
+
+class WarmingTests(CalculationTestCase):
+    """Calculations are written ahead of the student, a few objectives at a time."""
+
+    def setUp(self):
+        super().setUp()
+        self.objectives = [self.first, self.second, self.objective("Third", 3), self.objective("Fourth", 4)]
+        Objective.objects.filter(block=self.block).update(notes=r"$v = f\lambda$")
+        for objective in self.objectives:
+            self.question(objective)
+        self.reload()
+
+    def warm(self, now=None):
+        selection.warm_calculations(self.student, self.block, now)
+
+    def asked_for(self):
+        return {call.args[0] for call in self.numbers.call_args_list}
+
+    def test_the_first_few_objectives_are_started_without_waiting_to_reach_them(self):
+        self.warm()
+        self.assertEqual(self.asked_for(), {o.pk for o in self.objectives[:selection.WARM_AT_ONCE]})
+
+    def test_no_more_than_a_few_at_once_and_the_next_when_one_is_done(self):
+        self.warm()
+        self.numbers.reset_mock()
+        self.warm()
+        self.assertEqual(self.numbers.call_count, 0)
+        Generation.objects.filter(objective=self.first).delete()
+        self.stock(self.first)
+        self.warm()
+        self.assertEqual(self.asked_for(), {self.objectives[3].pk})
+
+    def test_objectives_that_have_calculations_are_left_alone(self):
+        for objective in self.objectives[:3]:
+            self.stock(objective)
+        self.warm()
+        self.assertEqual(self.asked_for(), {self.objectives[3].pk})
+
+    def test_nothing_is_written_where_calculations_are_off_or_not_asked_for(self):
+        Objective.objects.filter(pk=self.first.pk).update(no_calculation=True)
+        self.warm()
+        self.assertNotIn(self.first.pk, self.asked_for())
+        self.numbers.reset_mock()
+        Generation.objects.all().delete()
+        Course.objects.filter(pk=self.course.pk).update(calculations=False)
+        self.reload()
+        self.warm()
+        self.assertEqual(self.numbers.call_count, 0)
+
+    def test_a_rejected_objective_is_tried_again_in_minutes_then_less_often(self):
+        now = timezone.now()
+        Generation.objects.create(objective=self.first, numerical=True, started_at=now, failed_at=now, failures=1)
+        self.assertFalse(selection._may_write(self.student, self.block, self.first, now + timedelta(minutes=2),
+                                              numerical=True))
+        self.assertTrue(selection._may_write(self.student, self.block, self.first, now + timedelta(minutes=6),
+                                             numerical=True))
+        Generation.objects.filter(objective=self.first).update(failures=selection.SOON_RETRIES)
+        self.assertFalse(selection._may_write(self.student, self.block, self.first, now + timedelta(minutes=6),
+                                              numerical=True))
+        self.assertTrue(selection._may_write(self.student, self.block, self.first, now + timedelta(minutes=61),
+                                             numerical=True))
+
+    def test_each_failure_is_counted_and_success_clears_the_record(self):
+        now = timezone.now()
+        Generation.objects.create(objective=self.first, numerical=True, started_at=now)
+        jobs_student._failed(self.first.pk)
+        jobs_student._failed(self.first.pk)
+        self.assertEqual(Generation.objects.get().failures, 2)
+        jobs_student._done(self.first.pk)
+        self.assertFalse(Generation.objects.exists())

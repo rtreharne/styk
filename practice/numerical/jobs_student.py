@@ -2,6 +2,7 @@
 
 import logging
 
+from django.db.models import F
 from django.utils import timezone
 
 from courses.models import Objective
@@ -48,4 +49,5 @@ def _done(objective_id):
 
 
 def _failed(objective_id):
-    Generation.objects.filter(objective_id=objective_id, numerical=True).update(failed_at=timezone.now())
+    Generation.objects.filter(objective_id=objective_id, numerical=True).update(
+        failed_at=timezone.now(), failures=F("failures") + 1)

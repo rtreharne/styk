@@ -122,8 +122,12 @@ class _Template:
         self.derived = data["derived"]
         items = [*self.variables, *self.derived]
         names = [i["name"] for i in items]
-        if len(set(names)) != len(names) or not self.variables or set(names) & set(CONSTANTS):
-            raise Bad("repeated or reserved variable names")
+        if len(set(names)) != len(names):
+            raise Bad("a variable name used twice")
+        if set(names) & set(CONSTANTS):
+            raise Bad("a variable named like a constant the program supplies")
+        if not self.variables:
+            raise Bad("no variables")
         for item in [*items, {"unit": data["answer_unit"], "kind": data["answer_kind"]}]:
             if item["unit"] not in UNITS or item["kind"] not in KINDS:
                 raise Bad("unknown unit or kind of quantity")

@@ -655,8 +655,12 @@ before.
 - With calculations on, MCQ, MAQ and WAQ test ideas with **no calculating**.
 - Different kinds of calculation (templates) are asked first; new numbers count when there are no
   others, while another template is written.
-- Order: interleaved across objectives, the idea before the sum on each (1c, 2c, 1n, 3c, 2n, 3n).
-  After a wrong answer, move on and come back later. Students carry on after 100%.
+- Order (owner, December 2026): each objective's idea is followed by its calculation, then the next
+  objective starts (1c, 1n, 2c, 2n, 3c, 3n). It was 1c, 2c, 1n, 3c, 2n, 3n, which put the first sum
+  too late. After a wrong answer, move on and come back later. Students carry on after 100%.
+- **Calculations are written ahead** (`selection.warm_calculations`): when a student asks for a
+  question, up to three objectives with none yet are queued, in the order they will be reached. A
+  rejected objective is tried again after five minutes, three times, then hourly (`Generation.failures`).
 - One score: no numeric rounds and no separate numeric score.
 - Written answers keep their 1 in N setting, counted among conceptual questions.
 - Changing what is needed tells students why their score changed.
