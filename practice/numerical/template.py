@@ -7,7 +7,7 @@ import re
 
 from courses.templatetags.richtext import maths_problem
 from practice.numerical.formula import Bad, Boundary, evaluate, holds
-from practice.numerical.units import CONSTANTS, KINDS, UNITS
+from practice.numerical.units import CONSTANTS, KINDS, UNITS, ZERO_OK
 
 PLACEHOLDER = re.compile(r"\[\[([A-Za-z_]\w*)\]\]")
 MATHS = re.compile(r"\$\$.+?\$\$|\$[^$\n]+\$", re.S)
@@ -101,6 +101,8 @@ def _si(value, unit):
 
 def _plausible(si_value, kind):
     _, low, high = KINDS[kind]
+    if si_value == 0 and kind in ZERO_OK:
+        return True
     # A little slack, so that a limit given exactly is not lost to rounding.
     return low - abs(low) * 1e-9 <= si_value <= high + abs(high) * 1e-9
 

@@ -88,6 +88,15 @@ class TemplateTests(SimpleTestCase):
         self.rejects(changed(answer_kind="visible_wavelength"), "as the answer")
         self.rejects(changed(answer_kind="frequency"), "unit does not suit")
 
+    def test_a_start_at_zero_and_a_deceleration_are_plausible(self):
+        for kind in ("length", "everyday_distance", "time"):
+            self.assertTrue(engine._plausible(0, kind), kind)
+        self.assertFalse(engine._plausible(0, "mass"))
+        self.assertFalse(engine._plausible(-1e-3, "length"))
+        self.assertTrue(engine._plausible(-3, "acceleration"))
+        self.assertTrue(engine._plausible(-20, "speed"))
+        self.assertFalse(engine._plausible(-5e4, "acceleration"))
+
     def test_latex_and_unit_rules(self):
         self.rejects(changed(stem="A wave of [[f]] and [[v]]. Calculate λ."), "not written as LaTeX")
         self.rejects(changed(stem="A wave of [[f]] Hz and [[v]]. Calculate it."), "unit")

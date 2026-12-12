@@ -84,6 +84,10 @@ CONSTANTS = {
     "R_gas": (8.314, _d(2, 1, -2, K=-1, mol=-1)),
 }
 
+# Kinds whose smallest size is only a guard against absurdly tiny values: exactly zero is also fine,
+# as a starting position or time.
+ZERO_OK = {"length", "everyday_distance", "time"}
+
 # Plausible sizes in SI units for A level questions: kind: (dimension, smallest, largest).
 # General physics knowledge, deliberately not tied to one topic of one course.
 KINDS = {
@@ -109,11 +113,11 @@ KINDS = {
     "grating_line_density": (_d(m=-1), 5e4, 2e6),
     "time": (TIME, 1e-12, 1e10),
     "mass": (MASS, 1e-31, 1e31),
-    "speed": (SPEED, 0, 3e8),
+    "speed": (SPEED, -3e8, 3e8),
     "speed_of_sound_in_air": (SPEED, 320, 360),
     "speed_of_light_in_vacuum": (SPEED, 2.99e8, 3.0e8),
     "wave_speed_on_string": (SPEED, 5, 1000),
-    "acceleration": (ACCELERATION, 0, 1e4),
+    "acceleration": (ACCELERATION, -1e4, 1e4),
     "frequency": (FREQUENCY, 1e-6, 1e22),
     "audible_frequency": (FREQUENCY, 20, 2e4),
     "microwave_frequency": (FREQUENCY, 1e9, 3e11),
