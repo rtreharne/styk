@@ -9,9 +9,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from courses.blocks import by_week
 from courses.models import Block, Course, Membership
 from courses.views_creator import manage_page
-from practice import group
 from practice.locked import turn_away
-from practice.scoring import block_score, mean_percents
+from practice.scoring import block_score, pool
 from practice.views_student import open_next
 
 
@@ -58,9 +57,9 @@ def student_page(request, course, preview=False):
     for week in weeks:
         week["open"] = any(str(block.pk) == request.GET.get("block") for block in week["blocks"])
         week["locked"] = sum(block.locked for block in week["blocks"])
-        # A group's figures pool its objectives and attempts, as its Practise does (practice/group.py).
+        # A group's figures pool its objectives and attempts, as its Practise does.
         open_scores = [block.score for block in week["blocks"] if block.score and not block.locked]
-        week["totals"] = group.pooled(open_scores).percents if open_scores else None
+        week["totals"] = pool(open_scores).percents if open_scores else None
         # The group's Practise is offered while any of its blocks can be practised.
         week["practisable"] = any(block.score for block in week["blocks"])
     return render(
@@ -70,7 +69,8 @@ def student_page(request, course, preview=False):
             "course": course,
             "preview": preview,
             "weeks": weeks,
-            "course_totals": mean_percents(scores),
+            # Pooled, as a group is: every objective and every answer (practice.scoring.pool).
+            "course_totals": pool(scores).percents if scores else None,
         },
     )
 

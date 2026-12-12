@@ -146,7 +146,9 @@ def make_record(data, url):
               "further practice. " if data["half_life"] else "Coverage in this course does not fade. ")
     notes = (
         "Mastery is the share of answers that were right. Coverage is how recently each objective has been "
-        "shown. Score is the two multiplied; the course score is the mean of its blocks. Sprint points are "
+        "shown. Score is the two multiplied; " + (
+            "the course score counts every objective and answer together. " if data.get("pooled")
+            else "the course score is the mean of its blocks. ") + "Sprint points are "
         "from optional timed runs and do not count towards the score. " + fading +
         "This is a record of practice, not a qualification. The name was chosen by the account holder. "
         "Practice is not supervised, so the record does not prove who answered or what help they had."

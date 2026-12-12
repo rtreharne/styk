@@ -148,20 +148,15 @@ def student_answers(seed, target, objectives, days, half_life):
 
 
 def course_score(answers, objectives, need, now, half_life):
-    """The student's course score, 0 to 1, worked out as the app does."""
-    totals = []
-    for block in sorted(set(objectives)):
-        mine = [a for a in answers if objectives[a[0]] == block]
-        index = [i for i, b in enumerate(objectives) if b == block]
-        # Each answer stands for a different question.
-        coverage = sum(
-            tally([(n, "mcq", at) for n, (o, at, right, eligible) in enumerate(mine)
-                   if o == i and right and eligible], need[i], now, half_life).coverage
-            for i in index
-        ) / len(index)
-        mastery = sum(a[2] for a in mine) / len(mine) if mine else 0
-        totals.append(mastery * coverage)
-    return sum(totals) / len(totals)
+    """The student's course score, 0 to 1, worked out as the app does: every objective and answer pooled."""
+    # Each answer stands for a different question.
+    coverage = sum(
+        tally([(n, "mcq", at) for n, (o, at, right, eligible) in enumerate(answers)
+               if o == i and right and eligible], need[i], now, half_life).coverage
+        for i in range(len(objectives))
+    ) / len(objectives)
+    mastery = sum(a[2] for a in answers) / len(answers) if answers else 0
+    return mastery * coverage
 
 
 def cohort(seed, count, average, spread, objectives, need, start, now, half_life):

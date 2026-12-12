@@ -55,6 +55,8 @@ def make(student, course, now=None):
         "creator": course.creator_name,
         "as_at": timezone.localdate(now).isoformat(),
         "half_life": course.half_life_days,
+        # The course score pools every objective and answer. Records made before that say otherwise.
+        "pooled": True,
         # A locked block is left out of the course score, as on the course page.
         "score": round(course_score([s for b, s in zip(blocks, scores) if not b.locked]) * 100),
         "blocks": [

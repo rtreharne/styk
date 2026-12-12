@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from courses.test_lock import LockTestCase
 from practice.models import Serving
-from practice.scoring import mean_percents
+from practice.scoring import pool
 
 
 class TotalsTests(LockTestCase):
@@ -25,7 +25,7 @@ class TotalsTests(LockTestCase):
         self.assertContains(page, "2 blocks · Score 0% · Mastery 0% · Coverage 0%")
         self.assertContains(page, "Score 0% · Mastery 0% · Coverage 0%</p>", count=3)
 
-    def test_a_group_pools_its_blocks_and_the_course_averages_them(self):
+    def test_groups_and_the_course_pool_their_blocks(self):
         self.answer(self.first, right=False)
         self.answer(self.second, right=True)
         page = self.client.get(self.home)
@@ -34,7 +34,8 @@ class TotalsTests(LockTestCase):
         # A group pools its objectives and answers: half the answers right, half the objectives covered.
         self.assertContains(page, "2 blocks · Score 25% · Mastery 50% · Coverage 50%")
         self.assertContains(page, "1 block · Score 0% · Mastery 0% · Coverage 0%")
-        self.assertContains(page, "Your course score: 33%</strong> · Mastery 33% · Coverage 33%")
+        # The course likewise: one of two answers right, one of three objectives covered.
+        self.assertContains(page, "Your course score: 17%</strong> · Mastery 50% · Coverage 33%")
 
     def test_a_locked_block_is_left_out_of_its_group_and_the_course(self):
         self.answer(self.first, right=False)
@@ -42,7 +43,7 @@ class TotalsTests(LockTestCase):
         self.course.blocks.filter(pk=self.first.pk).update(locked=True)
         page = self.client.get(self.home)
         self.assertContains(page, "2 blocks · 1 locked for now · Score 100% · Mastery 100% · Coverage 100%")
-        self.assertContains(page, "Your course score: 50%</strong> · Mastery 50% · Coverage 50%")
+        self.assertContains(page, "Your course score: 50%</strong> · Mastery 100% · Coverage 50%")
 
     def test_a_group_with_every_block_locked_shows_no_figures(self):
         self.course.blocks.filter(week=1).update(locked=True)
@@ -53,7 +54,7 @@ class TotalsTests(LockTestCase):
     def test_the_frame_says_the_styk_score_and_still_shows_all_three(self):
         self.answer(self.second, right=True)
         page = self.client.get(self.home, headers={"sec-fetch-dest": "iframe"})
-        self.assertContains(page, "Mastery 33% · Coverage 33%")
+        self.assertContains(page, "score: 33%</strong> · Mastery 100% · Coverage 33%")
 
     def test_no_blocks_to_average(self):
-        self.assertIsNone(mean_percents([]))
+        self.assertEqual(pool([]).percents, {"mastery": 0, "coverage": 0, "overall": 0})

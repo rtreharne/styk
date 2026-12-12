@@ -146,9 +146,8 @@ Owner, December 2026. Code: `drafting/captions.py`, `courses/views_import.py`.
   covered first, across blocks; Next stays in the group until a block's own Practise is pressed.
   Each question still belongs to its block, so retries, decay, integrity and written-answer spacing
   work per block; between blocks, a written question does not follow a written one and the
-  objective just answered waits. A group's figures are **pooled**: mastery over all its attempts,
-  coverage over all its objectives, score their product. The course score stays the mean of its
-  block scores.
+  objective just answered waits. A group's figures are **pooled**, as the course's are (see
+  "Scoring").
 - Question and block pages have an **"All blocks"** button that stays at the top while scrolling
   (owner, December 2026). It returns to the course with that block's week open.
 - **Import:** `index.csv` (Week, Lecture, Title, Caption file, Panopto link, optional Week title)
@@ -316,7 +315,9 @@ Per student, per block:
   is the sum of the best answers up to the number it needs, divided by that number. Block coverage is the mean over all its LOs.
 - **Overall score** = mastery × coverage (both as fractions, shown as a percentage).
 - With no attempts, all three are 0.
-- A course score is the unweighted mean of its block scores.
+- A course score, like a group's, **pools** its blocks (owner, December 2026): mastery over every
+  attempt, coverage over every objective, score their product (`practice.scoring.pool`). Practice
+  records made before this keep the old mean and say so.
 - Each LO needs a number of right, eligible answers, **conceptual** (MCQ, MAQ, WAQ) and
   **numerical** (see "Numbers needed per objective"). By default it is one conceptual answer, which
   then fully covers it. With more, each counts equally and fades by itself, and one question counts

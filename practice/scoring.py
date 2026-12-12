@@ -185,18 +185,20 @@ def standing(student, serving, block, now=None):
             for label, name in (("Score", "overall"), ("Mastery", "mastery"), ("Coverage", "coverage"))]
 
 
+def pool(block_scores):
+    """One score for several blocks, as though they were one: mastery over every attempt, coverage
+    over every objective, and the score their product. Used for a group and for the course."""
+    attempts = sum(score.attempts for score in block_scores)
+    correct = sum(round(score.mastery * score.attempts) for score in block_scores)
+    objectives = [item for score in block_scores for item in score.objectives]
+    return BlockScore(
+        objectives=objectives,
+        attempts=attempts,
+        mastery=correct / attempts if attempts else 0.0,
+        coverage=sum(item.coverage for item in objectives) / len(objectives) if objectives else 0.0,
+    )
+
+
 def course_score(block_scores):
-    """The unweighted mean of the block scores."""
-    return sum(s.overall for s in block_scores) / len(block_scores) if block_scores else 0.0
-
-
-def mean_percents(block_scores):
-    """Score, mastery and coverage over several blocks, or None with no blocks.
-
-    Each is the unweighted mean of the blocks' own, as the course score always was. So above a block
-    the score is the mean of the block scores, not these two multiplied.
-    """
-    if not block_scores:
-        return None
-    return {name: round(sum(getattr(s, name) for s in block_scores) / len(block_scores) * 100)
-            for name in ("overall", "mastery", "coverage")}
+    """The course's score, 0 to 1: its blocks pooled."""
+    return pool(block_scores).overall

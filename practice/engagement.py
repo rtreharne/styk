@@ -12,7 +12,7 @@ from django.utils import timezone
 from courses.models import SMALLEST_REPORTED_GROUP as SMALLEST
 from practice import records
 from practice.models import Serving, SprintRun
-from practice.scoring import block_scores
+from practice.scoring import block_scores, course_score
 
 # Course scores are grouped only this coarsely, so that a group is not a handful of people.
 BANDS = (("Under 40%", 0), ("40% to 69%", 40), ("70% or more", 70))
@@ -63,7 +63,7 @@ def course_engagement(course, now=None):
               for block in blocks for student, score in block_scores(practised, block, now).items()}
     # Locked blocks are left out of the course score, as students see it; if all are, none is.
     counted = [b for b in blocks if not b.locked] or blocks
-    course_scores = [100 * sum(scores[student, b.pk].overall for b in counted) / len(counted) for student in practised]
+    course_scores = [100 * course_score([scores[student, b.pk] for b in counted]) for student in practised]
 
     # Totals and the calendar count only blocks that are themselves shown, so that nothing about
     # a barely used block can be had by taking one figure from another.

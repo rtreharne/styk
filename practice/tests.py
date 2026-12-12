@@ -112,10 +112,12 @@ class ScoringTests(PracticeTestCase):
         self.assertAlmostEqual(s.objectives[0].coverage, 0.5)
         self.assertEqual((s.attempts, s.mastery), (2, 1))
 
-    def test_course_score_is_the_mean_of_blocks(self):
+    def test_course_score_pools_every_objective_and_answer(self):
         self.attempt(self.first)
         other = add_block(self.course, "Other")
-        self.assertEqual(scoring.course_score([self.score(), scoring.block_score(self.student, other, NOW)]), 0.25)
+        # One right answer of one; one of two objectives covered, the other block having none.
+        self.assertEqual(scoring.course_score([self.score(), scoring.block_score(self.student, other, NOW)]), 0.5)
+        self.assertEqual(scoring.course_score([]), 0.0)
 
     def test_removed_objectives_drop_out_and_new_ones_start_uncovered(self):
         self.attempt(self.first)

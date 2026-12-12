@@ -36,6 +36,6 @@
 </table>
 </div>
 
-<p class="small">Mastery is the share of answers that were right. Coverage is how recently each objective has been shown. Score is the two multiplied; the course score is the mean of its blocks. {% if data.half_life %}Coverage halves {{ data.half_life }} day{{ data.half_life|pluralize }} after a right answer, so these figures are for the date above.{% else %}Coverage in this course does not fade.{% endif %}</p>
+<p class="small">Mastery is the share of answers that were right. Coverage is how recently each objective has been shown. Score is the two multiplied; {% if data.pooled %}the course score counts every objective and answer together.{% else %}the course score is the mean of its blocks.{% endif %} {% if data.half_life %}Coverage halves {{ data.half_life }} day{{ data.half_life|pluralize }} after a right answer, so these figures are for the date above.{% else %}Coverage in this course does not fade.{% endif %}</p>
 <p class="small">This is a record of practice, not a qualification. The name was chosen by the account holder. Practice is not supervised, so the record does not prove who answered or what help they had.</p>
 {% endblock %}

@@ -65,17 +65,7 @@ def choose(user, blocks, now=None):
     return best[1], best[2]
 
 
-def pooled(block_scores):
-    """One score for several blocks, as though they were one: every attempt, every objective."""
-    attempts = sum(score.attempts for score in block_scores)
-    correct = sum(round(score.mastery * score.attempts) for score in block_scores)
-    objectives = [item for score in block_scores for item in score.objectives]
-    return scoring.BlockScore(
-        objectives=objectives,
-        attempts=attempts,
-        mastery=correct / attempts if attempts else 0.0,
-        coverage=sum(item.coverage for item in objectives) / len(objectives) if objectives else 0.0,
-    )
+pooled = scoring.pool
 
 
 def standing(user, serving, blocks, now=None):
