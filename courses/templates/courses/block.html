@@ -3,7 +3,7 @@
 {% block title %}{{ unit.title }}{% endblock %}
 {% block content %}
 <h1>{{ unit.title }}</h1>
-<p class="small">{% if unit.published_at %}Ready for students{% else %}Not ready: students cannot see its objectives{% endif %}</p>
+<p class="small">{% if group_name %}{{ group_name }} · {% endif %}{% if unit.published_at %}Ready for students{% else %}Not published: students cannot see it{% endif %}{% if unit.locked %} · {% include "practice/padlock.html" %} Locked{% endif %}</p>
 
 {% if drafting %}
   <div data-drafting="{% url 'block_status' course.pk unit.pk %}">
@@ -16,10 +16,16 @@
   <div class="warning">{{ job.message|linebreaks }}</div>
 {% endif %}
 
-{% if objectives and not course.taken_down_at %}
-<form method="post" action="{% url 'preview_block_start' course.pk unit.pk %}">{% csrf_token %}<button class="button" type="submit">View as student</button></form>
-<p class="small">Practise this block as a student would{% if not unit.published_at %}, before you publish it{% endif %}. Nothing you do counts towards your students' figures.</p>
-{% endif %}
+<div class="toolbar">
+  {% if objectives and not course.taken_down_at %}
+  <form method="post" action="{% url 'preview_block_start' course.pk unit.pk %}">{% csrf_token %}<button class="button" type="submit" title="Nothing you do counts towards your students' figures">View as student</button></form>
+  {% endif %}
+  <nav aria-label="Block">
+    <a href="{% url 'questions' course.pk unit.pk %}">Review questions{% if reported %} ({{ reported }} reported){% endif %}</a>
+    {% if mathematical %}<a href="{% url 'numerical' course.pk unit.pk %}">Numerical questions</a>{% endif %}
+    <a href="{% url 'block_edit' course.pk unit.pk %}">Rename</a>
+  </nav>
+</div>
 
 <h2 id="objectives">Learning objectives</h2>
 {% if objectives %}
@@ -74,43 +80,51 @@
 {% else %}
   <p>None yet. Upload your material below, or write them yourself.</p>
 {% endif %}
-<p><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a> · <a href="{% url 'questions' course.pk unit.pk %}">Review questions</a>{% if reported %} <span class="small">({{ reported }} reported)</span>{% endif %}{% if mathematical %} · <a href="{% url 'numerical' course.pk unit.pk %}">Numerical questions</a>{% endif %}</p>
-
-{% if objectives and not drafting %}
-  <form method="post" action="{% if unit.published_at %}{% url 'block_unpublish' course.pk unit.pk %}{% else %}{% url 'block_publish' course.pk unit.pk %}{% endif %}">
-    {% csrf_token %}
-    {% if unit.published_at %}<button class="linklike" type="submit">Hide from students</button>
-    {% else %}<button class="button" type="submit">I have checked these: publish block</button>{% endif %}
+<p class="small"><a href="{% url 'objective_new' course.pk unit.pk %}">Add an objective</a></p>
+{% if objectives and not drafting and not unit.published_at %}
+  <form method="post" action="{% url 'block_publish' course.pk unit.pk %}">
+    {% csrf_token %}<button class="button" type="submit">I have checked these: publish block</button>
   </form>
 {% endif %}
 
+<h2>This block</h2>
+<dl class="facts settings-list">
+  <dt>Students</dt>
+  <dd>{% if unit.published_at %}Can see it
+    {% if not drafting %}<form method="post" action="{% url 'block_unpublish' course.pk unit.pk %}">{% csrf_token %}<button class="linklike" type="submit">Hide from students</button></form>{% endif %}
+    {% else %}Cannot see it until you publish it{% endif %}</dd>
+  <dt>Practice</dt>
+  <dd>{% if unit.locked %}Locked: students see it but cannot practise it{% else %}Open{% endif %}
+    <form method="post" action="{% url 'block_lock' course.pk unit.pk %}">{% csrf_token %}<input type="hidden" name="locked" value="{{ unit.locked|yesno:'0,1' }}"><input type="hidden" name="back" value="block">
+      <button class="lock{% if unit.locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if unit.locked %}Unlock{% else %}Lock{% endif %}</button></form></dd>
+  <dt><label for="written">Written answers</label></dt>
+  <dd><form method="post" action="{% url 'block_written' course.pk unit.pk %}">
+    {% csrf_token %}
+    <select id="written" name="written">
+      <option value="course" {% if unit.written_answers is None %}selected{% endif %}>Follow the course ({{ course.written_answers|yesno:"on,off" }})</option>
+      <option value="on" {% if unit.written_answers is True %}selected{% endif %}>On</option>
+      <option value="off" {% if unit.written_answers is False %}selected{% endif %}>Off</option>
+    </select>
+    <button class="linklike" type="submit">Save</button>
+  </form></dd>
+</dl>
+
 {% if share_url %}
 <h2>Share this block</h2>
-<p><label for="share">Anyone with this link can sign in, join the course and start on a question from this block.</label></p>
+<p class="small"><label for="share">Anyone with this link can sign in, join the course and start on a question from this block. Replacing the course link, on the course page, stops this one too.</label></p>
 <p class="share">
   <input id="share" type="text" readonly value="{{ share_url }}">
   <button type="button" class="button" data-copy="share" hidden>Copy</button>
   <span class="small" role="status" data-copied></span>
 </p>
-<p class="small">It gives the same access as the course link. Replacing that link, on the course page, stops this one too.</p>
 {% elif unit.published_at %}
 <p class="small">Publish the course to get a link to this block.</p>
 {% endif %}
 
-<h2>Written answers</h2>
-<form method="post" action="{% url 'block_written' course.pk unit.pk %}">
-  {% csrf_token %}
-  <label for="written">In this block</label>
-  <select id="written" name="written">
-    <option value="course" {% if unit.written_answers is None %}selected{% endif %}>Follow the course ({{ course.written_answers|yesno:"on,off" }})</option>
-    <option value="on" {% if unit.written_answers is True %}selected{% endif %}>On</option>
-    <option value="off" {% if unit.written_answers is False %}selected{% endif %}>Off</option>
-  </select>
-  <button class="linklike" type="submit">Save</button>
-</form>
-
 {% if not drafting %}
-<h2>{% if objectives %}Draft again from a file{% else %}Draft from a file{% endif %}</h2>
+{# Rarely wanted once there are objectives, and it replaces them: folded away until asked for. #}
+<details class="redraft"{% if not objectives or upload_form.errors %} open{% endif %}>
+<summary><h2>{% if objectives %}Draft again from a file{% else %}Draft from a file{% endif %}</h2></summary>
 {% if objectives %}<p class="warning">A new draft <strong>replaces</strong> every objective and note above, including your edits. Questions and students' answers for this block are removed too.</p>{% endif %}
 <p class="small">STYK does not keep your file. Its text is sent to Anthropic's Claude to draft the objectives and notes, so remove names and other personal details first. Pictures are not read, unless you choose to send a whole PDF. Equations typed in Word or PowerPoint are read; in a PDF they are often garbled.</p>
 <form method="post" action="{% url 'block_upload' course.pk unit.pk %}" enctype="multipart/form-data">
@@ -122,6 +136,7 @@
   <p class="check" data-pdf-only>{{ upload_form.whole_pdf }} <label for="{{ upload_form.whole_pdf.id_for_label }}">{{ upload_form.whole_pdf.label }}</label></p>
   <button class="button" type="submit">Upload and draft</button>
 </form>
+</details>
 {% endif %}
 <script src="{% static 'drafting/status.js' %}" defer></script>
 <script src="{% static 'courses/copy.js' %}" defer></script>

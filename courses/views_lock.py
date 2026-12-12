@@ -26,6 +26,9 @@ def lock_block(request, course, block_pk):
     block = get_object_or_404(course.blocks, pk=block_pk)
     locked = request.POST.get("locked") == "1"
     course.blocks.filter(pk=block.pk).update(locked=locked)
+    if request.POST.get("back") == "block":
+        messages.success(request, "Locked: students see it but cannot practise it." if locked else "Unlocked.")
+        return redirect("block", pk=course.pk, block_pk=block.pk)
     return _done(request, course, f"{block.title} is {'locked' if locked else 'unlocked'}.", f"block-{block.pk}")
 
 

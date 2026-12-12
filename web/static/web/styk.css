@@ -239,6 +239,21 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
 .pick input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; }
 .pick li span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
+/* A link and its Copy button, side by side where there is room. */
+p.share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+p.share input { flex: 1 1 16rem; width: auto; min-width: 0; }
+p.share .button { margin: 0; padding: 0.55rem 1.1rem; font-size: 0.85rem; }
+/* The block's own settings: a short list, each with its control beside it. */
+.settings-list { align-items: baseline; font-size: 0.95rem; gap: 0.6rem 1.5rem; }
+.settings-list dt { color: var(--muted); font-size: 0.85rem; }
+.settings-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; }
+.settings-list form { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0.4rem 0.6rem; margin: 0; }
+.settings-list dd { min-width: 0; }
+.settings-list select { max-width: 100%; }
+@media (max-width: 30rem) { .settings-list { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; } .settings-list dd { margin-bottom: 0.7rem; } }
+.redraft { margin-top: 2.2rem; border-top: 1px solid var(--line); }
+.redraft > summary { padding: 1.1rem 0 0.6rem; cursor: pointer; }
+.page .redraft > summary h2 { display: inline; margin: 0; border: 0; padding: 0; }
 .share textarea { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.75rem; line-height: 1.5; resize: vertical; }
 
 /* Practising inside another site's page: the work alone, close to the edges. */

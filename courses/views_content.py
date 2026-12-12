@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from courses.blocks import move_objective
+from courses.blocks import move_objective, week_name
 from courses.forms import NeedsForm, ObjectiveForm
 from courses.views_creator import creator_only, moved_in_place
 from drafting.forms import UploadForm
@@ -49,6 +49,7 @@ def _render_block(request, course, block, upload_form=None):
             "drafting": bool(job and job.is_active),
             "upload_form": upload_form or UploadForm(course=course),
             "reported": reported_questions_by_block(course).get(block.pk, 0),
+            "group_name": week_name(course, block.week) if block.week is not None else "",
         },
     )
 

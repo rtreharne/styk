@@ -97,6 +97,16 @@ class CreatorTests(LockTestCase):
             "conceptual_needed": 1, "numerical_needed": 1})
         self.assertContains(bad, "Use letters only")
 
+    def test_the_block_page_locks_and_stays_there(self):
+        page = reverse("block", args=[self.course.pk, self.first.pk])
+        self.assertContains(self.client.get(page), "Week 1 · Ready for students".replace("Week", "Group"))
+        response = self.client.post(reverse("block_lock", args=[self.course.pk, self.first.pk]),
+                                    {"locked": "1", "back": "block"})
+        self.assertRedirects(response, page, fetch_redirect_response=False)
+        shown = self.client.get(page)
+        self.assertContains(shown, "Locked: students see it but cannot practise it")
+        self.assertContains(shown, "Unlock")
+
     def test_only_the_creator_can_lock(self):
         self.client.force_login(self.student)
         self.assertEqual(self.lock_block(self.first).status_code, 404)
