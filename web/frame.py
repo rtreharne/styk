@@ -22,7 +22,7 @@ COURSES = "frame_courses"
 # The pages a frame's session works on, and which argument of each says what course it is.
 PAGES = {
     "embed_card": None, "embed_signout": None,
-    "practise": "pk", "practise_next": "pk", "practise_status": "pk",
+    "practise": "pk", "practise_next": "pk", "practise_group": "pk", "practise_status": "pk",
     "question": "serving_pk", "question_check": "serving_pk", "question_left": "serving_pk",
     "question_set_aside": "serving_pk", "question_report": "serving_pk",
 }

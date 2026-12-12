@@ -7,6 +7,7 @@ BLOCK = "courses/<int:pk>/blocks/<int:block_pk>/"
 urlpatterns = [
     path(BLOCK + "practise/", views_student.overview, name="practise"),
     path(BLOCK + "practise/next/", views_student.next_question, name="practise_next"),
+    path("courses/<int:pk>/groups/<int:week>/practise/", views_student.next_in_group, name="practise_group"),
     path(BLOCK + "practise/status/", views_student.status, name="practise_status"),
     path(BLOCK + "sprint/", views_sprint.start, name="sprint_start"),
     path("sprint/<int:run_pk>/", views_sprint.run_page, name="sprint"),

@@ -9,8 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from courses.models import Block
-from practice import answers, history, marking, scoring, selection, sprint, stock, written
+from courses.blocks import week_name
+from courses.models import Block, Course
+from practice import answers, group, history, marking, scoring, selection, sprint, stock, written
 from practice.locked import BlockLocked
 from practice.models import Progress, Report, Serving
 from practice.needs import needs
@@ -94,6 +95,9 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
         "open": selection.open_serving(request.user, block),
         "writing": writing,
         "nothing": nothing,
+        # Waiting here on the way through a group, the question that opens is the group's.
+        "next_url": _next_url(request, block) if writing or nothing else reverse(
+            "practise_next", args=[block.course_id, block.pk]),
         "away_counts": settings.PAGE_AWAY_COUNTS,
         "history": history.chain(request.user, block),
         # Right answers still wanted before a sprint; none while one is under way.
@@ -110,24 +114,60 @@ def overview(request, pk, block_pk, writing=False, nothing=False):
 @login_required
 @require_POST
 def next_question(request, pk, block_pk):
+    # A block's own Practise ends practising its group.
+    request.session.pop(group.SESSION, None)
     return open_next(request, _member_block(request.user, pk, block_pk))
+
+
+@login_required
+@require_POST
+def next_in_group(request, pk, week):
+    """A group's Practise: its blocks' objectives pooled, the least covered first (practice/group.py)."""
+    course = get_object_or_404(Course, pk=pk, memberships__user=request.user)
+    preview = previewing(request.user, course)
+    if (course.taken_down_at if preview else not course.published_at):
+        raise Http404
+    blocks = group.blocks_for(request.user, course, week, preview)
+    if blocks:
+        request.session[group.SESSION] = {"course": course.pk, "week": week}
+        if serving := group.open_serving(request.user, blocks):
+            return redirect("question", serving_pk=serving.pk)
+        block, choice = group.choose(request.user, blocks)
+        if block:
+            return _ask(request, block, choice)
+    messages.info(request, "Nothing in this group can be practised just now.")
+    if request.framed:
+        return redirect("embed_card", course.share_token)
+    return redirect("course_preview" if preview else "course", course.pk)
 
 
 def open_next(request, block):
     """Go to a member's open question, or their next one. The caller has checked membership."""
     serving = selection.open_serving(request.user, block)
     if serving is None:
-        choice = selection.choose(request.user, block)
-        if choice.state == selection.WRITING:
-            selection.request_questions(request.user, choice.objective, numerical=choice.numerical)
-            return overview(request, block.course_id, block.pk, writing=True)
-        if choice.state == selection.NOTHING:
-            return overview(request, block.course_id, block.pk, nothing=True)
-        if choice.top_up:
-            selection.request_questions(request.user, choice.top_up, numerical=choice.numerical)
-        serving = selection.serve(request.user, block, choice.question)
-        selection.prepare_next(request.user, block, serving.objective_id)
+        return _ask(request, block, selection.choose(request.user, block))
     return redirect("question", serving_pk=serving.pk)
+
+
+def _ask(request, block, choice):
+    if choice.state == selection.WRITING:
+        selection.request_questions(request.user, choice.objective, numerical=choice.numerical)
+        return overview(request, block.course_id, block.pk, writing=True)
+    if choice.state == selection.NOTHING:
+        return overview(request, block.course_id, block.pk, nothing=True)
+    if choice.top_up:
+        selection.request_questions(request.user, choice.top_up, numerical=choice.numerical)
+    serving = selection.serve(request.user, block, choice.question)
+    selection.prepare_next(request.user, block, serving.objective_id)
+    return redirect("question", serving_pk=serving.pk)
+
+
+def _next_url(request, block):
+    """Where Next goes: on through the group being practised, or on in this block."""
+    week = group.current(request, block)
+    if week is not None:
+        return reverse("practise_group", args=[block.course_id, week])
+    return reverse("practise_next", args=[block.course_id, block.pk])
 
 
 @login_required
@@ -185,7 +225,8 @@ def question(request, serving_pk):
         },
         "options": [] if is_written else answers.shown_options(serving),
         "is_written": is_written,
-        "standing": scoring.standing(request.user, serving, block),
+        **_standing(request, serving, block),
+        "next_url": _next_url(request, block),
         "away_counts": settings.PAGE_AWAY_COUNTS,
         "typed": typed,
         "max_chars": marking.MAX_ANSWER_CHARS,
@@ -196,11 +237,22 @@ def question(request, serving_pk):
         "reasons": Report.Reason.choices,
         "reported": Report.objects.filter(question=serving.question, student=request.user).exists(),
         "history": history.chain(request.user, block, current=serving),
-        "has_open": selection.open_serving(request.user, block) is not None,
     })
     if serving.objective.watch_url:
         allow_lecture_player(response)
     return response
+
+
+def _standing(request, serving, block):
+    """The scores beside a question: the group's while practising it, else the block's."""
+    week = group.current(request, block)
+    if week is None:
+        return {"standing": scoring.standing(request.user, serving, block), "standing_of": "this block",
+                "has_open": selection.open_serving(request.user, block) is not None}
+    blocks = group.blocks_for(request.user, block.course, week, previewing(request.user, block.course))
+    return {"standing": group.standing(request.user, serving, blocks),
+            "standing_of": week_name(block.course, week), "group_name": week_name(block.course, week),
+            "has_open": group.open_serving(request.user, blocks) is not None}
 
 
 @login_required

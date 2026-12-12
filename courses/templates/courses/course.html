@@ -6,9 +6,11 @@
 {% if not request.framed %}<p class="small">by {{ course.creator_name }} · {% if course.licence_url %}<a href="{{ course.licence_url }}" rel="license">{{ course.licence_name }}</a>{% else %}{{ course.licence_name }}{% endif %}</p>{% endif %}
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
 {% if course_totals %}<p><strong>Your {% if request.framed %}STYK{% else %}course{% endif %} score: {{ course_totals.overall }}%</strong> · Mastery {{ course_totals.mastery }}% · Coverage {{ course_totals.coverage }}%{% if not preview and not request.framed %} · <a href="{% url 'course_records' course.pk %}">Practice record</a>{% endif %}</p>
-<p class="small">Above a block, the score is the mean of its blocks' scores, and mastery and coverage are the means of theirs.</p>{% endif %}
+<p class="small">A {{ course.group_word_lower }}'s figures count all its objectives and answers together. The course's are the means of its blocks' figures.</p>{% endif %}
 {% for week in weeks %}
-{% if week.number is not None %}<details class="week"{% if week.open %} open{% endif %}>
+{% if week.number is not None %}<div class="week-row{% if week.practisable %} with-go{% endif %}">
+{% if week.practisable %}<form class="go" method="post" action="{% url 'practise_group' course.pk week.number %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ week.name }}" title="Questions from every block in this {{ course.group_word_lower }}, least covered first">Practise</button></form>{% endif %}
+<details class="week"{% if week.open %} open{% endif %}>
 <summary><h2>{{ week.name }}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}{% if week.totals %} · Score {{ week.totals.overall }}% · Mastery {{ week.totals.mastery }}% · Coverage {{ week.totals.coverage }}%{% endif %}</span></summary>
 {% elif weeks|length > 1 %}<h2>{{ week.name }}</h2>{% endif %}
 {% for block in week.blocks %}
@@ -39,7 +41,7 @@
   {% endif %}
 </section>
 {% endfor %}
-{% if week.number is not None %}</details>{% endif %}
+{% if week.number is not None %}</details></div>{% endif %}
 {% empty %}
 <p>No blocks yet.</p>
 {% endfor %}

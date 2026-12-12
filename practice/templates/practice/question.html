@@ -4,8 +4,8 @@
 {% block back %}{% include "practice/back.html" %}{% endblock %}
 {% block content %}
 {% if preview and not unit.published_at %}<p class="small">This block is a draft: students cannot see it until you publish it.</p>{% endif %}
-<p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
-<ul class="standing" aria-label="Your scores for this block">
+<p class="small">{% if group_name %}Practising {{ group_name }} · {% endif %}<a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
+<ul class="standing" aria-label="Your scores for {{ standing_of }}">
   {% for label, percent, change in standing %}
   <li>{{ label }} {{ percent }}%{% if change > 0 %} <span class="rose"><span aria-hidden="true">▲ {{ change }}</span><span class="unseen">up {{ change }}</span></span>{% elif change < 0 %}{% with fall=change|stringformat:"d"|slice:"1:" %} <span class="fell"><span aria-hidden="true">▼ {{ fall }}</span><span class="unseen">down {{ fall }}</span></span>{% endwith %}{% endif %}</li>
   {% endfor %}
@@ -42,7 +42,7 @@
   {% if serving.ineligible %}
     <p class="warning">This answer counts towards mastery but not coverage, because {{ serving.get_ineligible_display }}. Answer another question on this objective to build coverage.</p>
   {% endif %}
-  <form method="post" action="{% url 'practise_next' course.pk unit.pk %}">
+  <form method="post" action="{{ next_url }}">
     {% csrf_token %}<button class="button" type="submit">{% if has_open %}Return to your question{% else %}Next question{% endif %}</button>
   </form>
   <p><a href="{% url 'practise' course.pk unit.pk %}">See your score</a></p>

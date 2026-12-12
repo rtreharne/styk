@@ -25,13 +25,14 @@ class TotalsTests(LockTestCase):
         self.assertContains(page, "2 blocks · Score 0% · Mastery 0% · Coverage 0%")
         self.assertContains(page, "Score 0% · Mastery 0% · Coverage 0%</p>", count=3)
 
-    def test_each_level_is_the_unweighted_mean_of_its_blocks(self):
+    def test_a_group_pools_its_blocks_and_the_course_averages_them(self):
         self.answer(self.first, right=False)
         self.answer(self.second, right=True)
         page = self.client.get(self.home)
         self.assertContains(page, "Score 0% · Mastery 0% · Coverage 0%</p>", count=2)  # one and three
         self.assertContains(page, "Score 100% · Mastery 100% · Coverage 100%</p>", count=1)
-        self.assertContains(page, "2 blocks · Score 50% · Mastery 50% · Coverage 50%")
+        # A group pools its objectives and answers: half the answers right, half the objectives covered.
+        self.assertContains(page, "2 blocks · Score 25% · Mastery 50% · Coverage 50%")
         self.assertContains(page, "1 block · Score 0% · Mastery 0% · Coverage 0%")
         self.assertContains(page, "Your course score: 33%</strong> · Mastery 33% · Coverage 33%")
 

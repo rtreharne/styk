@@ -141,6 +141,14 @@ Owner, December 2026. Code: `drafting/captions.py`, `courses/views_import.py`.
 - **Practise** on the course page opens a question directly (owner, December 2026). The block page
   (scores, objectives, sprint, sharing) is reached by the block's title. While a first question is
   being written, only the wait is shown.
+- Each group on the student's course page has its own **Practise** (owner, December 2026;
+  `practice/group.py`). It pools the objectives of the group's open blocks and asks the least
+  covered first, across blocks; Next stays in the group until a block's own Practise is pressed.
+  Each question still belongs to its block, so retries, decay, integrity and written-answer spacing
+  work per block; between blocks, a written question does not follow a written one and the
+  objective just answered waits. A group's figures are **pooled**: mastery over all its attempts,
+  coverage over all its objectives, score their product. The course score stays the mean of its
+  block scores.
 - Question and block pages have an **"All blocks"** button that stays at the top while scrolling
   (owner, December 2026). It returns to the course with that block's week open.
 - **Import:** `index.csv` (Week, Lecture, Title, Caption file, Panopto link, optional Week title)

@@ -51,6 +51,16 @@ def choose(student, block, now=None, skip=None):
     return _Chooser(student, block, now).choose(skip)
 
 
+def proposal(student, block, now=None):
+    """(choice, the objective's score, whether it is a retry): what this block would ask next."""
+    now = now or timezone.now()
+    chooser = _Chooser(student, block, now)
+    retry = chooser._retry(None)
+    choice = retry or chooser.choose(None)
+    item = next((i for i in chooser.score.objectives if choice.objective and i.objective.pk == choice.objective.pk), None)
+    return choice, item, retry is not None
+
+
 class _Chooser:
     def __init__(self, student, block, now):
         self.student, self.block, self.now = student, block, now
