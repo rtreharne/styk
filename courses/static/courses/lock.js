@@ -29,7 +29,7 @@
       });
       var again = document.getElementById(form.id);
       if (again) again.querySelector("button").focus({ preventScroll: true });
-      news.textContent = (again ? again.querySelector("button").textContent.trim().startsWith("Unlock") ? "Locked" : "Unlocked" : "Saved") + ".";
+      news.textContent = (again ? again.querySelector("button").getAttribute("aria-label").startsWith("Unlock") ? "Locked" : "Unlocked" : "Saved") + ".";
     } catch {
       news.textContent = "That could not be saved. Reloading.";
       setTimeout(function () { location.reload(); }, 1500);

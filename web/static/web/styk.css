@@ -162,6 +162,8 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .lock { font: inherit; font-size: 0.8rem; color: var(--ink); background: transparent; border: 1px solid var(--edge); border-radius: 2px; padding: 0.2rem 0.55rem; cursor: pointer; white-space: nowrap; }
 .lock.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .lock:hover { border-color: var(--ink); }
+.lock .padlock { margin: 0; display: block; }
+.lock { min-width: 1.75rem; min-height: 1.75rem; }
 .blocks .locked { display: block; }
 .page .week > summary :is(h2, h3) { display: inline; margin: 0; border: 0; padding: 0; font-size: 1.05rem; line-height: 1.4; }
 .week > summary .small { display: block; margin-left: 1.15rem; }

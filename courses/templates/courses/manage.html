@@ -44,7 +44,7 @@
 {% if week.number is not None %}<div class="week-row" id="week-{{ week.number }}">
 <form method="post" action="{% url 'week_lock' course.pk week.number %}" id="week-{{ week.number }}-lock" data-lock>
   {% csrf_token %}<input type="hidden" name="locked" value="{% if week.all_locked %}0{% else %}1{% endif %}">
-  <button class="lock{% if week.all_locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if week.all_locked %}Unlock{% else %}Lock{% endif %} {{ course.group_word_lower }}<span class="unseen"> {{ week.number }}</span></button>
+  <button class="lock{% if week.all_locked %} on{% endif %}" type="submit" aria-label="{% if week.all_locked %}Unlock{% else %}Lock{% endif %} {{ course.group_word_lower }} {{ week.number }}" title="{% if week.all_locked %}Unlock{% else %}Lock{% endif %} {{ course.group_word_lower }}">{% if week.all_locked %}{% include "practice/padlock.html" %}{% else %}{% include "practice/padlock_open.html" %}{% endif %}</button>
 </form>
 <details class="week">
 <summary><h3>{{ week.name }}</h3> <span class="small" id="week-{{ week.number }}-note" data-week-note>{{ week.note }}</span></summary>
@@ -67,7 +67,7 @@
     <span class="actions">
       <form method="post" action="{% url 'block_lock' course.pk block.pk %}" id="block-{{ block.pk }}-lock" data-lock>
         {% csrf_token %}<input type="hidden" name="locked" value="{% if block.locked %}0{% else %}1{% endif %}">
-        <button class="lock{% if block.locked %} on{% endif %}" type="submit">{% include "practice/padlock.html" %} {% if block.locked %}Unlock{% else %}Lock{% endif %}<span class="unseen"> {{ block.title }}</span></button>
+        <button class="lock{% if block.locked %} on{% endif %}" type="submit" aria-label="{% if block.locked %}Unlock{% else %}Lock{% endif %} {{ block.title }}" title="{% if block.locked %}Unlock{% else %}Lock{% endif %} block">{% if block.locked %}{% include "practice/padlock.html" %}{% else %}{% include "practice/padlock_open.html" %}{% endif %}</button>
       </form>
       <form method="post" action="{% url 'block_move' course.pk block.pk %}">
         {% csrf_token %}
