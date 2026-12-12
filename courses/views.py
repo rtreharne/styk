@@ -10,7 +10,7 @@ from courses.blocks import by_week
 from courses.models import Block, Course, Membership
 from courses.views_creator import manage_page
 from practice.locked import turn_away
-from practice.scoring import block_score, course_score
+from practice.scoring import block_score, mean_percents
 from practice.views_student import open_next
 
 
@@ -57,6 +57,7 @@ def student_page(request, course, preview=False):
     for week in weeks:
         week["open"] = any(str(block.pk) == request.GET.get("block") for block in week["blocks"])
         week["locked"] = sum(block.locked for block in week["blocks"])
+        week["totals"] = mean_percents([block.score for block in week["blocks"] if block.score and not block.locked])
     return render(
         request,
         "courses/course.html",
@@ -64,7 +65,7 @@ def student_page(request, course, preview=False):
             "course": course,
             "preview": preview,
             "weeks": weeks,
-            "course_percent": round(course_score(scores) * 100) if scores else None,
+            "course_totals": mean_percents(scores),
         },
     )
 

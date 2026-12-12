@@ -3,12 +3,13 @@
 {% block title %}{{ course.title }}{% endblock %}
 {% block content %}
 <h1>{{ course.title }}</h1>
-<p class="small">by {{ course.creator_name }} · {% if course.licence_url %}<a href="{{ course.licence_url }}" rel="license">{{ course.licence_name }}</a>{% else %}{{ course.licence_name }}{% endif %}</p>
+{% if not request.framed %}<p class="small">by {{ course.creator_name }} · {% if course.licence_url %}<a href="{{ course.licence_url }}" rel="license">{{ course.licence_name }}</a>{% else %}{{ course.licence_name }}{% endif %}</p>{% endif %}
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
-{% if course_percent is not None %}<p><strong>Your {% if request.framed %}STYK{% else %}course{% endif %} score: {{ course_percent }}%</strong>{% if not preview and not request.framed %} · <a href="{% url 'course_records' course.pk %}">Practice record</a>{% endif %}</p>{% endif %}
+{% if course_totals %}<p><strong>Your {% if request.framed %}STYK{% else %}course{% endif %} score: {{ course_totals.overall }}%</strong> · Mastery {{ course_totals.mastery }}% · Coverage {{ course_totals.coverage }}%{% if not preview and not request.framed %} · <a href="{% url 'course_records' course.pk %}">Practice record</a>{% endif %}</p>
+<p class="small">Above a block, the score is the mean of its blocks' scores, and mastery and coverage are the means of theirs.</p>{% endif %}
 {% for week in weeks %}
 {% if week.number is not None %}<details class="week"{% if week.open %} open{% endif %}>
-<summary><h2>{{ week.name }}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}</span></summary>
+<summary><h2>{{ week.name }}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}{% if week.totals %} · Score {{ week.totals.overall }}% · Mastery {{ week.totals.mastery }}% · Coverage {{ week.totals.coverage }}%{% endif %}</span></summary>
 {% elif weeks|length > 1 %}<h2>{{ week.name }}</h2>{% endif %}
 {% for block in week.blocks %}
 <section class="unit" aria-labelledby="block-{{ block.pk }}">
@@ -24,7 +25,7 @@
     {% endwith %}
   {% elif block.open %}
     {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
-    <p class="small">Score {{ block.score.percents.overall }}% · Coverage {{ block.score.percents.coverage }}%</p>
+    <p class="small">Score {{ block.score.percents.overall }}% · Mastery {{ block.score.percents.mastery }}% · Coverage {{ block.score.percents.coverage }}%</p>
     <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
     {% with count=block.objectives.all|length %}
     <details>

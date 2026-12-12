@@ -188,3 +188,15 @@ def standing(student, serving, block, now=None):
 def course_score(block_scores):
     """The unweighted mean of the block scores."""
     return sum(s.overall for s in block_scores) / len(block_scores) if block_scores else 0.0
+
+
+def mean_percents(block_scores):
+    """Score, mastery and coverage over several blocks, or None with no blocks.
+
+    Each is the unweighted mean of the blocks' own, as the course score always was. So above a block
+    the score is the mean of the block scores, not these two multiplied.
+    """
+    if not block_scores:
+        return None
+    return {name: round(sum(getattr(s, name) for s in block_scores) / len(block_scores) * 100)
+            for name in ("overall", "mastery", "coverage")}

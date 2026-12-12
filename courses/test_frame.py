@@ -49,6 +49,17 @@ class FrameTestCase(TestCase):
         return frame.post(url, {"csrfmiddlewaretoken": token, **data}, headers={"origin": ORIGIN})
 
 
+class NoCreditInTheFrameTests(FrameTestCase):
+    def test_the_frame_shows_no_author_or_licence_but_the_course_page_does(self):
+        for page in (self.client.get(self.card), self.framed().get(self.card)):
+            self.assertNotContains(page, "by Cee")
+            self.assertNotContains(page, "CC BY")
+            self.assertNotContains(page, 'rel="license"')
+        ordinary = Client()
+        ordinary.force_login(self.student)
+        self.assertContains(ordinary.get(reverse("course", args=[self.course.pk])), "by Cee")
+
+
 class ScoreWordingTests(FrameTestCase):
     def test_the_score_is_called_the_styk_score_in_the_frame_only(self):
         """Canvas has courses of its own, so "course score" could be taken for a grade there."""
