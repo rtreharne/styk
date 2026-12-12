@@ -151,10 +151,16 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .week { border-top: 1px solid var(--line); }
 .week:last-of-type { border-bottom: 1px solid var(--line); }
 .week + .course-end { border-top: 0; }
-.week > summary { padding: 0.8rem 0; }
+/* A group's heading: the marker in its own column, so a long title and the line of figures under it
+   line up with the title's first word, and so do the blocks inside. */
+.week > summary { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); align-items: baseline; row-gap: 0.3rem; padding: 1rem 0; list-style: none; }
+.week > summary::-webkit-details-marker { display: none; }
+.week > summary::before { content: "\25B8"; grid-column: 1; grid-row: 1; color: var(--muted); font-size: 0.85rem; }
+.week[open] > summary::before { content: "\25BE"; }
+.week > summary > * { grid-column: 2; }
 /* The creator's weeks carry a lock button beside the heading, outside the part that opens it. */
 .week-row { position: relative; }
-.week-row > form { position: absolute; top: 0.7rem; right: 0; margin: 0; }
+.week-row > form { position: absolute; top: 0.85rem; right: 0; margin: 0; }
 .week-row > .week > summary { padding-right: 3rem; }
 /* A group's own Practise, on the student's course page. */
 .week-row.with-go > .week > summary { padding-right: 7rem; }
@@ -168,12 +174,12 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .lock .padlock { margin: 0; display: block; }
 .lock { min-width: 1.75rem; min-height: 1.75rem; }
 .blocks .locked { display: block; }
-.page .week > summary :is(h2, h3) { display: inline; margin: 0; border: 0; padding: 0; font-size: 1.05rem; line-height: 1.4; }
-.week > summary .small { display: block; margin-left: 1.15rem; }
+.page .week > summary :is(h2, h3) { display: block; margin: 0; border: 0; padding: 0; font-size: 1.05rem; line-height: 1.4; }
+.week > summary .small { display: block; margin: 0; }
 .week[open] > summary { border-bottom: 1px solid var(--line); }
 .week[open] > .unit:first-of-type { border-top: 0; }
 /* Set in under the week, as far as the creator's numbered list of blocks is. */
-.week > .unit { margin-left: 2.5rem; }
+.week > .unit { margin-left: 1.25rem; }
 .unit h3 { margin: 0; font-weight: 400; font-size: 1.05rem; line-height: 1.4; }
 .lecture { margin: 0.4rem 0 0.8rem; }
 .lecture > .watch { display: inline-block; padding: 0.3rem 0.8rem; font: inherit; font-size: 0.82rem; color: inherit; background: none; border: 1px solid var(--edge); border-radius: 2rem; text-decoration: none; cursor: pointer; }
@@ -311,14 +317,14 @@ p.share .button { margin: 0; padding: 0.55rem 1.1rem; font-size: 0.85rem; }
 
 /* A student's view of a course */
 /* One compact row per block, so a long course stays easy to scan. */
-.unit { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: center; border-top: 1px solid var(--line); padding: 0.8rem 0 0.4rem; }
+.unit { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; row-gap: 0.3rem; align-items: start; border-top: 1px solid var(--line); padding: 1rem 0 0.75rem; }
 .unit > * { grid-column: 1; }
-.page .unit h2 { margin: 0; border: 0; padding: 0; font-size: 1.05rem; line-height: 1.4; }
+.page .unit :is(h2, h3) { margin: 0; border: 0; padding: 0; font-weight: 400; font-size: 1.05rem; line-height: 1.4; }
 .unit > p, .unit > form { margin: 0; }
 /* A block's title leads to its page, without the look of a list of links. */
 .quiet { text-decoration: none; }
 .quiet:hover, .quiet:focus-visible { text-decoration: underline; }
-.unit > .go { grid-column: 2; grid-row: 1 / span 2; }
+.unit > .go { grid-column: 2; grid-row: 1 / span 2; margin-top: -0.2rem; }
 .unit .button { margin: 0; padding: 0.45rem 1rem; font-size: 0.85rem; }
 .unit > details { grid-column: 1 / -1; }
 .unit summary { font-size: 0.85rem; padding: 0.35rem 0; }
