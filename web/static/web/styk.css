@@ -189,6 +189,18 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .toolbar .button { padding: 0.55rem 1.1rem; font-size: 0.85rem; }
 .toolbar nav { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; }
 
+/* Tabs on a creator's course page. Without a script, every panel shows under its own heading. */
+.tablist { display: none; }
+.js .tablist { display: flex; flex-wrap: wrap; gap: 0 0.25rem; border-bottom: 1px solid var(--line); margin: 0 0 1.4rem; }
+.tablist [role="tab"] { font: inherit; font-size: 0.95rem; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 0.65rem 0.9rem; min-height: 2.75rem; cursor: pointer; }
+.tablist [role="tab"]:hover { color: var(--ink); }
+.tablist [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tablist .count { font-size: 0.75rem; color: var(--muted); margin-left: 0.2rem; }
+.js .tabpanel.inactive { display: none; }
+.js .tabpanel > h2:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tabpanel > .facts:first-of-type { margin-top: 0; }
+.danger-zone { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
 /* Block material. Code keeps its spacing and scrolls rather than wrapping. */
 code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; font-size: 0.85em; }
 :not(pre) > code { background: var(--chip); border-radius: 3px; padding: 0.05em 0.3em; }

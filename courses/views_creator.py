@@ -77,6 +77,10 @@ def _embed_code(request, course, share_url, width="readable"):
     )
 
 
+# Each is a panel on the course page; with no script they are all shown, one after another.
+TABS = (("blocks", "Blocks"), ("add", "Add a block"), ("sharing", "Sharing"), ("settings", "Settings"))
+
+
 def manage_page(request, course, block_form=None, publish_form=None):
     # Ordered here: a model's default ordering is dropped from a query that groups, as this one does.
     blocks = list(course.blocks.annotate(objective_count=Count("objectives")).order_by("position", "pk"))
@@ -93,10 +97,14 @@ def manage_page(request, course, block_form=None, publish_form=None):
     for week in weeks:
         week["note"] = _week_note(week["blocks"])
         week["all_locked"] = all(block.locked for block in week["blocks"])
+    # The tab to open: the one with a form that needs another look, or the blocks (or, with none, the place to add one).
+    tab = "sharing" if publish_form else "add" if block_form or not blocks else "blocks"
     return render(
         request,
         "courses/manage.html",
         {
+            "tab": tab,
+            "tab_list": TABS,
             "course": course,
             "blocks": blocks,
             "weeks": weeks,
@@ -165,7 +173,7 @@ def publish(request, course):
     course.published_at = timezone.now()
     course.save(update_fields=["published_at"])
     messages.success(request, "Published. Share the link with your students.")
-    return redirect("course", pk=course.pk)
+    return redirect(reverse("course", args=[course.pk]) + "#sharing")
 
 
 @creator_only
@@ -174,7 +182,7 @@ def unpublish(request, course):
     course.published_at = None
     course.save(update_fields=["published_at"])
     messages.success(request, "Unpublished. Students cannot open it until you publish again.")
-    return redirect("course", pk=course.pk)
+    return redirect(reverse("course", args=[course.pk]) + "#sharing")
 
 
 @creator_only
@@ -182,7 +190,7 @@ def unpublish(request, course):
 def replace_link(request, course):
     course.replace_share_link()
     messages.success(request, "New link made. The old one no longer works.")
-    return redirect("course", pk=course.pk)
+    return redirect(reverse("course", args=[course.pk]) + "#sharing")
 
 
 @creator_only
@@ -191,7 +199,7 @@ def create_block(request, course):
     # An oversized file is discarded as it arrives, so say why it is missing.
     if int(request.META.get("CONTENT_LENGTH") or 0) > settings.FILE_UPLOAD_MAX_MEMORY_SIZE:
         messages.error(request, "The file is larger than 15 MB.")
-        return redirect("course", pk=course.pk)
+        return redirect(reverse("course", args=[course.pk]) + "#add")
     form = AddBlockForm(request.POST, request.FILES, course=course)
     if not form.is_valid():
         return manage_page(request, course, block_form=form)
@@ -207,6 +215,7 @@ def create_block(request, course):
         # Nothing was drafted, so do not leave an empty block behind.
         block.delete()
         messages.error(request, str(error))
+        return redirect(reverse("course", args=[course.pk]) + "#add")
     return redirect("course", pk=course.pk)
 
 

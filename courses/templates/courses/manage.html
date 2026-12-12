@@ -1,22 +1,13 @@
 {% extends "web/base.html" %}
 {% load static %}
 {% block title %}{{ course.title }}{% endblock %}
+{% block head %}<script src="{% static 'courses/js-flag.js' %}"></script>{% endblock %}
 {# This is the page the button leads to. #}
 {% block back %}{% endblock %}
 {% block content %}
 <h1>{{ course.title }}</h1>
 {% if course.description %}<p class="description">{{ course.description }}</p>{% endif %}
 <p class="small">{% if course.is_published %}Published{% else %}Draft: only you can see it{% endif %} · {{ course.student_count_label }}</p>
-
-<dl class="facts">
-  <dt>Coverage half-life</dt>
-  <dd>{% if course.half_life_days %}{{ course.half_life_days }} day{{ course.half_life_days|pluralize }}{% else %}None: coverage does not fade{% endif %}</dd>
-  <dt>Written answers</dt>
-  <dd>{% if course.written_answers %}{{ course.get_written_every_display }}{% else %}Off for the course{% endif %}</dd>
-  <dt>Right answers per objective</dt>
-  <dd>{{ course.conceptual_needed }} conceptual{% if course.calculations %}, and {{ course.numerical_needed }} numerical where there is something to calculate{% endif %}</dd>
-</dl>
-<p class="small"><a href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
 
 <div class="toolbar">
   {% if not course.taken_down_at and blocks %}
@@ -37,7 +28,13 @@
 </div>
 {% endif %}
 
-<h2 class="unseen">Blocks</h2>
+<div class="tabs" data-tabs>
+<div class="tablist" role="tablist" aria-label="Manage this course">
+  {% for key, label in tab_list %}<button type="button" role="tab" id="tab-{{ key }}" aria-controls="{{ key }}" aria-selected="{% if key == tab %}true{% else %}false{% endif %}"{% if key != tab %} tabindex="-1"{% endif %}>{{ label }}{% if key == "blocks" and blocks %} <span class="count">{{ blocks|length }}</span>{% endif %}</button>{% endfor %}
+</div>
+
+<section class="tabpanel{% if tab != 'blocks' %} inactive{% endif %}" id="blocks" role="tabpanel" aria-labelledby="tab-blocks">
+<h2>Blocks</h2>
 <p class="unseen" role="status" data-block-news></p>
 {% if blocks %}
 {% for week in weeks %}
@@ -82,8 +79,13 @@
 </ol>
 {% if week.number is not None %}</details></div>{% endif %}
 {% endfor %}
+{% else %}
+<p>No blocks yet. <a href="#add" data-tab-link>Add the first one.</a></p>
 {% endif %}
-<h3 id="add">Add a block</h3>
+</section>
+
+<section class="tabpanel{% if tab != 'add' %} inactive{% endif %}" id="add" role="tabpanel" aria-labelledby="tab-add">
+<h2>Add a block</h2>
 <form method="post" action="{% url 'block_new' course.pk %}" class="stack" enctype="multipart/form-data">
   {% csrf_token %}
   {{ block_form.non_field_errors }}
@@ -101,6 +103,9 @@
 <p class="small">Or <a href="{% url 'import_captions' course.pk %}">import recorded lectures from their captions</a>, a block for each.</p>
 <p class="small">STYK does not keep your file, the web address or the page. The text is sent to Anthropic's Claude to draft objectives and notes, so remove names and other personal details first. Being public on the web does not make a page free to reuse.</p>
 
+</section>
+
+<section class="tabpanel{% if tab != 'sharing' %} inactive{% endif %}" id="sharing" role="tabpanel" aria-labelledby="tab-sharing">
 <h2>Sharing</h2>
 {% if course.taken_down_at %}
   <p>Sharing is off while the course is taken down.</p>
@@ -149,7 +154,25 @@
   </form>
 {% endif %}
 
-<p><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
+</section>
+
+<section class="tabpanel{% if tab != 'settings' %} inactive{% endif %}" id="settings" role="tabpanel" aria-labelledby="tab-settings">
+<h2>Settings</h2>
+<dl class="facts">
+  <dt>Coverage half-life</dt>
+  <dd>{% if course.half_life_days %}{{ course.half_life_days }} day{{ course.half_life_days|pluralize }}{% else %}None: coverage does not fade{% endif %}</dd>
+  <dt>Written answers</dt>
+  <dd>{% if course.written_answers %}{{ course.get_written_every_display }}{% else %}Off for the course{% endif %}</dd>
+  <dt>Right answers per objective</dt>
+  <dd>{{ course.conceptual_needed }} conceptual{% if course.calculations %}, and {{ course.numerical_needed }} numerical where there is something to calculate{% endif %}</dd>
+</dl>
+<p class="small"><a href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
+
+<p><a class="button" href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>
+<p class="danger-zone"><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
+</section>
+</div>
+<script src="{% static 'courses/tabs.js' %}" defer></script>
 <script src="{% static 'courses/copy.js' %}" defer></script>
 <script src="{% static 'courses/embed_width.js' %}" defer></script>
 <script src="{% static 'courses/blocks.js' %}" defer></script>

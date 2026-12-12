@@ -227,3 +227,40 @@ class GroupWordTests(LockTestCase):
         self.client.post(url, {**data, "group_word": ""})
         self.course.refresh_from_db()
         self.assertEqual(self.course.group_word, "Unit")
+
+
+class CoursePageTabsTests(LockTestCase):
+    """The creator's course page is split into tabs; the one that opens is the one that needs the creator."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.creator)
+        self.home = reverse("course", args=[self.course.pk])
+
+    def open_tab(self, page):
+        import re
+        return re.findall(r'<button[^>]*id="tab-(\w+)"[^>]*aria-selected="true"', page.content.decode())
+
+    def test_every_section_is_a_panel_and_blocks_open_first(self):
+        page = self.client.get(self.home)
+        self.assertEqual(self.open_tab(page), ["blocks"])
+        for name in ("blocks", "add", "sharing", "settings"):
+            self.assertContains(page, f'id="{name}" role="tabpanel"')
+        self.assertContains(page, 'class="tabpanel inactive" id="sharing"')
+        self.assertContains(page, "Edit course settings")
+        self.assertContains(page, "Delete this course")
+
+    def test_a_course_with_no_blocks_opens_on_adding_one(self):
+        self.course.blocks.all().delete()
+        self.assertEqual(self.open_tab(self.client.get(self.home)), ["add"])
+
+    def test_a_form_that_failed_comes_back_on_its_own_tab(self):
+        page = self.client.post(reverse("block_new", args=[self.course.pk]), {"url": "https://example.org/page"})
+        self.assertEqual(self.open_tab(page), ["add"])
+        page = self.client.post(reverse("course_publish", args=[self.course.pk]), {})
+        self.assertEqual(self.open_tab(page), ["sharing"])
+
+    def test_sharing_changes_return_to_the_sharing_tab(self):
+        for name in ("course_replace_link", "course_unpublish"):
+            response = self.client.post(reverse(name, args=[self.course.pk]))
+            self.assertRedirects(response, self.home + "#sharing", fetch_redirect_response=False)
