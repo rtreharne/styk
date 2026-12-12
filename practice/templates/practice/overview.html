@@ -5,7 +5,13 @@
 {% block content %}
 {% if preview and not unit.published_at %}<p class="small">This block is a draft: students cannot see it until you publish it.</p>{% endif %}
 <p class="small">{{ course.title }}</p>
+{# As on the course page: the title, its figures beneath, and Practise level with the title. #}
+<div class="block-head">
 <h1>{{ unit.title }}</h1>
+<form class="go" method="post" action="{{ next_url }}" data-next>
+  {% csrf_token %}
+  <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Practise{% endif %}</button>
+</form>
 {% if changed %}<p class="warning" role="status">The creator has changed this block's objectives or what they ask for, so your score has been recalculated.</p>{% endif %}
 
 {# While a first question is written, only the wait is shown: this page is on the way to it. #}
@@ -18,6 +24,7 @@
 </dl>
 {% endwith %}
 {% endif %}
+</div>
 
 {% if writing %}
   <div class="loader" data-waiting="{% url 'practise_status' course.pk unit.pk %}">
@@ -33,10 +40,6 @@
 {% if not score.attempts and not writing %}
 <p>{% if course.half_life_days %}Scores fade, so come back to top them up. {% endif %}{% if away_counts %}Leaving the page, copying or pasting{% else %}Copying or pasting{% endif %} stops an answer raising your coverage.{% if unit.written_on %} AI marks written answers, so leave out personal details.{% endif %} <a href="#how">How scores work</a></p>
 {% endif %}
-<form method="post" action="{{ next_url }}" data-next>
-  {% csrf_token %}
-  <button class="button" type="submit">{% if open %}Return to your question{% elif score.attempts %}Next question{% else %}Start practising{% endif %}</button>
-</form>
 
 {% if not writing %}
 {% if preview or request.framed %}

@@ -250,6 +250,13 @@ input[type="file"] { max-width: 100%; font: inherit; font-size: 0.9rem; margin-t
 
 /* Practice */
 .scores { display: flex; gap: 2rem; margin: 1rem 0; }
+/* A block's own page: Practise level with the title, as on the course page. */
+.block-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: start; }
+.block-head > * { grid-column: 1; }
+.page .block-head h1 { margin: 0 0 0.25rem; }
+.block-head > .go { grid-column: 2; grid-row: 1; margin: 0.15rem 0 0; }
+.block-head > .scores { grid-column: 1 / -1; }
+.block-head .button { margin: 0; padding: 0.45rem 1rem; font-size: 0.85rem; }
 .scores dd { margin: 0; font-size: 1.5rem; }
 fieldset { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
 legend { color: var(--muted); font-size: 0.85rem; padding: 0; }
