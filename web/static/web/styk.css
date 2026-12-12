@@ -259,8 +259,9 @@ p.share .button { margin: 0; padding: 0.55rem 1.1rem; font-size: 0.85rem; }
 /* Practising inside another site's page: the work alone, close to the edges. */
 .framed .page { padding-top: 0.75rem; }
 .framed .back { margin-top: -0.75rem; }
-.framefoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; max-width: 40rem; margin: 0 auto; padding: 0.5rem 1rem 1rem; font-size: 0.9rem; color: var(--muted); }
+.framefoot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; max-width: 40rem; margin: 1.5rem auto 0; padding: 0.75rem 1rem 1rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
 .framefoot form { margin: 0; }
+.framefoot .linklike { padding: 0; font-size: inherit; color: inherit; }
 
 /* The page a creator embeds on another site, before signing in. */
 .card-page { min-height: 0; }

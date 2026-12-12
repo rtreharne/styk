@@ -49,6 +49,26 @@ class FrameTestCase(TestCase):
         return frame.post(url, {"csrfmiddlewaretoken": token, **data}, headers={"origin": ORIGIN})
 
 
+class ScoreWordingTests(FrameTestCase):
+    def test_the_score_is_called_the_styk_score_in_the_frame_only(self):
+        """Canvas has courses of its own, so "course score" could be taken for a grade there."""
+        frame = self.framed()
+        page = frame.get(self.card)
+        opened = self.post(frame, page, reverse("practise_next", args=[self.course.pk, self.block.pk]))
+        serving = Serving.objects.get(student=self.student)
+        right = next(i for i, n in enumerate(serving.option_order) if serving.question.options[n]["correct"])
+        page = frame.get(opened.url)
+        self.post(frame, page, opened.url, option=str(right))
+        framed = frame.get(self.card)
+        self.assertContains(framed, "Your STYK score: ")
+        self.assertNotContains(framed, "course score")
+        ordinary = Client()
+        ordinary.force_login(self.student)
+        tab = ordinary.get(reverse("course", args=[self.course.pk]))
+        self.assertContains(tab, "Your course score: ")
+        self.assertNotContains(tab, "STYK score")
+
+
 class SigningOutTests(FrameTestCase):
     def test_the_frame_offers_sign_out_on_the_course_and_on_a_question(self):
         frame = self.framed()
