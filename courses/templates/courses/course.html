@@ -26,7 +26,7 @@
   {% elif block.open %}
     {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
     <p class="small">Score {{ block.score.percents.overall }}% · Mastery {{ block.score.percents.mastery }}% · Coverage {{ block.score.percents.coverage }}%</p>
-    <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button round" type="submit" aria-label="Practise {{ block.title }}" title="Practise">{% include "practice/play.html" %}</button></form>
+    <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
     {% with count=block.objectives.all|length %}
     <details>
       <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
