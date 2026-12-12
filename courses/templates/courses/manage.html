@@ -112,8 +112,15 @@
     <span class="small" role="status" data-copied></span>
   </p>
   <p><label for="embed">To put it on a web page, such as a Canvas page, paste this into the page's HTML editor. Students can practise inside the page, after signing in through a small window. A link underneath opens STYK in a new tab.</label></p>
+  <fieldset class="embed-width" data-embed-width hidden>
+    <legend>Width of the frame</legend>
+    <p class="check"><input type="radio" name="embed-width" id="embed-readable" value="readable" checked>
+      <label for="embed-readable">Readable: no wider than about 640 pixels</label></p>
+    <p class="check"><input type="radio" name="embed-width" id="embed-full" value="full">
+      <label for="embed-full">Full width: follows the width of the page</label></p>
+  </fieldset>
   <div class="share">
-    <textarea id="embed" rows="5" readonly>{{ embed_code|force_escape }}</textarea>
+    <textarea id="embed" rows="5" readonly data-readable="{{ embed_code|force_escape }}" data-full="{{ embed_code_full|force_escape }}">{{ embed_code|force_escape }}</textarea>
     <button type="button" class="button" data-copy="embed" hidden>Copy embed code</button>
     <span class="small" role="status" data-copied></span>
   </div>
@@ -144,6 +151,7 @@
 
 <p><a href="{% url 'course_delete' course.pk %}">Delete this course</a></p>
 <script src="{% static 'courses/copy.js' %}" defer></script>
+<script src="{% static 'courses/embed_width.js' %}" defer></script>
 <script src="{% static 'courses/blocks.js' %}" defer></script>
 <script src="{% static 'courses/reorder.js' %}" defer></script>
 <script src="{% static 'courses/lock.js' %}" defer></script>

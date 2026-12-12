@@ -2,6 +2,7 @@
 
 import logging
 
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.http import HttpResponseForbidden
@@ -77,6 +78,19 @@ def connect(request, token):
         "course": course,
         "pass": _passes.sign_object([request.user.pk, course.pk]) if member else "",
     })
+
+
+@require_POST
+@xframe_options_exempt
+def signout(request, token):
+    """Sign out of the frame only. Its session is its own: STYK in a tab stays signed in."""
+    if request.framed:
+        logout(request)
+    response = redirect(reverse("embed_card", args=[token]))
+    # The frame's cookies are partitioned, so they have to be ended the same way they were made.
+    for name in (frame.COOKIE, frame.CSRF_COOKIE):
+        frame._frame_cookie(response, name, "", 0)
+    return frame.allow_framing(response)
 
 
 @csrf_exempt

@@ -49,12 +49,52 @@ class FrameTestCase(TestCase):
         return frame.post(url, {"csrfmiddlewaretoken": token, **data}, headers={"origin": ORIGIN})
 
 
+class SigningOutTests(FrameTestCase):
+    def test_the_frame_offers_sign_out_on_the_course_and_on_a_question(self):
+        frame = self.framed()
+        signout = reverse("embed_signout", args=[self.course.share_token])
+        self.assertContains(frame.get(self.card), f'action="{signout}"')
+        practise = frame.get(reverse("practise", args=[self.course.pk, self.block.pk]))
+        self.assertContains(practise, f'action="{signout}"')
+        self.assertNotContains(self.client.get(self.card), "Sign out")
+
+    def test_every_page_in_the_frame_says_it_is_powered_by_styk_with_a_link_to_a_new_tab(self):
+        frame = self.framed()
+        pages = [self.client.get(self.card), frame.get(self.card),
+                 frame.get(reverse("practise", args=[self.course.pk, self.block.pk]))]
+        for page in pages:
+            self.assertContains(page, "Powered by")
+            self.assertContains(page, 'href="/" target="_blank" rel="noopener"')
+
+    def test_signing_out_ends_the_frames_session_and_not_one_in_a_tab(self):
+        frame = self.framed()
+        tab = Client()
+        tab.force_login(self.student)
+        page = frame.get(self.card)
+        signout = reverse("embed_signout", args=[self.course.share_token])
+        out = self.post(frame, page, signout)
+        self.assertRedirects(out, self.card, fetch_redirect_response=False)
+        for name in ("styk_frame", "styk_frame_csrf"):
+            self.assertEqual(out.cookies[name]["max-age"], 0)
+            self.assertTrue(out.cookies[name]["partitioned"])
+        self.assertNotIn("X-Frame-Options", out)
+        self.assertContains(frame.get(self.card), "Sign in to practise")
+        self.assertEqual(tab.get(reverse("dashboard")).status_code, 200)
+
+    def test_it_needs_the_frames_forgery_token(self):
+        frame = self.framed()
+        signout = reverse("embed_signout", args=[self.course.share_token])
+        self.assertEqual(frame.post(signout, headers={"origin": ORIGIN}).status_code, 403)
+        self.assertContains(frame.get(self.card), "Lecture 1")
+
+
 class SigningInTests(FrameTestCase):
     def test_before_signing_in_the_page_asks_nothing_and_has_no_new_tab_button(self):
         page = self.client.get(self.card)
         self.assertContains(page, "Sign in to practise")
         self.assertContains(page, "&lt;genes&gt;")
-        self.assertNotContains(page, "new tab")
+        # No button to open the course in a tab: that link is under the frame, in the embed code.
+        self.assertNotContains(page, ">Open ")
         self.assertIn("frame-ancestors https:", page["Content-Security-Policy"])
         self.assertNotIn("X-Frame-Options", page)
         self.assertEqual(page["Cross-Origin-Opener-Policy"], "unsafe-none")
@@ -107,7 +147,7 @@ class PractisingTests(FrameTestCase):
         self.assertContains(page, "Lecture 1")
         self.assertNotContains(page, "Leave this course")
         self.assertNotContains(page, "Practice record")
-        self.assertNotContains(page, "Sign out")
+        self.assertNotContains(page, reverse("account_logout"))
         serving = Serving.objects.create(student=self.student, block=self.block, objective=self.question.objective,
                                          question=self.question, opened_at=timezone.now(), option_order=[0, 1])
         opened = self.post(frame, page, reverse("practise_next", args=[self.course.pk, self.block.pk]))
@@ -202,3 +242,11 @@ class PractisingTests(FrameTestCase):
         self.assertContains(page, "&lt;iframe src=")
         self.assertContains(page, "/embed/" + self.course.share_token)
         self.assertContains(page, "on STYK in a new tab&lt;/a&gt;")
+
+    def test_the_creator_can_choose_a_full_width_frame(self):
+        self.client.force_login(self.creator)
+        page = self.client.get(reverse("course", args=[self.course.pk]))
+        self.assertContains(page, "max-width: 40rem;")
+        self.assertContains(page, 'data-full="')
+        self.assertContains(page, "border: 0; width: 100%;")
+        self.assertContains(page, "courses/embed_width.")
