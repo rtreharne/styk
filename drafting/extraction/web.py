@@ -1,10 +1,14 @@
-"""The main text of a web page, with code kept as code and LaTeX kept where the page gives it."""
+"""The main text of a web page, with code kept as code and maths as LaTeX.
+
+LaTeX the page gives is used as it is; MathML without it is converted (drafting/extraction/mathml.py).
+"""
 
 import json
 import re
 from html.parser import HTMLParser
 
 from drafting.extraction.code import fence
+from drafting.extraction.mathml import Converter, Node
 
 # Furniture around the content, and things with no readable text.
 SKIP = {"script", "style", "noscript", "template", "svg", "nav", "header", "footer", "aside", "form",
@@ -32,6 +36,8 @@ class _Reader(HTMLParser):
         self.everything, self.main, self.line, self.code = [], [], [], []
         self.language = ""
         self.maths = False
+        self.equations = Converter()
+        self.collecting = []  # MathML being read, outermost first, when the page gave no LaTeX.
 
     def _inside(self, tags):
         return any(tag in tags for tag, _ in self.open)
@@ -49,6 +55,15 @@ class _Reader(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if self.collecting:
+            node = Node(tag, attrs)
+            self.collecting[-1].children.append(node)
+            if tag != "mspace":
+                self.collecting.append(node)
+            return
+        if tag == "math" and not self._inside(SKIP) and not _latex(attrs):
+            self.collecting = [Node(tag, attrs)]
+            return
         if tag in BREAKS and not self._inside({"pre"}):
             self._end_line()
         if tag == "br" and self._inside({"pre"}):
@@ -72,6 +87,16 @@ class _Reader(HTMLParser):
         self.open.append((tag, attrs))
 
     def handle_endtag(self, tag):
+        if self.collecting:
+            names = [node.tag for node in self.collecting]
+            if tag in names:
+                closed = self.collecting[len(names) - 1 - names[::-1].index(tag):]
+                del self.collecting[len(names) - len(closed):]
+                if not self.collecting:
+                    latex = self.equations.latex(closed[0])
+                    self.maths = self.maths or "$" in latex
+                    self.line.append(latex)
+            return
         if tag == "annotation" and self._inside({"tex"}):
             tag = "tex"
         names = [name for name, _ in self.open]
@@ -94,6 +119,9 @@ class _Reader(HTMLParser):
         del self.open[len(names) - 1 - names[::-1].index(tag):]
 
     def handle_data(self, data):
+        if self.collecting:
+            self.collecting[-1].children.append(data)
+            return
         if self._inside(SKIP):
             return
         if self._inside({"tex"}):
@@ -115,8 +143,11 @@ def read(data):
     reader = _Reader()
     reader.feed(text)
     reader.close()
+    if reader.collecting:  # A page cut off inside an equation.
+        reader.line.append(reader.equations.latex(reader.collecting[0]))
+        reader.collecting = []
     reader._end_line()
     main = "\n".join(reader.main)
     # The page's own main part, unless it is too slight to be the content.
     content = main if len(main.split()) >= 200 else "\n".join(reader.everything)
-    return content, ["Pictures on the web page were not read."]
+    return content, ["Pictures on the web page were not read.", *reader.equations.warnings()]

@@ -586,6 +586,10 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
   A creator may tick to send a whole PDF (20 pages at most), pictures included; it is off by
   default and the privacy page says so. In one 8-page test it cost $0.0034 against $0.0019 for text.
   The model is asked for LaTeX only where there is maths (`drafting/science.py`).
+- **Built (December 2026):** web pages that give MathML without LaTeX, as OpenStax does, have it
+  converted in code (`drafting/extraction/mathml.py`), over a listed set of elements. A table of
+  aligned equations becomes one equation per row. Anything else keeps its bare characters and is
+  counted, and the creator is told.
 - Extraction must keep equations. **Confirmed for DOCX** (before checkpoint 2) (November 2026): the current reader drops every
   typed equation, including inline values. PDF keeps the symbols but scrambles fractions and
   powers. PPTX is probably the same as DOCX, but is untested. Test with real physics material. If extraction is
