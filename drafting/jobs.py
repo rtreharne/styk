@@ -94,6 +94,9 @@ def _run(job):
 def _done(job, result, warnings, moments=None, title=""):
     if result.removed:
         warnings.append(f"Left out {result.removed} passage(s) that repeated your material word for word.")
+    if result.unshown:
+        warnings.append(f"Left out {result.unshown} passage(s) whose maths could not be written so that STYK can "
+                        "show it. Check the notes for gaps.")
     links = [moments[n - 1] if moments and 0 < n <= len(moments) else ("", "")
              for n in (result.markers if moments else [0] * len(result.objectives))]
     publish = job.publish

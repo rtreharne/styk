@@ -590,6 +590,10 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
   converted in code (`drafting/extraction/mathml.py`), over a listed set of elements. A table of
   aligned equations becomes one equation per row. Anything else keeps its bare characters and is
   counted, and the creator is told.
+- **Built (December 2026):** drafting from material with maths checks every objective and note for
+  maths typed as plain text (`v^2`, `x0`, `F = ma`, Unicode symbols) or LaTeX that will not render
+  (`drafting.science.plain_maths`). The model is asked once to rewrite those passages as LaTeX;
+  what is still plain is left out, and the creator is told.
 - Extraction must keep equations. **Confirmed for DOCX** (before checkpoint 2) (November 2026): the current reader drops every
   typed equation, including inline values. PDF keeps the symbols but scrambles fractions and
   powers. PPTX is probably the same as DOCX, but is untested. Test with real physics material. If extraction is
