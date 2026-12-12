@@ -516,6 +516,25 @@ open it. Do not change the sign-up tick or the terms before then.
   written for young people. These need the owner's judgement and possibly legal advice.
 - Written answers are the one place a student's own words reach the model. Review that first.
 
+### Course plan (owner, December 2026)
+
+- **First users are the owner and other adults**, practising through the live 18+ app and "View as
+  student". Real A level students wait for checkpoint 8.
+- **The owner has no material yet.** The bulk is to come from openly licensed textbooks, first
+  OpenStax *College Physics* (CC BY 4.0, credited on the course), drafted from web addresses; the
+  owner writes short outlines in their own words where the level differs or coverage is thin. Not
+  yet tested: whether OpenStax pages fetch (robots.txt) and what drafting makes of them. Try one
+  section on the development copy first. Drafting from a topic title alone is not planned.
+- The course: "OCR A Level Physics (H556)", group word "Module", calculations on, the default one
+  conceptual and one numerical right answer per objective, CC BY-NC-SA crediting its sources.
+- **Pilot one module first, Forces and motion**, with the owner reviewing it as a student: maths on a
+  phone, realistic calculations, plausible wrong options, objectives at A level. Then the other
+  modules.
+- **Graphs (checkpoint 6) come after the pilot**, then paper exams with maths (checkpoint 7) if
+  wanted.
+- The spending limits are unchanged: the pilot fits within them; the full course will build over
+  some weeks unless the owner raises its limit.
+
 ### Specification and copyright
 
 - **OCR is withdrawing Physics B (H557)**: last first teaching September 2026, last A level exams
