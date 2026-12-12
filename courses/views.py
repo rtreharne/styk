@@ -117,11 +117,24 @@ def join_block(request, token, block_pk):
     return open_next(request, block)
 
 
+def _same_words(a, b):
+    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+
+
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def leave(request, pk):
-    deleted, _ = Membership.objects.filter(course_id=pk, user=request.user, preview=False).delete()
-    if not deleted:
-        raise Http404
-    messages.success(request, "You have left the course.")
-    return redirect("dashboard")
+    """Leaving asks for the course's title to be typed, as deleting a repository on GitHub does."""
+    membership = get_object_or_404(Membership.objects.select_related("course"), course_id=pk, user=request.user,
+                                   preview=False)
+    course = membership.course
+    typed = request.POST.get("confirm", "")
+    if request.method == "POST":
+        if _same_words(typed, course.title):
+            membership.delete()
+            messages.success(request, f"You have left {course.title}.")
+            return redirect("dashboard")
+        error = "That does not match the title. Capitals and spaces do not matter."
+    else:
+        error = ""
+    return render(request, "courses/leave.html", {"course": course, "typed": typed, "error": error})

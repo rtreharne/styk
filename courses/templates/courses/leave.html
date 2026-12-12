@@ -1,0 +1,14 @@
+{% extends "web/base.html" %}
+{% block title %}Leave {{ course.title }}{% endblock %}
+{% block content %}
+<h1>Leave this course?</h1>
+<p>You will leave <strong>{{ course.title }}</strong>. It goes from your list of courses, and your sprint results leave its scoreboards. To come back, you will need its link again.</p>
+<form method="post" class="stack">
+  {% csrf_token %}
+  {% if error %}<ul class="errorlist" id="confirm-error"><li>{{ error }}</li></ul>{% endif %}
+  <p><label for="confirm">To confirm, type the course's title: <strong>{{ course.title }}</strong></label>
+    <input type="text" id="confirm" name="confirm" value="{{ typed }}" autocomplete="off" autocapitalize="off" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}></p>
+  <button class="button danger" type="submit">Leave this course</button>
+</form>
+<p><a href="{% url 'course' course.pk %}">Stay in the course</a></p>
+{% endblock %}

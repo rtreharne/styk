@@ -208,8 +208,17 @@ class SharingTests(CourseTestCase):
         self.client.force_login(self.stranger)
         self.assertEqual(self.client.post(self.page("course_leave")).status_code, 404)
         self.client.force_login(self.student)
-        self.client.post(self.page("course_leave"))
+        asked = self.client.get(self.page("course_leave"))
+        self.assertContains(asked, "type the course's title")
+        wrong = self.client.post(self.page("course_leave"), {"confirm": "leave"})
+        self.assertContains(wrong, "That does not match the title")
+        self.assertEqual(self.client.post(self.page("course_leave")).status_code, 200)
+        self.assertEqual(Membership.objects.count(), 1)
+        typed = "  " + " ".join(self.course.title.upper().split()) + " "
+        self.assertRedirects(self.client.post(self.page("course_leave"), {"confirm": typed}), reverse("dashboard"),
+                             fetch_redirect_response=False)
         self.assertEqual(Membership.objects.count(), 0)
+        self.assertEqual(self.client.get(self.page("course_leave")).status_code, 404)
 
     def test_creator_sees_no_names_and_no_small_counts(self):
         self.publish()

@@ -1624,7 +1624,7 @@ class PreviewTests(PracticeTestCase):
     def test_leaving_the_course_does_not_end_a_preview_and_students_still_can(self):
         self.assertEqual(self.client.post(reverse("course_leave", args=[self.course.pk])).status_code, 404)
         self.client.force_login(self.student)
-        self.client.post(reverse("course_leave", args=[self.course.pk]))
+        self.client.post(reverse("course_leave", args=[self.course.pk]), {"confirm": self.course.title})
         self.assertFalse(Membership.objects.filter(user=self.student).exists())
 
     def test_a_student_cannot_use_the_preview_pages(self):
