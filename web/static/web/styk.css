@@ -557,3 +557,17 @@ body.has-calculator { padding-bottom: 4.5rem; }
 @media print { .calculator { display: none; } }
 /* The footer inside a frame is one line too. */
 .framefoot { flex-wrap: nowrap; white-space: nowrap; }
+
+/* Figures (practice/figures): drawn by code, coloured here because inline styles are not allowed. */
+.fig { display: block; max-width: 100%; height: auto; font-family: inherit; }
+.fig-grid { stroke: var(--line); stroke-width: 1; }
+.fig-axis { stroke: var(--ink); stroke-width: 1.4; }
+.fig-arrow { fill: var(--ink); }
+.fig-tick { fill: var(--muted); font-size: 10.5px; }
+.fig-tick, .fig-name, .fig-label { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.fig-name, .fig-label { fill: var(--ink); font-size: 12px; font-style: italic; }
+.fig-label { font-style: normal; font-weight: 600; }
+.fig-curve { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.fig-alt { stroke-dasharray: 7 4; }
+.fig-dash { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig-point { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }

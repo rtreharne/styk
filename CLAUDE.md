@@ -690,6 +690,19 @@ before.
 - Every figure has a text alternative that gives the information needed to answer without giving
   the answer, with a data table where that helps. Check labels do not overlap.
 - Figures from uploads are still never kept or copied.
+- **Built (G0, December 2026): the drawing code, not yet reachable by any student or creator.**
+  `practice/figures/`: `spec.py` reads a figure description (axes with a plain label such as `t (s)`, up to
+  4 curves, 8 labelled points, 4 dashed lines) and refuses anything else; curves are expressions read by
+  `practice.algebra` and never run. `draw.py` makes the SVG (classes only, coloured in `styk.css`, since
+  inline styles are blocked), the text alternative (what can be seen, never a curve's equation) and a table
+  of values from the same expressions. Label overlap is refused, not nudged. Curves are solid unless the
+  description says dashed, and a curve cannot be labelled yet.
+- **Planned steps for graphs** (one at a time, when asked): **G1** a figure on a question (`Question.figure`),
+  shown with its table in the page, in options too; **G2** maths graph templates, all MCQ: read a root, an
+  intercept, a turning point or an asymptote off a drawn curve, pick the graph of an equation, and pick the
+  graph or equation after a transformation, with the key worked out by code from the drawn expressions and
+  the blind second solver given the text alternative; **G3** physics line graphs (gradient, area) through the
+  numerical templates; **G4** figures on paper exams (checkpoint 7).
 
 ### Checkpoints
 
