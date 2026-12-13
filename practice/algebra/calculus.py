@@ -154,6 +154,9 @@ def _step(tree):
             return _neg(_step(("mul", a, b[1])))
         if a[0] == "n" and b[0] == "n":
             return number(a[1] * b[1])
+        # A negative number in front is a minus sign in front: -3x, not (-3)x.
+        if a[0] == "n" and a[1] < 0:
+            return _neg(_step(("mul", number(-a[1]), b)))
         # One fraction rather than a product with one: (1/u) v = v/u.
         if a[0] == "div":
             return _step(("div", ("mul", a[1], b), a[2]))

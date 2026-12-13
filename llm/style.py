@@ -19,6 +19,9 @@ MATHS = (
     "inside \\mathrm{}. Never use Unicode superscripts, subscripts or Greek letters, and never put "
     "maths in backticks. Only these commands can be shown: Greek letters, \\frac \\dfrac \\sqrt "
     "\\left \\right \\mathrm \\text \\vec \\bar \\hat \\overline \\dot, \\times \\cdot \\pm "
-    "\\le \\ge \\ne \\approx \\propto \\ll \\to \\circ \\degree \\infty \\sum \\int, \\sin and "
-    "other function names, and \\, \\quad. No matrices or aligned environments. Write \\$ for money."
+    "\\le \\ge \\ne \\approx \\propto \\ll \\to \\circ \\degree \\infty \\sum \\int \\binom, \\sin and "
+    "other function names, \\mathbb{R} and the other number sets, \\cup \\cap \\in \\notin \\subset "
+    "\\implies \\iff, and \\, \\quad. A cases or pmatrix table may have up to 10 rows and 6 columns "
+    "(columns separated by &, rows by \\\\). Other matrices and aligned environments cannot be shown. "
+    "Write \\$ for money."
 )

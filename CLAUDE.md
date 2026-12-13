@@ -764,7 +764,7 @@ solver). Of the rejections, 5 were point labels outside maths. Passing questions
 impossible physics, so plausibility limits remain necessary. Code must also bracket a substituted
 quantity that is raised to a power.
 
-## Planned: OCR A level Mathematics (M0 to M2 built December 2026)
+## Planned: OCR A level Mathematics (M0 to M3 built December 2026)
 
 Agreed with the owner (December 2026). Build one step at a time. This follows the Physics course and
 reuses its machinery: maths display, drafting from web addresses, the numerical template bank, the
@@ -811,6 +811,23 @@ computes or verifies**, never trusting the model's answer.
   never shown as a wrong option.
 - Scoring: it takes the "numerical" slot per objective, shown as "worked questions". Each objective's
   idea is still followed by its worked question. A chosen mistake is explained after submission.
+- **Built (M3, `practice/algebra/template.py`, `writer.py`, `show.py`, `surd.py`).** Relations: expand,
+  factorise, simplify, derivative, derivative_at, integral, definite_integral, roots, coefficient,
+  evaluate (exact, including surds and fractional powers of perfect powers) and equivalent (the MAQ).
+  A template carries `"engine": "algebra"` in `NumericalTemplate.data`; `practice/numerical/bank.py`
+  dispatches on it, storing a single answer as `num` and an equivalence question as `maq`, both linked to
+  the template. **M3 is not yet reachable by any student or creator**: nothing calls the writer except a
+  trial, until M4 and M5 wire it into drafting and selection.
+  - Slots are written `[[given]]`, `[[answer]]` (two or more letters, so they never meet LaTeX braces such
+    as `\mathrm{d}`); parameters are whole numbers, `[[a]]`, outside maths only. Code works out the key
+    independently and rejects a template whose own answer disagrees. Every option is printed by
+    `show.py` in one form. A mistake equal to the key is dropped; code-made near misses fill the gaps.
+  - Wording checks: no bare symbols or plain-text maths in prose, no parameter letter as a symbol in the
+    solution or reasons, no slot inside the model's own formula, an integrand bracketed once.
+  - A second call answers shuffled options blind and must pick the key. Another call checks each
+    mistake's **reason** against its option on one filled-in version and drops reasons that do not fit
+    (the option stays, unexplained). Reasons are the model's, so they can still be loose.
+  - Trial on dev (Haiku, low effort): see the M3 report in the owner's session.
 - Rendering (done, M2): see "Maths and units". OpenStax pages now convert binomial coefficients,
   vectors, matrices and piecewise definitions, and stacks of equations nested in a table. Still not
   converted, and reported to the creator: working with a comment written beside each step (a table
@@ -821,7 +838,7 @@ computes or verifies**, never trusting the model's answer.
 | M0 | Draft two OpenStax sections on the development copy (quadratics; differentiation): done | Objectives at A level depth |
 | M1 | Algebra engine: parser, exact arithmetic, equivalence, differentiation, solving, LaTeX printing; tested hard, not yet wired in: done | Nothing to see |
 | M2 | Rendering additions (binomials, cases, vectors, set symbols) and page conversion of them: done | Equations on a phone |
-| M3 | Algebra templates: writer, key by code, options and checks, bank; about 30 samples on dev (the owner may skip looking) | Questions |
+| M3 | Algebra templates: writer, key by code, options and checks, bank; about 30 samples on dev (the owner may skip looking): done | Questions |
 | M4 | Students answer them as MCQ and MAQ; the scoring slot | Practising algebra |
 | M5 | Create the course; drafting in UK A level terms; pilot modules | Review as a student |
 

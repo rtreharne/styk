@@ -48,6 +48,11 @@ def _show(tree):
         return _shown(tree[1], _SUM) + " + " + _shown(right, _SUM), _SUM
     if kind == "sub":
         return _shown(tree[1], _SUM) + " - " + _shown(tree[2], _PRODUCT), _SUM
+    if kind == "pm":
+        # Only for printing a pair of conjugate roots: a ± b. Not a tree anything else may read.
+        return _shown(tree[1], _SUM) + r" \pm " + _shown(tree[2], _PRODUCT), _SUM
+    if kind == "pm0":
+        return r"\pm " + _shown(tree[1], _PRODUCT), _SUM
     if kind == "mul":
         return _product(tree[1], tree[2]), _PRODUCT
     if kind == "div":
@@ -61,6 +66,8 @@ def _show(tree):
             return rf"\sqrt{{{inner}}}", _ATOM
         if name == "abs":
             return rf"\left|{inner}\right|", _ATOM
+        if name == "exp":
+            return f"e^{{{inner}}}", _POWER
         return rf"{_CALLS[name]}{_paren(inner)}", _ATOM
     raise ValueError("not an expression")
 
@@ -82,7 +89,7 @@ def _product(a, b):
 
 
 def _power(base, exponent):
-    if base[0] == "fn" and base[1] in _CALLS and exponent[0] == "n" and exponent[1].denominator == 1 and exponent[1] > 0:
+    if base[0] == "fn" and base[1] in _CALLS and base[1] != "exp" and exponent[0] == "n" and exponent[1].denominator == 1 and exponent[1] > 0:
         # sin^2(x), not (sin(x))^2.
         text = _show(base)[0]
         return text.replace(_CALLS[base[1]], _CALLS[base[1]] + "^{" + str(exponent[1]) + "}", 1)

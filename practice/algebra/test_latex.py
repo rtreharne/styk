@@ -82,3 +82,10 @@ class ConversionTests(SimpleTestCase):
             with self.subTest(line):
                 self.check(latex(tree))
                 self.check(latex(calculus.simplify(tree)))
+
+
+class ExponentialTests(SimpleTestCase):
+    def test_exp_is_written_as_a_power_of_e(self):
+        self.assertEqual(latex(parse("5*exp(2*x)").tree), "5e^{2x}")
+        self.assertEqual(latex(parse("exp(x)^2").tree), r"\left(e^{x}\right)^{2}")
+        self.assertEqual(latex(parse("exp(x)*sin(x)").tree), r"e^{x}\sin\left(x\right)")
