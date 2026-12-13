@@ -3,17 +3,22 @@ from unittest import mock
 import pdfplumber
 from io import BytesIO
 
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from courses.blocks import add_block
 from courses.models import Objective
-from exams import build, lifecycle, paper, psg
+from courses.maths import MathsError
+from courses.models import Course
+from exams import build, lifecycle, paper, psg, typeset
 from exams.models import STALLED_AFTER, Exam, ExamQuestion
 from llm import budget, client
 from practice import selection
-from practice.models import Question
+from practice.models import NumericalTemplate, Question
+from practice.numerical import bank
+from practice.numerical.formula import Bad
+from practice.plots.test_plots import RESISTOR, SPEED_UP
 from practice.tests import PracticeTestCase
 
 CODE = "```r\nfor (i in 1:3) {\n  print(i)\n}\n```"
@@ -198,12 +203,20 @@ class FinalisingTests(ExamTestCase):
         self.assertEqual(self.item.status, "review")
         self.create_sheet.assert_not_called()
 
-    def test_maths_cannot_be_printed_yet(self):
+    def test_maths_the_paper_can_set_does_not_stop_it_being_made_final(self):
         question = self.item.questions.first()
         question.stem = "Find $\\lambda$."
         question.save()
-        self.assertContains(self.client.post(self.url("exam_finalise", self.item.pk), {"checked": "on"}, follow=True),
-                            "cannot print maths yet")
+        self.finalise(checked="on")
+        self.assertEqual(self.item.status, "final")
+
+    def test_maths_the_paper_cannot_set_is_found_before_anything_is_printed(self):
+        question = self.item.questions.first()
+        question.stem = "Find $\\lambda$."
+        question.save()
+        with mock.patch.object(lifecycle.typeset, "problem", return_value="Cannot print the maths."):
+            response = self.client.post(self.url("exam_finalise", self.item.pk), {"checked": "on"}, follow=True)
+        self.assertContains(response, "cannot print the maths in question(s) 1")
         self.item.refresh_from_db()
         self.assertEqual(self.item.status, "review")
         self.create_sheet.assert_not_called()
@@ -323,3 +336,162 @@ class PrintScanGradeClientTests(ExamTestCase):
             with self.assertRaises(psg.PsgError):
                 psg.answer_sheet("abc")
         self.assertNotIn("secret-token", "".join(logs.output))
+
+
+class TypesetTests(SimpleTestCase):
+    def test_maths_becomes_a_picture_with_its_size_and_baseline(self):
+        picture = typeset.picture(r"\frac{a}{b} = 2\,\mathrm{m\,s^{-1}}")
+        self.assertTrue(picture.png.startswith(b"\x89PNG"))
+        self.assertGreater(picture.width, 10)
+        self.assertGreater(picture.height, picture.below)
+        self.assertGreater(picture.below, 0)
+
+    def test_a_fraction_is_taller_than_a_letter_and_display_is_larger_than_inline(self):
+        self.assertGreater(typeset.picture(r"\frac{a}{b}").height, typeset.picture("a").height * 1.8)
+        self.assertGreater(typeset.picture(r"\frac{a}{b}", True).height, typeset.picture(r"\frac{a}{b}").height)
+
+    def test_everything_the_converter_accepts_can_be_set(self):
+        for source in (r"\sqrt[3]{x^2+1}", r"\vec{F} = m\vec{a}", r"\overrightarrow{AB}", r"\binom{n}{r}", r"x_1^2",
+                       r"\begin{cases} x + 1 & x > 0 \\ -x & x \le 0 \end{cases}",
+                       r"\begin{pmatrix} 1 \\ 2 \end{pmatrix}", r"\sum_{i=1}^{n} i", r"\int_0^1 x\,\mathrm{d}x",
+                       r"\left(\frac{a}{b}\right)^2", r"\hat{x}", r"\mathbb{R}", r"\mathbf{v}", r"\Delta v \ne 0"):
+            self.assertTrue(typeset.picture(source, True).png, source)
+
+    def test_what_the_converter_refuses_is_refused_here_too(self):
+        for source in (r"\unknown{x}", r"\begin{align} a \end{align}", "", "x^"):
+            with self.assertRaises(MathsError):
+                typeset.picture(source)
+
+    def test_problem_names_the_maths_that_will_not_set_and_ignores_code_and_money(self):
+        self.assertIsNone(typeset.problem("Costs $5 and $10, `$\\bad{x}$`", "plain"))
+        self.assertIn("Cannot print the maths", typeset.problem("Find $\\bad{x}$ now."))
+        self.assertIsNone(typeset.problem("Find $x^2$ and $$\\frac{1}{2}$$"))
+
+
+class PaperMathsTests(ExamTestCase):
+    def paper_for(self, stem, options=None, figure=None):
+        question = ExamQuestion(exam=self.exam(), kind="mcq", stem=stem, figure=figure,
+                                options=options or [{"text": "option 0", "correct": True}, {"text": "option 1", "correct": False}])
+        question.source = ""
+        return paper.make_paper("Physics", "Mid-term", "A. Creator", [question])
+
+    def images(self, data):
+        with pdfplumber.open(BytesIO(data)) as document:
+            return sum(len(page.images) for page in document.pages), "".join(p.extract_text() or "" for p in document.pages)
+
+    def test_inline_and_display_maths_are_set_as_pictures_in_the_paper(self):
+        count, text = self.images(self.paper_for("A trolley goes at $v = 12\\,\\mathrm{m\\,s^{-1}}$ for $t = 3\\,\\mathrm{s}$. Find"
+                                                 " the distance.\n\n$$s = vt$$"))
+        self.assertEqual(count, 3)
+        self.assertIn("A trolley goes at", text)
+        self.assertNotIn("$", text)
+        self.assertNotIn("\\mathrm", text)
+
+    def test_maths_in_an_option_is_set_too(self):
+        count, text = self.images(self.paper_for("Which is the gradient?", [
+            {"text": "$\\frac{\\Delta v}{\\Delta t}$", "correct": True}, {"text": "$\\Delta v$", "correct": False}]))
+        self.assertEqual(count, 2)
+        self.assertNotIn("\\frac", text)
+
+    def test_the_paper_never_prints_the_latex(self):
+        _, text = self.images(self.paper_for("Evaluate $\\sqrt{x^2 + 1}$."))
+        self.assertNotIn("sqrt", text)
+
+    def test_a_figure_in_the_stem_is_drawn_as_vectors(self):
+        figure = {"x": {"min": 0, "max": 10, "label": "t (s)"}, "y": {"min": 0, "max": 20, "label": "v (m/s)"},
+                  "curves": [{"path": [[0, 0], [10, 12]]}]}
+        data = self.paper_for("What is the acceleration?", figure=figure)
+        count, text = self.images(data)
+        self.assertEqual(count, 0)
+        self.assertIn("What is the acceleration?", text)
+        self.assertIn("v (m/s)", text)
+        self.assertIn("t (s)", text)
+
+    def test_graphs_as_options_are_laid_out_under_their_letters(self):
+        figure = lambda top: {"x": {"min": 0, "max": 4, "label": "x"}, "y": {"min": 0, "max": 4, "label": "y"},
+                              "curves": [{"expr": f"{top}*x/4"}]}
+        options = [{"text": "", "correct": i == 0, "figure": figure(i + 1)} for i in range(4)]
+        _, text = self.images(self.paper_for("Which graph?", options))
+        for letter in "ABCD":
+            self.assertRegex(text, rf"\b{letter}\b")
+
+
+@override_settings(PSG_API_URL="http://psg.test", PSG_API_TOKEN="t" * 40)
+class DrawnQuestionTests(ExamTestCase):
+    """With calculations on, worked questions drawn fresh from a template take turns with ideas."""
+
+    def setUp(self):
+        super().setUp()
+        Course.objects.filter(pk=self.course.pk).update(calculations=True)
+        self.course.refresh_from_db()
+        bank.store(self.first, [SPEED_UP, RESISTOR])
+        self.practice_bank = Question.objects.count()
+
+    def written(self, wanted=4):
+        exam = self.exam(wanted=wanted)
+        Objective.objects.filter(block=self.block).exclude(pk=self.first.pk).delete()
+        generate = self.write(exam)
+        return exam, generate
+
+    def test_worked_questions_and_ideas_take_turns_and_a_worked_one_has_its_figure(self):
+        exam, generate = self.written()
+        questions = list(exam.questions.order_by("pk"))
+        # A worked question first, then a request that brings an MCQ and a MAQ, then another worked one.
+        self.assertEqual([q.drawn for q in questions], [True, False, False, True])
+        for q in (questions[0], questions[3]):
+            self.assertTrue(q.figure)
+            self.assertEqual(len(q.options), 4)
+            self.assertEqual(sum(o["correct"] for o in q.options), 1)
+            self.assertTrue(q.explanation)
+            self.assertTrue(all(set(o) <= {"text", "correct", "figure"} for o in q.options))
+        # The model was asked only for the ideas.
+        self.assertEqual(generate.call_count, 1)
+
+    def test_drawing_costs_nothing_and_never_touches_the_practice_bank(self):
+        self.written(6)
+        self.assertEqual(Question.objects.count(), self.practice_bank)
+
+    def test_the_numbers_are_fresh_and_no_wording_repeats_in_a_paper(self):
+        exam, _ = self.written(8)
+        stems = list(exam.questions.values_list("stem", flat=True))
+        self.assertEqual(len(stems), len(set(stems)))
+
+    def test_nothing_is_drawn_where_calculations_are_off(self):
+        Course.objects.filter(pk=self.course.pk).update(calculations=False)
+        exam, _ = self.written()
+        self.assertFalse(exam.questions.filter(drawn=True).exists())
+
+    def test_nothing_is_drawn_from_retired_templates(self):
+        NumericalTemplate.objects.update(retired_at=timezone.now())
+        exam, _ = self.written()
+        self.assertFalse(exam.questions.filter(drawn=True).exists())
+
+    def test_the_review_page_shows_the_graph_and_offers_replace_but_not_edit(self):
+        exam, _ = self.written()
+        page = self.client.get(self.url("exam", exam.pk))
+        self.assertContains(page, '<svg class="fig"', count=2)
+        drawn = exam.questions.filter(drawn=True).first()
+        self.assertContains(page, 'aria-label="Edit question 2"')
+        self.assertNotContains(page, 'aria-label="Edit question 1"')
+        self.assertContains(page, 'aria-label="Replace question 1"')
+        self.assertEqual(self.client.get(reverse("exam_question_edit", args=[self.course.pk, exam.pk, drawn.pk])).status_code, 404)
+        idea = exam.questions.filter(drawn=False).first()
+        self.assertEqual(self.client.get(reverse("exam_question_edit", args=[self.course.pk, exam.pk, idea.pk])).status_code, 200)
+
+    def test_it_can_be_made_final_and_printed_with_its_graphs_and_maths(self):
+        exam, _ = self.written()
+        with mock.patch.object(psg, "create_sheet", return_value=("abc123", "https://psg.test/standalone/abc123")):
+            self.client.post(self.url("exam_finalise", exam.pk), {"checked": "on"})
+        exam.refresh_from_db()
+        self.assertEqual(exam.status, "final")
+        response = self.client.get(self.url("exam_paper", exam.pk))
+        self.assertEqual(response.status_code, 200)
+        with pdfplumber.open(BytesIO(response.content)) as document:
+            text = "".join(p.extract_text() or "" for p in document.pages)
+        self.assertIn("Question 4", text)
+        self.assertNotIn("\\mathrm", text)
+
+    def test_a_figure_that_cannot_be_drawn_is_never_kept(self):
+        exam = self.exam()
+        with self.assertRaises(Bad):
+            ExamQuestion.objects.create(exam=exam, kind="mcq", stem="Graph?", figure={"x": {}}, options=[])

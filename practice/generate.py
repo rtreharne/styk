@@ -5,7 +5,7 @@ import re
 
 from pydantic import BaseModel
 
-from courses.templatetags.richtext import has_maths, maths_problem
+from courses.templatetags.richtext import maths_problem
 from drafting.science import looks_mathematical
 from llm import client
 from llm.style import BRITISH, CODE_IN_BACKTICKS, MATHS
@@ -100,9 +100,6 @@ NO_SUMS = (
     "Ask about meaning, cause and effect, how one quantity changes with another, and which principle "
     "applies.\n"
 )
-# The paper exam cannot print LaTeX yet.
-PLAIN_MATHS = "\nDo not use LaTeX or dollar signs. Write any maths in plain Unicode text."
-
 
 # A sprint's questions are read against a clock that falls to 15 seconds.
 QUICK = (
@@ -155,7 +152,7 @@ WRITTEN_SYSTEM = (
 )
 
 
-def generate(objective_text, notes, existing_stems, payer, written=False, printable=False, maths=False,
+def generate(objective_text, notes, existing_stems, payer, written=False, maths=False,
              no_sums=False, choice_only=False):
     """Return the questions that passed, as dicts ready to save. May be empty.
 
@@ -173,7 +170,7 @@ def generate(objective_text, notes, existing_stems, payer, written=False, printa
     system = SYSTEM.replace(MAQ_SHAPE, "") if choice_only else SYSTEM + (WRITTEN_SYSTEM if written else "")
     if maths:
         system = system.replace("university practice questions", "practice questions")
-        system += SCIENCE + (PLAIN_MATHS if printable else MATHS)
+        system += SCIENCE + MATHS
     if no_sums:
         system += NO_SUMS
     if choice_only:
@@ -191,9 +188,8 @@ def generate(objective_text, notes, existing_stems, payer, written=False, printa
         }
         seen = existing_stems + [c["stem"] for c in candidates]
         if len(question["stem"]) <= 6_000 and not maths_problem(question["explanation"]) and not (
-            checks.generated_problem(kind, question["stem"], question["options"], seen,
-                                     maths=maths and not printable)
-        ) and not (printable and has_maths(question["stem"], *(o["text"] for o in question["options"]))):
+            checks.generated_problem(kind, question["stem"], question["options"], seen, maths=maths)
+        ):
             candidates.append(question)
     passed = _verified(candidates, notes, payer) if candidates else []
     if written and not choice_only:

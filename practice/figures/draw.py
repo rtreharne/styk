@@ -75,28 +75,32 @@ class _Frame:
         return self.bottom - (y - a.low) / (a.high - a.low) * (self.bottom - self.top)
 
 
-def _paths(figure, frame, curve):
-    """The curve as separate stretches, broken wherever it has no value or leaps (an asymptote)."""
+def stretches(figure, frame, curve):
+    """The curve as separate runs of page points, broken wherever it has no value or leaps (an asymptote)."""
     if curve.path:
-        return "M" + " L".join(f"{frame.sx(px):.1f} {frame.sy(py):.1f}" for px, py in curve.path)
+        return [[(frame.sx(px), frame.sy(py)) for px, py in curve.path]]
     span = figure.y.high - figure.y.low
     far = 50 * (abs(figure.y.high) + abs(figure.y.low) + span)
-    stretches, current, last = [], [], None
+    found, current, last = [], [], None
     for i in range(SAMPLES + 1):
         x = curve.start + (curve.end - curve.start) * i / SAMPLES
         y = _sample(curve, x)
         missing = y is None or abs(y) > far
         if missing or (last is not None and abs(y - last) > 1.5 * span):
             if len(current) > 1:
-                stretches.append(current)
+                found.append(current)
             current, last = [], None
         if missing:
             continue
         current.append((frame.sx(x), frame.sy(y)))
         last = y
     if len(current) > 1:
-        stretches.append(current)
-    return " ".join("M" + " L".join(f"{px:.1f} {py:.1f}" for px, py in stretch) for stretch in stretches)
+        found.append(current)
+    return found
+
+
+def _paths(figure, frame, curve):
+    return " ".join("M" + " L".join(f"{px:.1f} {py:.1f}" for px, py in run) for run in stretches(figure, frame, curve))
 
 
 def _boxes_overlap(a, b):

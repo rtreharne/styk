@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static richtext %}
+{% load static richtext figures %}
 {% block title %}{{ exam.title }}{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'exams' course.pk %}">Exam papers</a></p>
@@ -47,11 +47,12 @@
   <h3 id="q{{ question.pk }}">Question {{ forloop.counter }}</h3>
   <p class="small">{% if question.source %}<strong>{{ question.source }}</strong> · {% endif %}{{ question.get_kind_display }}{% if question.objective %} · {{ question.objective.text|inline_code }}{% endif %}</p>
   {{ question.stem|rich }}
-  <ol type="A">{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ol>
+  {% figure question.figure question.uid %}
+  <ol type="A">{% for option in question.options %}<li>{{ option.text|inline_code }}{% figure option.figure question.uid forloop.counter %}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ol>
   {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}
   {% if exam.status == "review" %}
   <div class="actions">
-    <a href="{% url 'exam_question_edit' course.pk exam.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>
+    {% if not question.drawn %}<a href="{% url 'exam_question_edit' course.pk exam.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>{% endif %}
     <form method="post" action="{% url 'exam_question_remove' course.pk exam.pk question.pk %}">
       {% csrf_token %}
       <button class="linklike" type="submit" name="replace" value="1" aria-label="Replace question {{ forloop.counter }}">Replace</button>

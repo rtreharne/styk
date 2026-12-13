@@ -436,6 +436,20 @@ For real assessment. Code is in `exams/`.
 - The creator must check, and may edit, replace or remove, every question before making the exam
   **final**. A final exam is locked so that paper, answer sheet and key match; reopening it means
   reprinting.
+- **Maths and graphs on the paper** (December 2026). `exams/typeset.py` lays out the MathML that
+  `courses.maths` makes (fractions, powers, roots, vectors, tables, big operators) and draws it as a
+  600 dpi picture in DejaVu Serif, inline or on its own line for display maths; it refuses what it cannot
+  lay out, never prints LaTeX, and `lifecycle.finalise` tests every question first. Figures are drawn as
+  vectors from the same description and layout as the web SVG (`practice/figures/pdf.py`; curves clipped
+  to the grid); graphs as options sit two to a row under their letters. Questions about maths are written
+  in LaTeX like practice questions (the old plain-Unicode mode is gone). The image needs `fonts-dejavu-extra`
+  for italics.
+- **Worked questions in exams** (December 2026, no model cost). Where the course has calculations on and an
+  objective has worked-question templates (numerical, algebra, graph or plot), the writer alternates
+  between ideas (written by the model) and a worked question **drawn fresh from a template** by code
+  (`exams.build._drawn`): new numbers, never a stored version, never added to the practice bank. It is an
+  `ExamQuestion` with `drawn=True` and its `figure`: the creator can replace or remove it but not edit it
+  (numbers, figure and key belong together). Worked questions with several right options are MAQ.
 - The paper does **not** say how the questions were drafted or who checked them (owner, November
   2026). The creator still ticks that they have checked every question. It is set in Baskerville
   with a "S T Y K" footer
@@ -581,14 +595,13 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
   are not supported. `\$` is a dollar sign. No maths script in the browser:
   KaTeX needs inline styles, which the content security policy blocks. The maths font is served by
   STYK.
-- Paper exams cannot print maths yet, so an exam containing it cannot be made final.
+- **Built (G4, December 2026):** the paper prints maths: see "Paper exams". An exam whose maths cannot be set is
+  refused at "make final", naming the questions.
 - Every expression must convert before a question or note is saved; otherwise reject or show the
   creator the error. Never fall back to raw HTML.
 - LaTeX backslashes inside JSON are easily corrupted (`\t`, `\f`). Reject control characters in
   model replies and test this.
 - Units and physical constants come from tables in code, not from the model.
-- Paper exams need their own maths rendering (reportlab cannot draw MathML; matplotlib mathtext
-  is the candidate).
 - **Built:** Word and PowerPoint equations become LaTeX in code (`drafting/extraction/equations.py`).
   A creator may tick to send a whole PDF (20 pages at most), pictures included; it is off by
   default and the privacy page says so. In one 8-page test it cost $0.0034 against $0.0019 for text.
@@ -719,7 +732,7 @@ before.
   `practice.algebra.writer.write` also asks for graph templates when an objective is about graphs
   (`graphs.writer.relevant`, a keyword gate that saves the call). Dev trial (Haiku): 14 objectives, 21
   templates kept and 1 rejected, about $0.014. Not built: horizontal asymptotes, cubic turning points,
-  curve labels, sketching, and graphs in physics or paper exams.
+  curve labels and sketching.
 - **Built (G3, December 2026): physics line graphs** (`practice/plots/`, engine `"plot"`). The model gives
   the setting in plain words (no numbers or symbols), the two axes (name, one or two letters as symbol, unit,
   kind, largest value, which must be a round number with at least five grid lines), the shape (one straight
@@ -740,8 +753,8 @@ before.
   the values at the grid lines. `practice.numerical.writer.write` also asks for plot templates when an
   objective mentions graphs, gradients or areas under them. Dev trial (Haiku): four physics objectives gave 6
   templates kept and 2 rejected. Not built: curves (exponential decay, half-life), non-straight I-V,
-  intercepts, graphs for a unit conversion, and plots in paper exams.
-- **Planned step for graphs** (when asked): **G4** figures on paper exams (checkpoint 7).
+  intercepts and graphs for a unit conversion.
+- **Built (G4, December 2026): maths and figures on paper exams** (checkpoint 7 code; see "Paper exams").
 
 ### Checkpoints
 
@@ -757,7 +770,7 @@ courses unchanged.
 | 4 | Students answer numerical questions as multiple choice; worked solutions and scores | Practise calculations |
 | 5 | Right answers needed per objective, conceptual and numerical | Practise a physics block |
 | 6 | Line graphs with text alternatives | Graphs and the answers read from them |
-| 7 | Paper exams with maths and graphs | Print one and mark it |
+| 7 | Paper exams with maths and graphs (built, December 2026) | Print one and mark it |
 | 8 | Ready for under-18s: assessments, terms, AI disclosure, safeguards | Say yes to opening |
 
 - The assessments in checkpoint 8 take time, so start them early.
@@ -834,8 +847,7 @@ calculator, and "right answers needed" per objective.
 - **Course:** "OCR A Level Mathematics (H230)", group word "Module". **Pilot: Algebra and functions and
   Differentiation**, reviewed by the owner as a student. **Graphs come after the pilot**, as with Physics.
 - Same limits as Physics: the live app stays 18+, and the standing permission to deploy checkpoints
-  without asking covers the physics checkpoints only, so **ask before each maths deploy**. Paper exams
-  cannot print maths yet.
+  without asking covers the physics checkpoints only, so **ask before each maths deploy**.
 
 ### Algebra questions (planned): multiple choice only
 

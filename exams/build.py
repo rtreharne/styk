@@ -12,12 +12,16 @@ from courses.models import Objective
 from drafting.science import block_is_mathematical
 from llm import budget, client
 from practice.generate import generate
-from practice.models import Question
+from practice.models import NumericalTemplate, Question
+from practice.numerical.formula import Bad
+from practice.numerical.kinds import engine_for
 from exams.models import Exam, ExamQuestion
 
 log = logging.getLogger(__name__)
 
 SPARE_TRIES = 2
+# Tries at drawing a worked question whose wording is not already in the paper.
+DRAW_TRIES = 6
 SHORT = "Only {have} of {wanted} questions could be written. "
 OUT_OF_MONEY = "This month's allowance for writing questions is used up."
 GAVE_UP = "You can use these, or ask for the rest again."
@@ -60,6 +64,40 @@ def _next_objective(exam, objectives):
                key=lambda o: (by_objective[o.pk], tries(o), random.random()))
 
 
+def _drawn(exam, objective):
+    """A worked question for this objective with fresh numbers, or None.
+
+    Where the course has calculations on and the objective has worked-question templates (numerical, algebra,
+    graph or plot), worked questions and ideas take turns for that objective, as in practice. A worked
+    question costs nothing: code draws the numbers and the figure. It is kept only here, never in the
+    practice bank.
+    """
+    if not exam.course.calculations:
+        return None
+    held = exam.questions.filter(objective=objective)
+    if held.filter(drawn=True).count() > held.filter(drawn=False).count():
+        return None
+    templates = list(NumericalTemplate.objects.filter(objective=objective, retired_at=None))
+    seen = set(held.values_list("stem", flat=True))
+    for _ in range(DRAW_TRIES):
+        if not templates:
+            return None
+        data = random.choice(templates).data
+        engine = engine_for(data)
+        try:
+            version = engine.draw(data, 1, seed=random.random())[0]
+            options = engine.options_for(data, version)
+        except (Bad, IndexError):
+            continue
+        if version["question"] in seen:
+            continue
+        right = sum(1 for o in options if o["correct"])
+        return {"kind": "maq" if right > 1 else "mcq", "stem": version["question"], "drawn": True,
+                "figure": version.get("figure"), "explanation": version["solution"],
+                "options": [{k: o[k] for k in ("text", "correct", "figure") if o.get(k) is not None} for o in options]}
+    return None
+
+
 def step(exam_id):
     """Make one request. Returns True if there is more to do."""
     exam = Exam.objects.select_related("course__creator").filter(pk=exam_id, status=Exam.Status.WRITING).first()
@@ -71,6 +109,8 @@ def step(exam_id):
         return _finish(exam, GAVE_UP)
     exam.tries[str(objective.pk)] = exam.tries.get(str(objective.pk), 0) + 1
     Exam.objects.filter(pk=exam.pk).update(tries=exam.tries, progressed_at=timezone.now())
+    if drawn := _drawn(exam, objective):
+        return _keep(exam.pk, objective, [drawn])
     # Practice questions come first: only the latest few are shown to the model, and every one is
     # checked against for repeats.
     existing = [
@@ -80,7 +120,7 @@ def step(exam_id):
     course = exam.course
     try:
         made = generate(objective.text, objective.notes, existing,
-                        budget.Payer(course=course, creator=course.creator), printable=True,
+                        budget.Payer(course=course, creator=course.creator),
                         maths=block_is_mathematical(objective.block))
     except budget.BudgetExceeded:
         return _finish(exam, OUT_OF_MONEY)
@@ -113,7 +153,7 @@ def _keep(exam_id, objective, made):
             exam=exam, objective=objective, kind=question["kind"], stem=question["stem"],
             # Shuffled once: the model tends to list the right answer first.
             options=random.sample(question["options"], len(question["options"])),
-            explanation=question["explanation"],
+            explanation=question["explanation"], figure=question.get("figure"), drawn=question.get("drawn", False),
         )
     exam.progressed_at = timezone.now()
     exam.save(update_fields=["progressed_at"])

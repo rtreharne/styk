@@ -2,6 +2,7 @@
 
 import re
 import textwrap
+import base64
 from io import BytesIO
 from itertools import groupby
 from pathlib import Path
@@ -14,9 +15,12 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, Preformatted, SimpleDocTemplate, Spacer
+from reportlab.platypus import (HRFlowable, Image, KeepTogether, Paragraph, Preformatted, SimpleDocTemplate, Spacer,
+                                Table, TableStyle)
 
-from courses.templatetags.richtext import _FENCE, _INLINE
+from courses.templatetags.richtext import _FENCE, _spans
+from exams import typeset
+from practice.figures.pdf import drawing
 
 # DejaVu has the Greek letters, arrows and symbols that science and maths papers need.
 FONTS = Path("/usr/share/fonts/truetype/dejavu")
@@ -48,12 +52,30 @@ def _filled(text, fallback="Body"):
     return "".join(parts)
 
 
+def _inline_picture(source, display=False):
+    """An inline picture of maths, sitting on the text's baseline."""
+    picture = typeset.picture(source, display)
+    data = base64.b64encode(picture.png).decode()
+    return (f'<img src="data:image/png;base64,{data}" width="{picture.width:.2f}" height="{picture.height:.2f}" '
+            f'valign="{-picture.below:.2f}"/>')
+
+
 def _marked_up(text):
-    """Escaped text with inline code set in the monospace font."""
-    pieces = _INLINE.split(text)
-    # Split on a pattern with one group: prose and code take turns.
-    return "".join(f'<font name="Mono">{escape(piece)}</font>' if index % 2 else _filled(piece)
-                   for index, piece in enumerate(pieces))
+    """Escaped text with inline code in the monospace font and maths set as pictures.
+
+    Raises MathsError if the maths cannot be set: an exam is never printed with maths missing.
+    """
+    parts = []
+    for kind, content, source in _spans(text):
+        if kind == "code":
+            parts.append(f'<font name="Mono">{escape(content)}</font>')
+        elif kind == "dollar":
+            parts.append("$")
+        elif kind in ("display", "inline"):
+            parts.append(_inline_picture(content, kind == "display"))
+        else:
+            parts.append(_filled(content))
+    return "".join(parts)
 
 
 def _wrapped_code(code):
@@ -69,27 +91,74 @@ def _wrapped_code(code):
     return "\n".join(lines)
 
 
+def _paragraphs(part):
+    """A paragraph of prose, with any display equation on a line of its own."""
+    run, found = [], []
+    for kind, content, source in _spans(part):
+        if kind == "display":
+            if "".join(run).strip():
+                found.append(Paragraph("".join(run).strip(), TEXT))
+            run = []
+            picture = typeset.picture(content, True)
+            found.append(Image(BytesIO(picture.png), width=picture.width, height=picture.height, hAlign="CENTER"))
+        elif kind == "code":
+            run.append(f'<font name="Mono">{escape(content)}</font>')
+        elif kind == "dollar":
+            run.append("$")
+        elif kind == "inline":
+            run.append(_inline_picture(content))
+        else:
+            run.append(_filled(content))
+    if "".join(run).strip():
+        found.append(Paragraph("".join(run).strip(), TEXT))
+    return found
+
+
 def _stem(stem):
     pieces = _FENCE.split(stem.replace("\r\n", "\n"))
     for index in range(0, len(pieces), 3):
         for part in re.split(r"\n\s*\n", pieces[index]):
             if part.strip():
-                yield Paragraph(_marked_up(part.strip()), TEXT)
+                yield from _paragraphs(part.strip())
         if index + 2 < len(pieces):
             yield Preformatted(_wrapped_code(pieces[index + 2].rstrip("\n")), CODE)
 
 
+FIGURE_WIDTH, OPTION_FIGURE_WIDTH = 95 * mm, 62 * mm
+
+
+def _figure(data, width):
+    return drawing(data, width, font="Body", bold="Body-Bold")
+
+
+def _options(question):
+    if not any(o.get("figure") for o in question.options):
+        return [Paragraph(f"<b>{chr(65 + i)}</b>&nbsp;&nbsp;{_marked_up(o['text'])}", OPTION)
+                for i, o in enumerate(question.options)]
+    # Graphs as the options: two to a row, each under its letter.
+    cells = []
+    for i, option in enumerate(question.options):
+        cell = [Paragraph(f"<b>{chr(65 + i)}</b>", OPTION)]
+        if option.get("figure"):
+            cell.append(_figure(option["figure"], OPTION_FIGURE_WIDTH))
+        if option["text"]:
+            cell.append(Paragraph(_marked_up(option["text"]), OPTION))
+        cells.append(cell)
+    rows = [cells[i:i + 2] + [""] * (2 - len(cells[i:i + 2])) for i in range(0, len(cells), 2)]
+    table = Table(rows, colWidths=[75 * mm, 75 * mm], hAlign="LEFT")
+    table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 4 * mm)]))
+    return [table]
+
+
 def _question(number, question):
     how = "Choose one." if question.kind == "mcq" else "Choose all that apply."
-    options = [
-        Paragraph(f"<b>{chr(65 + i)}</b>&nbsp;&nbsp;{_marked_up(o['text'])}", OPTION)
-        for i, o in enumerate(question.options)
-    ]
     # A heavy rule above each question. It is kept with its question, so never stranded at a page end.
     rule = HRFlowable(width="100%", thickness=1.8, color=black, spaceBefore=5 * mm, spaceAfter=3 * mm)
     source = [Paragraph(_filled(question.source), HOW)] if getattr(question, "source", "") else []
+    figure = [_figure(question.figure, FIGURE_WIDTH)] if getattr(question, "figure", None) else []
     return KeepTogether([rule, Paragraph(f"Question {number}", NUMBER), *source, *_stem(question.stem),
-                         Paragraph(how, HOW), *options])
+                         *figure, Spacer(1, 2 * mm), Paragraph(how, HOW), *_options(question)])
 
 
 def make_paper(course_title, exam_title, checked_by, questions):

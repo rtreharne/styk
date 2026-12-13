@@ -5,6 +5,8 @@ from datetime import timedelta
 from django.db import models
 from django.utils import timezone
 
+from practice.figures import check as check_figures
+
 # The most an answer sheet holds.
 MOST_QUESTIONS = 60
 # No progress for this long means the writing has been lost.
@@ -56,9 +58,23 @@ class ExamQuestion(models.Model):
     position = models.PositiveSmallIntegerField(default=0)
     kind = models.CharField(max_length=3, choices=Kind)
     stem = models.TextField(max_length=6_000)
-    # [{"text": str, "correct": bool}, ...] in the order printed.
+    # [{"text": str, "correct": bool, optionally "figure": {...}}, ...] in the order printed.
     options = models.JSONField()
     explanation = models.TextField(max_length=4_000, blank=True)
+    # A graph for the stem, described as data (`practice.figures`); an option may carry its own under "figure".
+    figure = models.JSONField(null=True, blank=True)
+    # Drawn from a worked-question template with fresh numbers: it can be replaced or removed, never edited.
+    drawn = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["position", "pk"]
+
+    @property
+    def uid(self):
+        """Keeps the ids in a page's figures apart."""
+        return f"x{self.pk}"
+
+    def save(self, *args, **kwargs):
+        # A figure that cannot be drawn is never kept.
+        check_figures(self)
+        super().save(*args, **kwargs)

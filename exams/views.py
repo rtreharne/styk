@@ -1,7 +1,7 @@
 """Making a paper exam. Every page is for the course's creator only."""
 
 from django.contrib import messages
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods, require_POST
@@ -112,6 +112,9 @@ def _open_question(course, exam_pk, question_pk):
 @require_http_methods(["GET", "POST"])
 def edit_question(request, course, exam_pk, question_pk):
     exam, question = _open_question(course, exam_pk, question_pk)
+    if question.drawn:
+        # Its numbers and figure belong together: replace it instead.
+        raise Http404
     form = QuestionForm(request.POST or None, question=question)
     if form.is_valid():
         for name in ("stem", "options", "explanation"):
