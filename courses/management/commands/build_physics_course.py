@@ -3,14 +3,21 @@ import time
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import User
-from courses import outline_build
+from courses import outline_build, outline_finish
 from courses import physics_outline as outline
-from drafting import start
+from drafting import start, uk_terms
 
 
 def build(user, modules, wait=lambda: time.sleep(5), say=print):
     """The A level Physics course: see `courses.outline_build.build`."""
     return outline_build.build(user, outline, modules, wait=wait, say=say)
+
+
+def blocks_of(course, modules):
+    """The course's blocks that the outline drafts from an address, in the modules asked for."""
+    titles = {(number, title) for number, _, blocks in outline.MODULES if number in modules
+              for title, address in blocks if address}
+    return [b for b in course.blocks.all() if (b.week, b.title) in titles]
 
 
 class Command(BaseCommand):
@@ -22,6 +29,11 @@ class Command(BaseCommand):
                             help="only this module (repeat for more); the default is all of them")
         parser.add_argument("--block", action="append",
                             help="only the block with this title (repeat for more)")
+        parser.add_argument("--questions", action="store_true",
+                            help="then wait for the drafts and write each block's worked questions")
+        parser.add_argument("--publish", action="store_true",
+                            help="as --questions, then publish the blocks that pass the checks "
+                                 "(no review by a person first)")
 
     def handle(self, *args, **options):
         user = User.objects.filter(email__iexact=options["email"]).first()
@@ -40,4 +52,11 @@ class Command(BaseCommand):
             course, queued = build(user, modules, say=self.stdout.write)
         except start.CannotStart as error:
             raise CommandError(str(error)) from None
-        self.stdout.write(f"{queued} block(s) queued for drafting. Course {course.pk} is not published.")
+        self.stdout.write(f"{queued} block(s) queued for drafting.")
+        if options["questions"] or options["publish"]:
+            blocks = blocks_of(course, modules)
+            if options["block"]:
+                blocks = [b for b in blocks if b.title in set(options["block"])]
+            digest = outline_finish.finish(course, blocks, publish=options["publish"], say=self.stdout.write,
+                                           subject=uk_terms.PHYSICS)
+            self.stdout.write("\nDIGEST\n" + "\n".join(digest))
