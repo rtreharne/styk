@@ -33,7 +33,7 @@ AMERICAN_PHYSICS = re.compile(
     r"\b(?:kilo|centi|milli|micro|nano)?(?:meter|liter)s?\b|\bnet (?:external )?forces?\b|\bnormal forces?\b|"
     r"\bgrounded\b|\bgrounding\b|\bground wires?\b|\bindex of refraction\b|\bspecific heat\b(?! capacity)|"
     r"\b(?:feet|foot|inch|inches|miles?|mph|pounds?|ounces?|gallons?|yards?|Fahrenheit|horsepower|BTU)\b|"
-    r"\b(?:kilo)?calories?\b",
+    r"\b(?:kilo)?calories?\b|\bslopes?\b|\brise over run\b",
     re.IGNORECASE,
 )
 # Not in A level Physics.

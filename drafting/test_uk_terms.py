@@ -86,12 +86,12 @@ class PhysicsWordsTests(SimpleTestCase):
     def test_american_physics_wording_is_found_and_british_is_not(self):
         for text in ["The net force on the box", "Measured in meters", "A distance of 5 kilometers", "The wire is grounded",
                      "The index of refraction of glass", "The specific heat of water", "The normal force on a block",
-                     "A speed of 60 mph", "The temperature in Fahrenheit", "A mass of 3 pounds", "A rise of 10 feet"]:
+                     "A speed of 60 mph", "The slope of the graph", "Rise over run", "The temperature in Fahrenheit", "A mass of 3 pounds", "A rise of 10 feet"]:
             self.assertTrue(uk_terms.PHYSICS.american_wording(text), text)
         for text in ["The resultant force on the box", "A voltmeter reads the potential difference", "The parameter k",
                      "Measured in metres", "The refractive index of glass", "The specific heat capacity of water",
                      "The normal contact force", "The ground state of the atom", "The diameter of the wire",
-                     "A thermometer", "The net charge on the sphere"]:
+                     "A thermometer", "The net charge on the sphere", "The gradient of the graph"]:
             self.assertIsNone(uk_terms.PHYSICS.american_wording(text), text)
 
     def test_what_is_beyond_a_level_physics_is_found(self):
