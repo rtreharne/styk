@@ -838,6 +838,10 @@ def build(t, env, seed=0):
     built = BUILDERS[t.relation](t, env)
     rng = random.Random(f"{seed}:{sorted(env.items())}")
     printed = t.printed(env)
+    if t.relation != "equivalent" and printed["given"] == built.key:
+        # The question would show its own answer: "Evaluate 53" when the sum was meant to be shown. This
+        # is what a template whose given expression is only parameters comes to once they are filled in.
+        raise Skip
     if t.relation == "equivalent":
         options, kind = _maq_options(built, rng, printed["given"]), "maq"
         answer = ""

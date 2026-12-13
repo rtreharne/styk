@@ -367,6 +367,28 @@ class RejectionTests(SimpleTestCase):
         self.rejected(data, "needs an antiderivative")
 
 
+class OwnAnswerTests(SimpleTestCase):
+    """A given made only of parameters prints as its value, so the question would show its own answer."""
+
+    def refused(self, given, answer):
+        data = make("evaluate", "Evaluate [[given]] exactly.", "It is [[answer]].", {"given": given, "answer": answer},
+                    [param("p", 2, 12), param("q", 20, 70), param("r", 2, 9)], [("Wrong order.", "p*q + r")])
+        with self.assertRaises(Bad):
+            template.versions_of(data)
+
+    def test_a_sum_of_parameters_is_refused(self):
+        self.refused("q + p*r", "q + p*r")
+
+    def test_a_ratio_of_parameters_is_refused(self):
+        self.refused("(p^2 - q^2)/(p - q)", "p + q")
+
+    def test_a_given_with_its_own_numbers_in_it_is_still_a_question(self):
+        data = make("evaluate", "Find the value of [[given]].", "The value is [[answer]].",
+                    {"given": "(8^(1/3)) * a", "answer": "2*a"}, [param("a", 2, 12)],
+                    [("Takes the cube.", "8*a"), ("Halves.", "a/2"), ("Adds.", "8 + a")])
+        self.assertGreaterEqual(len(template.versions_of(data)), 10)
+
+
 class TidyParametersTests(SimpleTestCase):
     def test_parameters_take_free_letters_everywhere_they_appear(self):
         data = make(
