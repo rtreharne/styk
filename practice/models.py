@@ -61,7 +61,7 @@ class Question(models.Model):
 
     @property
     def algebraic(self):
-        return self.kind == self.Kind.NUM and bool(self.template_id) and self.template.data.get("engine") == "algebra"
+        return self.kind == self.Kind.NUM and bool(self.template_id) and self.template.data.get("engine") in ("algebra", "graph")
 
     @property
     def prompt(self):

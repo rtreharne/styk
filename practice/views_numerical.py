@@ -19,7 +19,7 @@ from practice import tasks
 from practice.models import NumericalRun, NumericalTemplate
 from practice.numerical import bank, jobs
 from practice.numerical.formula import Bad
-from practice.numerical.kinds import engine_for, is_algebra
+from practice.numerical.kinds import engine_for, is_algebra, is_graph
 
 log = logging.getLogger(__name__)
 
@@ -42,15 +42,18 @@ def _sample(data, seed):
 def _shown(item, seed):
     """The template with versions to read. One that no longer passes the checks says so."""
     item.algebra = is_algebra(item.data)
+    item.graph = is_graph(item.data)
     try:
         item.versions = [dict(v) for v in _sample(json.dumps(item.data, sort_keys=True), seed)]
     except Bad as error:
         item.problem = str(error)
         return item
-    if item.algebra:
+    for number, version in enumerate(item.versions):
+        version["uid"] = f"t{item.pk}v{number}"
+    if item.algebra or item.graph:
         # The same fields the page reads for a numerical version: the right options, and the likely mistakes.
         for version in item.versions:
-            version["shown_answer"] = ", ".join(o["text"] for o in version["options"] if o["correct"])
+            version["shown_answer"] = ", ".join(o["text"] for o in version["options"] if o["correct"]) or "the first graph"
             version["mistakes"] = [{"answer": o["text"], "why": o["why"]} for o in version["options"]
                                    if not o["correct"] and o.get("why")]
     return item

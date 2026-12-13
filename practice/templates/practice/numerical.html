@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static richtext %}
+{% load static richtext figures %}
 {% block title %}{{ word|capfirst }} questions: {{ unit.title }}{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
@@ -32,18 +32,34 @@
   {% for version in item.versions %}
     {% if forloop.first %}
       <div class="stem">{{ version.question|rich }}</div>
+      {% figure version.figure version.uid %}
+      {% if item.graph %}
+      <ol class="small">{% for o in version.options %}<li>{{ o.text|inline_code }}{% figure o.figure version.uid forloop.counter %}{% if o.correct %} <strong>(right)</strong>{% else %} {{ o.why|inline_code }}{% endif %}</li>{% endfor %}</ol>
+      {% else %}
       <p><strong>{% if item.algebra %}Right option(s):{% else %}Answer:{% endif %}</strong> {{ version.shown_answer|inline_code }}</p>
+      {% endif %}
       <details><summary>Worked solution</summary>{{ version.solution|rich }}</details>
       {% if version.mistakes %}<details><summary>Likely mistakes</summary><ul>{% for mistake in version.mistakes %}<li>{{ mistake.answer|inline_code }}: {{ mistake.why|inline_code }}</li>{% endfor %}</ul></details>{% endif %}
     {% else %}
       <details><summary>Another version</summary>
         <div class="stem">{{ version.question|rich }}</div>
+        {% figure version.figure version.uid %}
+        {% if item.graph %}
+        <ol class="small">{% for o in version.options %}<li>{{ o.text|inline_code }}{% figure o.figure version.uid forloop.counter %}{% if o.correct %} <strong>(right)</strong>{% endif %}</li>{% endfor %}</ol>
+        {% else %}
         <p><strong>{% if item.algebra %}Right option(s):{% else %}Answer:{% endif %}</strong> {{ version.shown_answer|inline_code }}</p>
+        {% endif %}
       </details>
     {% endif %}
   {% endfor %}
   <details><summary>How the numbers are chosen</summary>
-    {% if item.algebra %}
+    {% if item.graph %}
+    <ul class="small">
+      <li>asks: <code>{{ item.data.ask }}</code>, about <code>y = {{ item.data.function }}</code></li>
+      {% for p in item.data.parameters %}<li><code>{{ p.name }}</code>: whole numbers from {{ p.low }} to {{ p.high }}</li>{% endfor %}
+      {% for rule in item.data.constraints %}<li>only where <code>{{ rule }}</code></li>{% endfor %}
+    </ul>
+    {% elif item.algebra %}
     <ul class="small">
       <li>kind: <code>{{ item.data.relation }}</code> in <code>{{ item.data.variable }}</code></li>
       {% for p in item.data.parameters %}<li><code>{{ p.name }}</code>: whole numbers from {{ p.low }} to {{ p.high }}</li>{% endfor %}

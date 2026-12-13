@@ -60,6 +60,10 @@ class SpecTests(SimpleTestCase):
         self.assertEqual(spec.nice_ticks(-3, 3), [-3, -2, -1, 0, 1, 2, 3])
         self.assertEqual(spec.nice_ticks(0, 100), [0, 20, 40, 60, 80, 100])
         self.assertEqual(spec.nice_ticks(0, 0.5), [0, 0.1, 0.2, 0.3, 0.4, 0.5])
+        # A window of whole numbers is read in whole numbers, however many ticks are allowed.
+        self.assertEqual(spec.nice_ticks(-3, 3, 13), [-3, -2, -1, 0, 1, 2, 3])
+        self.assertEqual(spec.nice_ticks(-6, 6, 13), list(range(-6, 7)))
+        self.assertEqual(spec.nice_ticks(-6, 6), [-6, -4, -2, 0, 2, 4, 6])
         self.assertTrue(all(-5 <= t <= 10 for t in spec.nice_ticks(-5, 10)))
         self.assertLessEqual(len(spec.nice_ticks(-5, 10)), 8)
 

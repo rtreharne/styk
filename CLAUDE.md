@@ -704,10 +704,23 @@ before.
   option's graph (a `span` inside its label, since a `figure` cannot sit in a label or a `p`) gives its
   values in its spoken description instead. Shown on the question, sprint and creator pages. A question with
   a figure can be retired but not edited, as with calculations. **Nothing writes figure questions yet.**
-- **Planned steps for graphs** (one at a time, when asked): **G2** maths graph templates, all MCQ: read a root, an
-  intercept, a turning point or an asymptote off a drawn curve, pick the graph of an equation, and pick the
-  graph or equation after a transformation, with the key worked out by code from the drawn expressions and
-  the blind second solver given the text alternative; **G3** physics line graphs (gradient, area) through the
+- **Built (G2, December 2026): maths graph questions** (`practice/graphs/`). All multiple choice, in the
+  "worked question" slot, so selection, scoring and "right answers needed" need no change. **The model
+  proposes only a function** (`ask`, an expression in x with whole-number parameters and constraints);
+  **code writes every word of the question and solution, works out every key from the drawn text, draws
+  every graph and writes why each wrong option is wrong**, so there is no model reading of a version (a
+  solver cannot see a graph, and nothing is left for it to catch). Asks: `roots`, `y_intercept`,
+  `turning_point` (quadratics), `asymptote` (vertical), `match_equation` (options are graphs),
+  `match_graph` (options are equations) and `transform` (a shift, stretch or reflection of a shown graph,
+  options are graphs). Wrong options are named mistakes (signs reversed, axes swapped, one unit out, the
+  other asymptote, the graph of a nearby equation), each with a true explanation; graph options must differ
+  visibly (`functions.differ`), share one window, and be drawn in whole-number ticks. Roots and turning
+  points must be whole numbers, exact (`practice.algebra.exact`), and a figure never marks the answer.
+  `practice.algebra.writer.write` also asks for graph templates when an objective is about graphs
+  (`graphs.writer.relevant`, a keyword gate that saves the call). Dev trial (Haiku): 14 objectives, 21
+  templates kept and 1 rejected, about $0.014. Not built: horizontal asymptotes, cubic turning points,
+  curve labels, sketching, and graphs in physics or paper exams.
+- **Planned steps for graphs** (one at a time, when asked): **G3** physics line graphs (gradient, area) through the
   numerical templates; **G4** figures on paper exams (checkpoint 7).
 
 ### Checkpoints

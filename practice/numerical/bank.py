@@ -24,7 +24,7 @@ def make_versions(item):
             objective_id=item.objective_id, template=item,
             # A question with several right options is still a calculation: it fills the calculation's place.
             kind=Question.Kind.NUM,
-            stem=version["question"], explanation=version["solution"],
+            stem=version["question"], explanation=version["solution"], figure=version.get("figure"),
             options=engine.options_for(item.data, version),
         )
         for version in made

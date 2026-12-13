@@ -17,6 +17,7 @@ from llm.style import BRITISH, MATHS as MATHS_RULES
 from practice import checks
 from practice.algebra import template as engine
 from practice.algebra.template import RELATIONS, VARIABLES, Bad
+from practice.graphs import writer as graph_writer
 
 log = logging.getLogger(__name__)
 PER_REQUEST = 4
@@ -194,8 +195,17 @@ def _checked_reasons(data, version, payer):
 def write(objective_text, notes, existing, payer):
     """Return (templates that passed, reasons the others were rejected).
 
-    `existing` is the templates already held, as dicts, so that none is repeated.
+    `existing` is the templates already held, as dicts, so that none is repeated. An objective about
+    graphs also gets graph templates (`practice.graphs`).
     """
+    passed, rejected = _write_algebra(objective_text, notes, existing, payer)
+    if graph_writer.relevant(objective_text, notes):
+        more, fewer = graph_writer.write(objective_text, notes, existing, payer)
+        passed, rejected = passed + more, rejected + fewer
+    return passed, rejected
+
+
+def _write_algebra(objective_text, notes, existing, payer):
     ours = [t for t in existing if t.get("engine") == "algebra"]
     avoid = "".join(f"<existing>{t['stem']}</existing>\n" for t in ours[-12:])
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"

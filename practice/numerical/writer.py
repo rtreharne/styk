@@ -153,7 +153,7 @@ def write(objective_text, notes, existing, payer):
     `existing` is the templates already held, as dicts, so that none is repeated.
     """
     # Algebra templates share the table but are another kind.
-    existing = [t for t in existing if t.get("engine") != "algebra"]
+    existing = [t for t in existing if t.get("engine") not in ("algebra", "graph")]
     avoid = "".join(f"<existing>{t['stem']}</existing>\n" for t in existing[-12:])
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"
               f"Ask different things from these:\n{avoid}")

@@ -18,6 +18,8 @@ LEFT, RIGHT, TOP, BOTTOM = 34, 22, 16, 28
 SAMPLES = 360
 CHAR, TEXT_HEIGHT = 7.2, 12
 MOST_ROWS = 13
+# Enough ticks that whole numbers up to a dozen wide each have one, so values can be read off.
+MOST_X_TICKS, MOST_Y_TICKS = 13, 12
 MINUS = "−"
 
 
@@ -122,11 +124,11 @@ def _place_labels(figure, frame):
 def _axes(figure, frame, parts):
     x, y = figure.x, figure.y
     across, up = frame.across, frame.up
-    for t in spec.nice_ticks(x.low, x.high):
+    for t in spec.nice_ticks(x.low, x.high, MOST_X_TICKS):
         parts.append(f'<line class="fig-grid" x1="{frame.sx(t):.1f}" y1="{frame.top}" x2="{frame.sx(t):.1f}" y2="{frame.bottom}"/>')
         if abs(t) > 1e-9 or across == frame.bottom:
             parts.append(f'<text class="fig-tick" x="{frame.sx(t):.1f}" y="{across + 14:.1f}" text-anchor="middle">{number(t)}</text>')
-    for t in spec.nice_ticks(y.low, y.high):
+    for t in spec.nice_ticks(y.low, y.high, MOST_Y_TICKS):
         parts.append(f'<line class="fig-grid" x1="{frame.left}" y1="{frame.sy(t):.1f}" x2="{frame.right}" y2="{frame.sy(t):.1f}"/>')
         if abs(t) > 1e-9 or up == frame.left:
             parts.append(f'<text class="fig-tick" x="{up - 5:.1f}" y="{frame.sy(t) + 4:.1f}" text-anchor="end">{number(t)}</text>')

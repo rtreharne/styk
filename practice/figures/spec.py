@@ -155,6 +155,9 @@ def parse(data):
 def nice_ticks(low, high, most=7):
     """Round numbers inside [low, high] at a step of 1, 2 or 5 times a power of ten."""
     span = high - low
+    if span <= most and low == int(low) and high == int(high):
+        # A window of whole numbers is read in whole numbers.
+        return list(range(int(low), int(high) + 1))
     step = 10 ** math.floor(math.log10(span / most))
     for multiple in (1, 2, 5, 10):
         if span / (step * multiple) <= most:
