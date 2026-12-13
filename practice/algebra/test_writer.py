@@ -194,10 +194,11 @@ class BankTests(TestCase):
             self.assertEqual(len(question.options), 4)
             self.assertTrue(question.explanation)
 
-    def test_an_equivalence_template_makes_multiple_answer_questions(self):
+    def test_an_equivalence_template_makes_questions_with_several_right_options(self):
         item = self.stored(EQUIVALENT)
         for question in Question.objects.filter(template=item):
-            self.assertEqual(question.kind, Question.Kind.MAQ)
+            self.assertEqual(question.kind, Question.Kind.NUM)
+            self.assertTrue(question.multiple)
             self.assertIn(sum(o["correct"] for o in question.options), (2, 3))
 
     def test_a_template_that_no_longer_passes_is_retired(self):

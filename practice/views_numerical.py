@@ -17,8 +17,9 @@ from courses.views_creator import creator_only
 from llm import budget
 from practice import tasks
 from practice.models import NumericalRun, NumericalTemplate
-from practice.numerical import bank, jobs, template
+from practice.numerical import bank, jobs
 from practice.numerical.formula import Bad
+from practice.numerical.kinds import engine_for, is_algebra
 
 log = logging.getLogger(__name__)
 
@@ -34,15 +35,24 @@ def _active(block):
 @lru_cache(maxsize=256)
 def _sample(data, seed):
     """Kept, because checking every set of values takes a noticeable moment for a whole block."""
-    return template.sample(json.loads(data), count=3, seed=seed)
+    loaded = json.loads(data)
+    return engine_for(loaded).sample(loaded, count=3, seed=seed)
 
 
 def _shown(item, seed):
     """The template with versions to read. One that no longer passes the checks says so."""
+    item.algebra = is_algebra(item.data)
     try:
-        item.versions = _sample(json.dumps(item.data, sort_keys=True), seed)
+        item.versions = [dict(v) for v in _sample(json.dumps(item.data, sort_keys=True), seed)]
     except Bad as error:
         item.problem = str(error)
+        return item
+    if item.algebra:
+        # The same fields the page reads for a numerical version: the right options, and the likely mistakes.
+        for version in item.versions:
+            version["shown_answer"] = ", ".join(o["text"] for o in version["options"] if o["correct"])
+            version["mistakes"] = [{"answer": o["text"], "why": o["why"]} for o in version["options"]
+                                   if not o["correct"] and o.get("why")]
     return item
 
 
@@ -57,7 +67,7 @@ def templates(request, course, block_pk):
     writing = _active(block)
     return render(request, "practice/numerical.html", {
         "course": course, "unit": block, "templates": [_shown(item, seed) for item in items],
-        "writing": writing, "run": run, "next_seed": seed + 1,
+        "writing": writing, "run": run, "next_seed": seed + 1, "word": course.numerical_word,
         "lost": bool(run and not run.finished_at and not writing),
     })
 

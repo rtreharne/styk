@@ -9,7 +9,8 @@ from django.utils import timezone
 from courses.models import Objective
 from llm import budget, client
 from practice.models import NumericalRun, NumericalTemplate
-from practice.numerical import bank, writer
+from practice.numerical import bank
+from practice.numerical.kinds import writer_for
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +33,7 @@ def step(run_id):
         course = run.block.course
         existing = [t.data for t in NumericalTemplate.objects.filter(objective__block_id=run.block_id, retired_at=None)]
         try:
-            passed, rejected = writer.write(objective.text, objective.notes, existing,
+            passed, rejected = writer_for(course).write(objective.text, objective.notes, existing,
                                             budget.Payer(course=course, creator=course.creator))
         except budget.BudgetExceeded:
             return _finish(run, OUT_OF_MONEY)

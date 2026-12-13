@@ -764,7 +764,7 @@ solver). Of the rejections, 5 were point labels outside maths. Passing questions
 impossible physics, so plausibility limits remain necessary. Code must also bracket a substituted
 quantity that is raised to a power.
 
-## Planned: OCR A level Mathematics (M0 to M3 built December 2026)
+## Planned: OCR A level Mathematics (M0 to M4 built December 2026)
 
 Agreed with the owner (December 2026). Build one step at a time. This follows the Physics course and
 reuses its machinery: maths display, drafting from web addresses, the numerical template bank, the
@@ -827,7 +827,17 @@ computes or verifies**, never trusting the model's answer.
   - A second call answers shuffled options blind and must pick the key. Another call checks each
     mistake's **reason** against its option on one filled-in version and drops reasons that do not fit
     (the option stays, unexplained). Reasons are the model's, so they can still be loose.
-  - Trial on dev (Haiku, low effort): see the M3 report in the owner's session.
+  - Trial on dev (Haiku, low effort): about a third of the proposed templates pass the checks, most
+    rejections being wording rules. Objectives on indices and on exp/ln/trig give the fewest.
+- **Built (M4).** `Course.calculation_kind` (Numerical or Algebra, chosen on the course form, default
+  Numerical) says which writer fills the calculation slot (`practice/numerical/kinds.py`): the student
+  job and the creator's "write" button both use it. Algebra versions are stored as `num` questions
+  linked to their template, so selection, order, retries, scoring and the "right answers needed"
+  numbers treat them as calculations with no change. A question with several right options is still
+  `num`: `Question.multiple` makes it checkboxes ("Choose all that apply"), exact-set marking, and
+  `answers.submit` allows several. Algebra gets no calculator. The creator's page is "Worked questions"
+  (the word comes from `Course.numerical_word`) and lists an algebra template's kind, parameters and
+  expressions.
 - Rendering (done, M2): see "Maths and units". OpenStax pages now convert binomial coefficients,
   vectors, matrices and piecewise definitions, and stacks of equations nested in a table. Still not
   converted, and reported to the creator: working with a comment written beside each step (a table
@@ -839,7 +849,7 @@ computes or verifies**, never trusting the model's answer.
 | M1 | Algebra engine: parser, exact arithmetic, equivalence, differentiation, solving, LaTeX printing; tested hard, not yet wired in: done | Nothing to see |
 | M2 | Rendering additions (binomials, cases, vectors, set symbols) and page conversion of them: done | Equations on a phone |
 | M3 | Algebra templates: writer, key by code, options and checks, bank; about 30 samples on dev (the owner may skip looking): done | Questions |
-| M4 | Students answer them as MCQ and MAQ; the scoring slot | Practising algebra |
+| M4 | Students answer them as MCQ and MAQ; the scoring slot: done | Practising algebra |
 | M5 | Create the course; drafting in UK A level terms; pilot modules | Review as a student |
 
 ## Later

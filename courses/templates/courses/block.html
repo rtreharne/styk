@@ -22,7 +22,7 @@
   {% endif %}
   <nav aria-label="Block">
     <a href="{% url 'questions' course.pk unit.pk %}">Review questions{% if reported %} ({{ reported }} reported){% endif %}</a>
-    {% if mathematical %}<a href="{% url 'numerical' course.pk unit.pk %}">Numerical questions</a>{% endif %}
+    {% if mathematical %}<a href="{% url 'numerical' course.pk unit.pk %}">{{ course.numerical_word|capfirst }} questions</a>{% endif %}
     <a href="{% url 'block_edit' course.pk unit.pk %}">Rename</a>
   </nav>
 </div>
@@ -44,17 +44,17 @@
       <form class="needs" method="post" action="{% url 'objective_needs' course.pk unit.pk objective.pk %}">
         {% csrf_token %}
         <fieldset>
-          <legend class="unseen">Right answers needed: {{ objective.needs_conceptual }} conceptual{% if course.calculations %}, {{ objective.needs_numerical }} numerical{% endif %}</legend>
+          <legend class="unseen">Right answers needed: {{ objective.needs_conceptual }} conceptual{% if course.calculations %}, {{ objective.needs_numerical }} {{ course.numerical_word }}{% endif %}</legend>
           <p class="heading"><span aria-hidden="true">Right answers needed</span>
             <button type="button" class="help" tabindex="0" aria-label="What do these mean?" aria-describedby="help{{ objective.pk }}">?</button>
-            <span class="tip" role="tooltip" id="help{{ objective.pk }}"><strong>Conceptual</strong> questions test ideas: choose one, choose all that apply and written answers.{% if course.calculations %} <strong>Numerical</strong> questions are calculations.{% endif %} The number is how many different questions a student must get right to cover this objective fully.</span>
+            <span class="tip" role="tooltip" id="help{{ objective.pk }}"><strong>Conceptual</strong> questions test ideas: choose one, choose all that apply and written answers.{% if course.calculations %} <strong>{{ course.numerical_word|capfirst }}</strong> questions are {% if course.numerical_word == 'worked' %}algebra to work through on paper, then choose from options{% else %}calculations{% endif %}.{% endif %} The number is how many different questions a student must get right to cover this objective fully.</span>
           </p>
           <label for="c{{ objective.pk }}">Conceptual</label>
           <select id="c{{ objective.pk }}" name="conceptual">
             <option value="">Course default ({{ course.conceptual_needed }})</option>
             {% for n in choices %}<option value="{{ n }}"{% if n == objective.conceptual_needed %} selected{% endif %}>{{ n }}</option>{% endfor %}
           </select>
-          {% if course.calculations %}<label for="n{{ objective.pk }}">Numerical</label>
+          {% if course.calculations %}<label for="n{{ objective.pk }}">{{ course.numerical_word|capfirst }}</label>
           <select id="n{{ objective.pk }}" name="numerical">
             <option value="">Automatic{% if objective.numerical_needed is None %} ({{ objective.needs_numerical }}){% endif %}</option>
             {% for n in choices %}<option value="{{ n }}"{% if n == objective.numerical_needed %} selected{% endif %}>{{ n }}</option>{% endfor %}

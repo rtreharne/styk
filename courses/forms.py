@@ -11,12 +11,13 @@ class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
         fields = ["title", "description", "group_word", "half_life_days", "written_answers", "written_every", "calculations",
-                  "conceptual_needed", "numerical_needed", "licence"]
+                  "calculation_kind", "conceptual_needed", "numerical_needed", "licence"]
         labels = {"description": "Description (optional)", "group_word": "What to call a group of blocks",
                   "half_life_days": "Coverage half-life, in days",
                   "written_answers": "Ask written-answer questions",
                   "written_every": "How often to ask one",
                   "calculations": "Include calculations",
+                  "calculation_kind": "What kind of calculations",
                   "conceptual_needed": "Conceptual right answers per objective",
                   "numerical_needed": "Numerical right answers per objective",
                   "licence": "Sharing terms"}
@@ -29,6 +30,9 @@ class CourseForm(forms.ModelForm):
             "calculations": ("Adds multiple-choice calculations, written and checked by STYK as students practise, "
                              "to objectives that have something to calculate. The checks can miss mistakes. Other "
                              "questions then test ideas without sums."),
+            "calculation_kind": ("Numerical questions give quantities with units. Algebra questions ask for an "
+                                 "expansion, factorisation, derivative or similar, and are answered by choosing "
+                                 "from options. Questions already written stay as they are."),
             "conceptual_needed": "Multiple choice, multiple answer or written. 0 to 5; you can change it for any objective.",
             "numerical_needed": "0 to 5. Used only when calculations are included.",
         }
@@ -44,6 +48,7 @@ class CourseForm(forms.ModelForm):
         self.fields["group_word"].required = False
         self.fields["conceptual_needed"].required = False
         self.fields["numerical_needed"].required = False
+        self.fields["calculation_kind"].required = False
         licence = self.fields["licence"]
         licence.required = False
         # No "---------" choice: it is always one or the other.
@@ -68,6 +73,9 @@ class CourseForm(forms.ModelForm):
     def clean_conceptual_needed(self):
         number = self.cleaned_data["conceptual_needed"]
         return self.instance.conceptual_needed if number is None else number
+
+    def clean_calculation_kind(self):
+        return self.cleaned_data["calculation_kind"] or self.instance.calculation_kind
 
     def clean_numerical_needed(self):
         number = self.cleaned_data["numerical_needed"]

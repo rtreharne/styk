@@ -3,10 +3,9 @@
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
-from practice.algebra import template as algebra
 from practice.models import NumericalTemplate, Question
-from practice.numerical import template as numerical
 from practice.numerical.formula import Bad
+from practice.numerical.kinds import engine_for
 
 # Different numbers made from each template. Students share them.
 VERSIONS = 8
@@ -14,7 +13,7 @@ VERSIONS = 8
 
 def make_versions(item):
     """Returns False, and retires the template, if it no longer passes the checks."""
-    engine = algebra if item.data.get("engine") == "algebra" else numerical
+    engine = engine_for(item.data)
     try:
         made = engine.draw(item.data, VERSIONS)
     except Bad:
@@ -23,7 +22,8 @@ def make_versions(item):
     Question.objects.bulk_create(
         Question(
             objective_id=item.objective_id, template=item,
-            kind=Question.Kind.MAQ if version.get("kind") == "maq" else Question.Kind.NUM,
+            # A question with several right options is still a calculation: it fills the calculation's place.
+            kind=Question.Kind.NUM,
             stem=version["question"], explanation=version["solution"],
             options=engine.options_for(item.data, version),
         )

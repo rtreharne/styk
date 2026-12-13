@@ -1,11 +1,11 @@
 {% extends "web/base.html" %}
 {% load static richtext %}
-{% block title %}Numerical questions: {{ unit.title }}{% endblock %}
+{% block title %}{{ word|capfirst }} questions: {{ unit.title }}{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
-<h1>Numerical questions</h1>
+<h1>{{ word|capfirst }} questions</h1>
 {% if course.calculations %}<p class="warning">Students are asked these, as multiple choice. STYK also writes more as they practise. The automatic checks miss things, so remove any that are wrong.</p>{% else %}<p class="warning">Students are not asked these while the course does not include calculations. The automatic checks miss things.</p>{% endif %}
-<p class="small">Each is a template. STYK chooses the numbers and calculates the answer. Three versions are shown: the smallest answer, the largest and one between.</p>
+<p class="small">Each is a template. STYK chooses the numbers and works out the answer. Three versions are shown.</p>
 
 {% if writing %}
   <div data-drafting="{% url 'numerical_status' course.pk unit.pk %}">
@@ -19,7 +19,7 @@
     {% if run.rejected %}<details><summary>Rejected by the checks</summary><ul class="small">{% for reason, count in run.rejected.items %}<li>{{ reason }}: {{ count }}</li>{% endfor %}</ul></details>{% endif %}
   {% endif %}
   <form method="post" action="{% url 'numerical_write' course.pk unit.pk %}">
-    {% csrf_token %}<button class="button" type="submit">Write {% if templates %}more {% endif %}numerical questions</button>
+    {% csrf_token %}<button class="button" type="submit">Write {% if templates %}more {% endif %}{{ word }} questions</button>
   </form>
 {% endif %}
 
@@ -32,23 +32,32 @@
   {% for version in item.versions %}
     {% if forloop.first %}
       <div class="stem">{{ version.question|rich }}</div>
-      <p><strong>Answer:</strong> {{ version.shown_answer|inline_code }}</p>
+      <p><strong>{% if item.algebra %}Right option(s):{% else %}Answer:{% endif %}</strong> {{ version.shown_answer|inline_code }}</p>
       <details><summary>Worked solution</summary>{{ version.solution|rich }}</details>
       {% if version.mistakes %}<details><summary>Likely mistakes</summary><ul>{% for mistake in version.mistakes %}<li>{{ mistake.answer|inline_code }}: {{ mistake.why|inline_code }}</li>{% endfor %}</ul></details>{% endif %}
     {% else %}
       <details><summary>Another version</summary>
         <div class="stem">{{ version.question|rich }}</div>
-        <p><strong>Answer:</strong> {{ version.shown_answer|inline_code }}</p>
+        <p><strong>{% if item.algebra %}Right option(s):{% else %}Answer:{% endif %}</strong> {{ version.shown_answer|inline_code }}</p>
       </details>
     {% endif %}
   {% endfor %}
   <details><summary>How the numbers are chosen</summary>
+    {% if item.algebra %}
+    <ul class="small">
+      <li>kind: <code>{{ item.data.relation }}</code> in <code>{{ item.data.variable }}</code></li>
+      {% for p in item.data.parameters %}<li><code>{{ p.name }}</code>: whole numbers from {{ p.low }} to {{ p.high }}</li>{% endfor %}
+      {% for rule in item.data.constraints %}<li>only where <code>{{ rule }}</code></li>{% endfor %}
+      {% for s in item.data.slots %}<li><code>{{ s.name }}</code> = <code>{{ s.expression }}</code></li>{% endfor %}
+    </ul>
+    {% else %}
     <ul class="small">
       {% for v in item.data.variables %}<li><code>{{ v.name }}</code>: {{ v.low }} to {{ v.high }} in steps of {{ v.step }} {{ v.unit }}</li>{% endfor %}
       {% for d in item.data.derived %}<li><code>{{ d.name }}</code> = <code>{{ d.formula }}</code> {{ d.unit }}</li>{% endfor %}
       {% for rule in item.data.constraints %}<li>only where <code>{{ rule }}</code> is above zero</li>{% endfor %}
       <li>answer = <code>{{ item.data.formula }}</code> {{ item.data.answer_unit }} (values in SI units)</li>
     </ul>
+    {% endif %}
   </details>
   <form method="post" action="{% url 'numerical_retire' course.pk unit.pk item.pk %}">
     {% csrf_token %}<button class="linklike" type="submit" aria-label="Remove template {{ forloop.counter }}">Remove</button>

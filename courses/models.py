@@ -46,6 +46,13 @@ class Course(models.Model):
     written_every = models.PositiveSmallIntegerField(choices=WRITTEN_EVERY, default=3)
     # Whether objectives with something to calculate also ask for numerical answers.
     calculations = models.BooleanField(default=False)
+
+    class CalculationKind(models.TextChoices):
+        NUMERICAL = "numerical", "Numerical (quantities with units, as in physics)"
+        ALGEBRA = "algebra", "Algebra (expressions, as in A level Mathematics)"
+
+    # What the calculations are, which decides who writes them and what they are called to students.
+    calculation_kind = models.CharField(max_length=10, choices=CalculationKind, default=CalculationKind.NUMERICAL)
     # How many right answers of each sort an objective asks for, unless it says otherwise.
     conceptual_needed = models.PositiveSmallIntegerField(default=1, validators=[MaxValueValidator(5)])
     numerical_needed = models.PositiveSmallIntegerField(default=1, validators=[MaxValueValidator(5)])
@@ -61,6 +68,11 @@ class Course(models.Model):
     @property
     def is_published(self):
         return self.published_at is not None
+
+    @property
+    def numerical_word(self):
+        """What the calculations are called."""
+        return "worked" if self.calculation_kind == self.CalculationKind.ALGEBRA else "numerical"
 
     @property
     def group_word_lower(self):

@@ -36,6 +36,29 @@ class Question(models.Model):
     class Meta:
         ordering = ["pk"]
 
+    @property
+    def multiple(self):
+        """Whether more than one option may be chosen. A calculation can be a choose-all-that-apply question."""
+        if self.kind == self.Kind.MAQ:
+            return True
+        return self.kind == self.Kind.NUM and sum(1 for o in self.options if o.get("correct")) > 1
+
+    @property
+    def algebraic(self):
+        return self.kind == self.Kind.NUM and bool(self.template_id) and self.template.data.get("engine") == "algebra"
+
+    @property
+    def prompt(self):
+        """The line above the options."""
+        if self.algebraic:
+            return "Choose all that apply" if self.multiple else "Choose one"
+        return self.get_kind_display()
+
+    @property
+    def needs_calculator(self):
+        """Algebra is worked on paper: the calculator is offered for numbers only."""
+        return self.kind == self.Kind.NUM and not self.algebraic
+
 
 class Serving(models.Model):
     """One question put to one student. Once submitted, it is an attempt."""

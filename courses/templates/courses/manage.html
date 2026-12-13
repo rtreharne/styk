@@ -166,7 +166,7 @@
   <dt>Written answers</dt>
   <dd>{% if course.written_answers %}{{ course.get_written_every_display }}{% else %}Off for the course{% endif %}</dd>
   <dt>Right answers per objective</dt>
-  <dd>{{ course.conceptual_needed }} conceptual{% if course.calculations %}, and {{ course.numerical_needed }} numerical where there is something to calculate{% endif %}</dd>
+  <dd>{{ course.conceptual_needed }} conceptual{% if course.calculations %}, and {{ course.numerical_needed }} {{ course.numerical_word }} where there is something to work out{% endif %}</dd>
 </dl>
 
 <p><a class="button" href="{% url 'course_edit' course.pk %}">Edit course settings</a></p>

@@ -8,7 +8,8 @@ from django.utils import timezone
 from courses.models import Objective
 from llm import budget, client
 from practice.models import Generation, NumericalTemplate
-from practice.numerical import bank, writer
+from practice.numerical import bank
+from practice.numerical.kinds import writer_for
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ def run(objective_id, student_id):
         payer = budget.payer_for(course, course.memberships.get(user_id=student_id).user)
         # Removed ones too, so that a template the creator removed is not written again.
         existing = [t.data for t in NumericalTemplate.objects.filter(objective__block_id=objective.block_id)]
-        passed, rejected = writer.write(objective.text, objective.notes, existing, payer)
+        passed, rejected = writer_for(course).write(objective.text, objective.notes, existing, payer)
         # The creator may have corrected the objective while the model was writing.
         current = Objective.objects.filter(pk=objective_id, text=objective.text, notes=objective.notes)
         if passed and current.exists():

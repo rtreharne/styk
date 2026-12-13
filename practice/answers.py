@@ -29,7 +29,7 @@ def submit(serving, positions, now=None):
         raise BadAnswer("Choose an answer first.")
     if not positions <= set(range(len(serving.option_order))):
         raise BadAnswer("Choose from the options shown.")
-    if serving.question.kind != "maq" and len(positions) != 1:
+    if not serving.question.multiple and len(positions) != 1:
         raise BadAnswer("Choose one answer.")
     chosen = sorted(serving.option_order[p] for p in positions)
     right = [i for i, o in enumerate(serving.question.options) if o["correct"]]
