@@ -9,12 +9,13 @@ GROUP_WORD = "Module"
 DESCRIPTION = (
     "Practice for A level Mathematics, one module at a time. Objectives and notes are written in new "
     "words from OpenStax books (Algebra and Trigonometry 2e, by Jay Abramson and contributing authors; "
-    "Calculus Volume 1, by Gilbert Strang, Edwin Herman and contributing authors), which are licensed "
-    "CC BY-NC-SA 4.0: https://openstax.org. This course is not endorsed by OpenStax or by OCR."
+    "Calculus Volume 1, by Gilbert Strang, Edwin Herman and contributing authors; Precalculus 2e), which "
+    "are licensed CC BY-NC-SA 4.0: https://openstax.org. This course is not endorsed by OpenStax or by OCR."
 )
 
 ALGEBRA = "https://openstax.org/books/algebra-and-trigonometry-2e/pages/"
 CALCULUS = "https://openstax.org/books/calculus-volume-1/pages/"
+PRECALCULUS = "https://openstax.org/books/precalculus-2e/pages/"
 
 # (module number, module title, [(block title, address)])
 MODULES = [
@@ -50,5 +51,10 @@ MODULES = [
         # Not 4.3 (maxima and minima): it is mostly extreme-value theory, beyond A level, and drafting
         # leaves almost nothing of it. This section has the A level content on stationary points.
         ("Stationary points and curvature", CALCULUS + "4-5-derivatives-and-the-shape-of-a-graph"),
+    ]),
+    (3, "Coordinate geometry in the (x, y) plane", [
+        ("Straight lines", ALGEBRA + "4-1-linear-functions"),
+        ("Distance and midpoint", ALGEBRA + "2-1-the-rectangular-coordinate-systems-and-graphs"),
+        ("Parametric equations", PRECALCULUS + "8-6-parametric-equations"),
     ]),
 ]

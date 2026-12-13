@@ -26,7 +26,7 @@ class CourseBuilderTests(TestCase):
         self.start = patch.start()
         self.addCleanup(patch.stop)
 
-    def build(self, modules=(1, 2)):
+    def build(self, modules=(1, 2, 3)):
         return build(self.user, set(modules), wait=lambda: None, say=lambda text: None)
 
     def test_the_course_is_an_algebra_course_in_modules_and_not_published(self):
@@ -36,7 +36,8 @@ class CourseBuilderTests(TestCase):
                          ("Module", True, Course.CalculationKind.ALGEBRA))
         self.assertTrue(course.is_open)
         self.assertFalse(course.is_published)
-        self.assertEqual(course.week_titles, {"1": "Algebra and functions", "2": "Differentiation"})
+        self.assertEqual(course.week_titles, {"1": "Algebra and functions", "2": "Differentiation",
+                                                "3": "Coordinate geometry in the (x, y) plane"})
         self.assertIn("CC BY-NC-SA 4.0", course.description)
         self.assertIn("not endorsed", course.description)
 
