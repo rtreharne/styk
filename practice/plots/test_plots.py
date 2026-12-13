@@ -197,6 +197,20 @@ class CheckTests(SimpleTestCase):
         self.broken(slope="down")
         self.broken(shape="sections")
 
+    def test_a_sectioned_graph_may_not_describe_stages_the_corners_could_contradict(self):
+        base = {**JOURNEY, "ask": "gradient",
+                "result": {"phrase": "the acceleration of the cyclist", "unit": "m s^-2", "kind": "acceleration"}}
+        engine.Template(base)
+        for context in ("A cyclist rides along a straight road and then slows down.",
+                        "A cyclist starts from rest on a straight road.",
+                        "A cyclist rides along a straight road at a steady speed."):
+            with self.assertRaises(Bad):
+                engine.Template({**base, "context": context})
+        with self.assertRaises(Bad):
+            engine.Template({**base, "result": {**base["result"], "phrase": "the acceleration in the final section"}})
+        # A straight line may say how the motion goes: it is one line.
+        engine.Template({**SPEED_UP, "context": "A trolley starts from rest and speeds up steadily."})
+
     def test_unknown_asks_are_refused(self):
         self.broken(ask="curvature")
 
@@ -289,6 +303,13 @@ class WriterTests(SimpleTestCase):
         held = {**SPEED_UP, "stem": engine.describe(SPEED_UP)}
         (passed, rejected), calls = self.run_writer(batch(SPEED_UP), lambda user: reading("1"), existing=[held])
         self.assertEqual((passed, rejected), ([], ["asks the same as another"]))
+
+    def test_the_model_is_asked_to_vary_the_shape_and_shown_what_is_held(self):
+        held = {**SPEED_UP, "stem": engine.describe(SPEED_UP)}
+        _, calls = self.run_writer(batch(SPEED_UP), lambda user: reading("1"), existing=[held])
+        prompt = calls.call_args_list[0].kwargs["user"]
+        self.assertIn("use sections", prompt)
+        self.assertIn(held["stem"], prompt)
 
     def test_the_model_is_told_the_program_does_the_rest(self):
         for ask in engine.ASKS:

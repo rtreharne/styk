@@ -68,7 +68,10 @@ SYSTEM = (
     "kind: from the lists. max: the largest value on the axis, in that unit: a whole number up to 12, or 1, 2 or "
     "5 times a power of ten (such as 10, 12, 20, 0.5, 50), with at least five grid lines. Axes start at zero.\n"
     "shape: line (one straight line) or sections (two or three joined straight sections, such as a "
-    "velocity-time graph that speeds up, moves steadily, then slows down). slope: up if the quantity only "
+    "velocity-time graph that speeds up, moves steadily, then slows down). For sections, context and phrase "
+    "must say nothing about stages, order or how the motion changes (no first, last, then, while, speeding up, "
+    "slowing, steady, constant, from rest): the question itself names the interval, and the corners are "
+    "random. slope: up if the quantity only "
     "rises, down if it only falls, either if it may do both. through_origin: true only for a rising straight "
     "line that starts at the origin (such as an I-V graph of a resistor).\n"
     "ask: gradient, inverse_gradient (the change in x divided by the change in y, such as resistance from an "
@@ -121,7 +124,10 @@ def write(objective_text, notes, existing, payer):
     ours = [t for t in existing if t.get("engine") == engine.ENGINE]
     avoid = "".join(f"<existing>{t['stem']}</existing>\n" for t in ours[-12:])
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"
-              f"Choose different settings or quantities from these:\n{avoid}")
+              "Each template must differ from these in its shape (one straight line, or joined sections), in the "
+              "quantities on the axes, or in what is found. The same kind of graph in a new setting is not enough: "
+              "if a straight line of the same quantities is taken, use sections (the question then asks for the "
+              f"gradient or area of one stated section).\n{avoid}")
     batch = client.ask("questions", system=SYSTEM, user=prompt, schema=Batch, payer=payer, max_tokens=4_000, timeout=120)
     seen = {signature(t) for t in ours}
     passed, rejected = [], []

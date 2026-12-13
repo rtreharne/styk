@@ -30,6 +30,12 @@ SYMBOL = re.compile(r"[A-Za-z]{1,2}\Z")
 NAME = re.compile(r"[a-z][a-z ]{1,30}\Z")
 PHRASE = re.compile(r"[A-Za-z][A-Za-z ,'-]{4,90}\Z")
 CONTEXT = re.compile(r"[A-Za-z][A-Za-z ,.'()-]{9,260}\Z")
+# Joined sections are drawn from random corners, so words about stages or how the motion changes would
+# often contradict the graph. The question names the interval itself.
+STAGES = re.compile(
+    r"\b(?:first|second|third|final|last|next|stage|stages|section|sections|part|phase|leg|then|while|"
+    r"speeding|slowing|speeds|slows|steady|steadily|constant|constantly|rest|stops?|starts?|begins?|ends?|"
+    r"increasing|decreasing|rises|falls|climbs|drops|finally|initially|before|after|during)\b", re.IGNORECASE)
 FEWEST_VERSIONS = 8
 MOST_TRIES = 600
 # A line must be big enough to read: at least this share of each axis.
@@ -134,6 +140,9 @@ class Template:
             if not pattern.match(text) or re.search(r"graph|figure|diagram|notes", text, re.I):
                 raise Bad(f"{what} must be plain words, with no numbers or mention of a graph")
             check_text(text)
+            if data["shape"] == "sections" and STAGES.search(text):
+                raise Bad(f"{what} must not describe stages or how the motion changes when the graph has "
+                          "joined sections: the question names the interval")
         self.result = result
 
     # -- corners -----------------------------------------------------------------------------
