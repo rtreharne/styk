@@ -59,6 +59,12 @@
       {% for p in item.data.parameters %}<li><code>{{ p.name }}</code>: whole numbers from {{ p.low }} to {{ p.high }}</li>{% endfor %}
       {% for rule in item.data.constraints %}<li>only where <code>{{ rule }}</code></li>{% endfor %}
     </ul>
+    {% elif item.plot %}
+    <ul class="small">
+      <li>asks: <code>{{ item.data.ask }}</code> of a {{ item.data.shape }} graph of {{ item.data.y.name }} (<code>{{ item.data.y.symbol }}</code>, {{ item.data.y.unit }}, up to {{ item.data.y.max }}) against {{ item.data.x.name }} (<code>{{ item.data.x.symbol }}</code>, {{ item.data.x.unit }}, up to {{ item.data.x.max }})</li>
+      <li>the answer is {{ item.data.result.phrase }}, in {{ item.data.result.unit }}</li>
+      <li>the corners are chosen by the program on the grid lines</li>
+    </ul>
     {% elif item.algebra %}
     <ul class="small">
       <li>kind: <code>{{ item.data.relation }}</code> in <code>{{ item.data.variable }}</code></li>

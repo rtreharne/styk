@@ -720,8 +720,28 @@ before.
   (`graphs.writer.relevant`, a keyword gate that saves the call). Dev trial (Haiku): 14 objectives, 21
   templates kept and 1 rejected, about $0.014. Not built: horizontal asymptotes, cubic turning points,
   curve labels, sketching, and graphs in physics or paper exams.
-- **Planned steps for graphs** (one at a time, when asked): **G3** physics line graphs (gradient, area) through the
-  numerical templates; **G4** figures on paper exams (checkpoint 7).
+- **Built (G3, December 2026): physics line graphs** (`practice/plots/`, engine `"plot"`). The model gives
+  the setting in plain words (no numbers or symbols), the two axes (name, one or two letters as symbol, unit,
+  kind, largest value, which must be a round number with at least five grid lines), the shape (one straight
+  line, or two or three joined sections), whether it only rises or falls, whether it starts at the origin, and
+  what to find: `gradient`, `inverse_gradient` (the change in x over the change in y, such as resistance from
+  an I-V graph) or `area` (under the graph between two stated values), with the result's phrase, unit and kind.
+  **Code does the rest**: it picks the corners on grid lines (so the student can read them exactly), draws the
+  graph, works out the key exactly with `Fraction` from those corners (refused unless exact to three
+  significant figures), writes every word of the stem and solution, and makes the wrong options from named
+  mistakes (wrong way up, last value over last value, forgetting the half, rectangle for trapezium, gradient
+  for area). The result's unit must be the axes' units combined with **no conversion** (a gradient of
+  m s^-1 against s is m s^-2), checked by dimension and factor; plausible sizes come from `units.py`. Wrong
+  options are filled to four with near misses. One second model reading answers a filled-in version from the
+  question and the written description of the graph (never the key) and must agree. Versions are stored as
+  `num` questions with a `figure`, so they are calculations (with the calculator, not `algebraic`), 8 per
+  template. `practice.figures` gained a **`path`** curve (two to six corners, x increasing) and axis labels
+  with units such as `m/s²`; its text alternative says "a line of 3 straight sections" and the table gives
+  the values at the grid lines. `practice.numerical.writer.write` also asks for plot templates when an
+  objective mentions graphs, gradients or areas under them. Dev trial (Haiku): four physics objectives gave 6
+  templates kept and 2 rejected. Not built: curves (exponential decay, half-life), non-straight I-V,
+  intercepts, graphs for a unit conversion, and plots in paper exams.
+- **Planned step for graphs** (when asked): **G4** figures on paper exams (checkpoint 7).
 
 ### Checkpoints
 

@@ -38,6 +38,11 @@ def number(value, digits=6):
 
 def _sample(curve, x):
     """The curve's value at x, or None where it has none."""
+    if curve.path:
+        for (x0, y0), (x1, y1) in zip(curve.path, curve.path[1:]):
+            if x0 - 1e-9 <= x <= x1 + 1e-9:
+                return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+        return None
     try:
         return evaluate.value(curve.tree, {curve.name: x})
     except evaluate.Undefined:
@@ -72,6 +77,8 @@ class _Frame:
 
 def _paths(figure, frame, curve):
     """The curve as separate stretches, broken wherever it has no value or leaps (an asymptote)."""
+    if curve.path:
+        return "M" + " L".join(f"{frame.sx(px):.1f} {frame.sy(py):.1f}" for px, py in curve.path)
     span = figure.y.high - figure.y.low
     far = 50 * (abs(figure.y.high) + abs(figure.y.low) + span)
     stretches, current, last = [], [], None
@@ -166,12 +173,21 @@ def _values(table):
     return " Values: " + ", ".join(words) + "."
 
 
+def _path_words(curve, label):
+    label = label.split(" (")[0]
+    sections = len(curve.path) - 1
+    return ("A straight line is drawn" if sections == 1 else f"A line of {sections} straight sections is drawn") + (
+        f", from {label} = {number(curve.start)} to {label} = {number(curve.end)}.")
+
+
 def _summary(figure, table=None):
     """What can be seen. With `table`, the values are given here, as no table is shown beside the figure."""
     text = (f"A graph of {figure.y.label} against {figure.x.label}, with {figure.x.label} from "
             f"{number(figure.x.low)} to {number(figure.x.high)} and {figure.y.label} from "
             f"{number(figure.y.low)} to {number(figure.y.high)}.")
-    if figure.curves:
+    if figure.curves and all(c.path for c in figure.curves):
+        text += " " + " ".join(_path_words(c, figure.x.label) for c in figure.curves)
+    elif figure.curves:
         text += f" {'One curve is' if len(figure.curves) == 1 else f'{len(figure.curves)} curves are'} drawn."
     if figure.points:
         text += " Marked points: " + ", ".join(

@@ -147,13 +147,13 @@ def _second_opinion(data, versions, payer):
     return None
 
 
-def write(objective_text, notes, existing, payer):
+def _write_numerical(objective_text, notes, existing, payer):
     """Return (templates that passed, reasons the others were rejected).
 
     `existing` is the templates already held, as dicts, so that none is repeated.
     """
     # Algebra templates share the table but are another kind.
-    existing = [t for t in existing if t.get("engine") not in ("algebra", "graph")]
+    existing = [t for t in existing if t.get("engine") not in ("algebra", "graph", "plot")]
     avoid = "".join(f"<existing>{t['stem']}</existing>\n" for t in existing[-12:])
     prompt = (f"<objective>{objective_text}</objective>\n<notes>\n{notes}\n</notes>\n"
               f"Ask different things from these:\n{avoid}")
@@ -180,4 +180,15 @@ def write(objective_text, notes, existing, payer):
         seen.add(signature(data))
         stems.append(data["stem"])
         passed.append(data)
+    return passed, rejected
+
+
+def write(objective_text, notes, existing, payer):
+    """Numerical templates, and for an objective about graphs, line-graph templates as well (`practice.plots`)."""
+    from practice.plots import writer as plot_writer  # it reads our reply types, so this cannot be imported above
+
+    passed, rejected = _write_numerical(objective_text, notes, existing, payer)
+    if plot_writer.relevant(objective_text, notes):
+        more, fewer = plot_writer.write(objective_text, notes, existing, payer)
+        passed, rejected = passed + more, rejected + fewer
     return passed, rejected

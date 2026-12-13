@@ -19,7 +19,7 @@ from practice import tasks
 from practice.models import NumericalRun, NumericalTemplate
 from practice.numerical import bank, jobs
 from practice.numerical.formula import Bad
-from practice.numerical.kinds import engine_for, is_algebra, is_graph
+from practice.numerical.kinds import engine_for, is_algebra, is_graph, is_plot
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,7 @@ def _shown(item, seed):
     """The template with versions to read. One that no longer passes the checks says so."""
     item.algebra = is_algebra(item.data)
     item.graph = is_graph(item.data)
+    item.plot = is_plot(item.data)
     try:
         item.versions = [dict(v) for v in _sample(json.dumps(item.data, sort_keys=True), seed)]
     except Bad as error:

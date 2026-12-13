@@ -18,11 +18,12 @@ MAX_LINES = 4
 LARGEST = 1e6
 POINT_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9]{0,5}\Z")
 # A letter or two, then perhaps a unit in brackets: "x", "t (s)", "v (m/s)".
-AXIS_LABEL = re.compile(r"[A-Za-z]{1,3}(?: \([A-Za-z0-9/ ]{1,12}\))?\Z")
+# Units may carry the plain signs a school graph uses: "m/s²", "Ω", "µA".
+AXIS_LABEL = re.compile(r"[A-Za-z]{1,3}(?: \([A-Za-z0-9/ ²³ΩµΔ°]{1,14}\))?\Z")
 KEYS = {
     "figure": {"x", "y", "curves", "points", "lines"},
     "axis": {"min", "max", "label"},
-    "curve": {"expr", "from", "to", "dashed"},
+    "curve": {"expr", "from", "to", "dashed", "path"},
     "point": {"x", "y", "label"},
     "line": {"x", "y"},
 }
@@ -43,6 +44,8 @@ class Curve:
     start: float
     end: float
     dashed: bool = False
+    # Straight sections joined at these (x, y) corners, for a curve given as a path instead of an expression.
+    path: tuple | None = None
 
 
 @dataclass
@@ -97,8 +100,30 @@ def _axis(data, what):
     return Axis(low, high, label)
 
 
+MOST_CORNERS = 6
+
+
+def _path(data, x):
+    """A curve of straight sections through listed corners, with x always increasing."""
+    corners = data.get("path")
+    if not isinstance(corners, list) or not 2 <= len(corners) <= MOST_CORNERS or "expr" in data:
+        raise Bad("a path needs two to six corners and no expression")
+    found = []
+    for corner in corners:
+        if not isinstance(corner, list) or len(corner) != 2:
+            raise Bad("a corner must be a pair of numbers")
+        found.append((_number(corner[0], "a corner's x"), _number(corner[1], "a corner's y")))
+    if any(b[0] <= a[0] for a, b in zip(found, found[1:])):
+        raise Bad("a path must go steadily to the right")
+    if found[0][0] < x.low or found[-1][0] > x.high:
+        raise Bad("a path runs outside the graph")
+    return Curve("", (), "x", found[0][0], found[-1][0], bool(data.get("dashed", False)), tuple(found))
+
+
 def _curve(data, x):
     data = _only(data, "curve", "a curve")
+    if "path" in data:
+        return _path(data, x)
     text = data.get("expr")
     if not isinstance(text, str):
         raise Bad("a curve needs an expression")
