@@ -524,10 +524,11 @@ open it. Do not change the sign-up tick or the terms before then.
 - **First users are the owner and other adults**, practising through the live 18+ app and "View as
   student". Real A level students wait for checkpoint 8.
 - **The owner has no material yet.** The bulk is to come from openly licensed textbooks, first
-  OpenStax *College Physics* (CC BY 4.0, credited on the course), drafted from web addresses; the
-  owner writes short outlines in their own words where the level differs or coverage is thin. Not
-  yet tested: whether OpenStax pages fetch (robots.txt) and what drafting makes of them. Try one
-  section on the development copy first. Drafting from a topic title alone is not planned.
+  OpenStax *College Physics 2e* (CC BY-NC-SA 4.0, credited on the course: the current 2e editions
+  are NC-SA, only the retired first editions are CC BY), drafted from web addresses; the
+  owner writes short outlines in their own words where the level differs or coverage is thin.
+  OpenStax pages fetch (robots.txt allows `/books/`) and their MathML converts (December 2026); what
+  drafting makes of a physics section is not yet tried. Drafting from a topic title alone is not planned.
 - The course: "OCR A Level Physics (H556)", group word "Module", calculations on, the default one
   conceptual and one numerical right answer per objective, CC BY-NC-SA crediting its sources.
 - **Pilot one module first, Forces and motion**, with the owner reviewing it as a student: maths on a
@@ -759,6 +760,65 @@ Haiku, 50 templates, with the LaTeX rule above: 37 passed (10 rejected by code, 
 solver). Of the rejections, 5 were point labels outside maths. Passing questions still included
 impossible physics, so plausibility limits remain necessary. Code must also bracket a substituted
 quantity that is raised to a power.
+
+## Planned: OCR A level Mathematics (M0 and M1 started December 2026)
+
+Agreed with the owner (December 2026). Build one step at a time. This follows the Physics course and
+reuses its machinery: maths display, drafting from web addresses, the numerical template bank, the
+calculator, and "right answers needed" per objective.
+
+- **Spec: OCR Mathematics A (H230).** (MEI is a separate spec, thought to be H640: not planned.) The
+  pure content is set nationally, so objectives written in new words carry across. Do not copy OCR
+  statements, past papers or mark schemes, and do not suggest OCR endorses STYK.
+- **Sources: OpenStax, all 2e editions, CC BY-NC-SA 4.0**: Algebra and Trigonometry, Precalculus,
+  College Algebra, Calculus 1 and 2, Introductory Statistics, and College Physics for some mechanics.
+  So the course stays CC BY-NC-SA with credit and **cannot be all rights reserved or sold** (this
+  conflicts with the "paid courses" idea under Later). OpenStax pages use US wording ("slope", "FOIL"):
+  drafting must put objectives in UK A level terms. Not covered: proof, graph sketching, the large data
+  set and statistical tables. The owner writes outlines for mechanics and proof.
+- **Course:** "OCR A Level Mathematics (H230)", group word "Module". **Pilot: Algebra and functions and
+  Differentiation**, reviewed by the owner as a student. **Graphs come after the pilot**, as with Physics.
+- Same limits as Physics: the live app stays 18+, and the standing permission to deploy checkpoints
+  without asking covers the physics checkpoints only, so **ask before each maths deploy**. Paper exams
+  cannot print maths yet.
+
+### Algebra questions (planned): multiple choice only
+
+**Students never type algebra** (owner, December 2026): algebra is asked as MCQ and MAQ, never as a
+typed answer, so there is no new question kind, no input panel, no live preview and no marking of
+typed forms. Algebra templates join the numerical-template machinery (`practice/numerical/`), and a
+filled-in version is an ordinary MCQ or MAQ. The principle is Physics's: **the model proposes; code
+computes or verifies**, never trusting the model's answer.
+
+- **Our own parser and arithmetic. No SymPy, no `eval`** (`practice/algebra/`). It reads the
+  expressions a *template* gives, over an allowed list, with caps on length, depth, exponent size and
+  time. Polynomials and rational functions use exact `Fraction` arithmetic, so equivalence is exact;
+  functions such as sin, ln and e^x are compared at many random points inside both domains. Add nothing
+  that executes text.
+- A template gives a given expression, an operation from a closed list, ranges, a worked solution and
+  common mistakes as expressions. **Code computes the key** for expand, factorise, simplify,
+  differentiate, definite integral and solve. **Code verifies** the model's answer by the inverse for
+  integrate (differentiate it), make-subject (substitute) and partial fractions (recombine). A second
+  model call solves one filled-in version blind, as for numerical questions. Never the model's
+  expression as the key.
+- **Options:** the key and the mistakes are all printed by code in one form (an expanded polynomial in
+  descending powers, say), so form never gives the answer away. Every wrong option must be
+  **inequivalent to the key** and to the others. An MAQ ("which of these are equivalent to...") takes
+  its right options from code-made equivalent forms. A mistake that turns out equivalent is dropped,
+  never shown as a wrong option.
+- Scoring: it takes the "numerical" slot per objective, shown as "worked questions". Each objective's
+  idea is still followed by its worked question. A chosen mistake is explained after submission.
+- Rendering to add to `courses/maths.py`: `\binom`, piecewise `cases`, and whatever else the pilot
+  needs. OpenStax binomial coefficients and tables of worked steps are not yet converted from pages.
+
+| # | Step | The owner checks |
+|---|---|---|
+| M0 | Draft two OpenStax sections on the development copy (quadratics; differentiation): done | Objectives at A level depth |
+| M1 | Algebra engine: parser, exact arithmetic, equivalence, differentiation, solving, LaTeX printing; tested hard, not yet wired in | Nothing to see |
+| M2 | Rendering additions (binomials, cases) and page conversion of them | Equations on a phone |
+| M3 | Algebra templates: writer, key by code, options and checks, bank; about 30 samples on dev (the owner may skip looking) | Questions |
+| M4 | Students answer them as MCQ and MAQ; the scoring slot | Practising algebra |
+| M5 | Create the course; drafting in UK A level terms; pilot modules | Review as a student |
 
 ## Later
 
