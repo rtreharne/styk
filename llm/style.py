@@ -25,3 +25,16 @@ MATHS = (
     "(columns separated by &, rows by \\\\). Other matrices and aligned environments cannot be shown. "
     "Write \\$ for money."
 )
+
+# For a course whose material is American but whose students sit UK A level Mathematics.
+UK_MATHS = (
+    "The students are preparing for UK A level Mathematics. The material may be American: put the "
+    "objectives and notes in UK terms, such as gradient (not slope), surds (not radicals), index and "
+    "indices (not exponent), brackets (not parentheses), factorising (not factoring), expanding "
+    "brackets (not FOIL), highest common factor, lowest common denominator, simplest form (not lowest "
+    "terms), algebraic fractions (not rational expressions), modulus (not absolute value), roots of an "
+    "equation or polynomial (not zeros), Pythagoras' theorem and BIDMAS. Aim the objectives at what an "
+    "A level student is asked to do, and leave out what is beyond A level Mathematics, such as complex "
+    "numbers, synthetic division, the rational zeros theorem, Descartes' rule of signs, the mean value "
+    "theorem and related rates in context. Never mention the book or its authors."
+)

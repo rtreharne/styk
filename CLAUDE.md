@@ -764,7 +764,7 @@ solver). Of the rejections, 5 were point labels outside maths. Passing questions
 impossible physics, so plausibility limits remain necessary. Code must also bracket a substituted
 quantity that is raised to a power.
 
-## Planned: OCR A level Mathematics (M0 to M4 built December 2026)
+## Planned: OCR A level Mathematics (M0 to M5 built December 2026)
 
 Agreed with the owner (December 2026). Build one step at a time. This follows the Physics course and
 reuses its machinery: maths display, drafting from web addresses, the numerical template bank, the
@@ -817,7 +817,7 @@ computes or verifies**, never trusting the model's answer.
   A template carries `"engine": "algebra"` in `NumericalTemplate.data`; `practice/numerical/bank.py`
   dispatches on it, storing a single answer as `num` and an equivalence question as `maq`, both linked to
   the template. **M3 is not yet reachable by any student or creator**: nothing calls the writer except a
-  trial, until M4 and M5 wire it into drafting and selection.
+  trial, until M4 and M5 wire it into drafting and selection. (They have: see M4 and M5.)
   - Slots are written `[[given]]`, `[[answer]]` (two or more letters, so they never meet LaTeX braces such
     as `\mathrm{d}`); parameters are whole numbers, `[[a]]`, outside maths only. Code works out the key
     independently and rejects a template whose own answer disagrees. Every option is printed by
@@ -838,6 +838,19 @@ computes or verifies**, never trusting the model's answer.
   `answers.submit` allows several. Algebra gets no calculator. The creator's page is "Worked questions"
   (the word comes from `Course.numerical_word`) and lists an algebra template's kind, parameters and
   expressions.
+- **Built (M5).** `python manage.py build_maths_course <email>` (`courses/maths_outline.py`) makes "OCR A Level
+  Mathematics (H230)" for that account, unpublished: group word Module, calculations on, kind Algebra, the
+  OpenStax credit and licence in its description, and a block for each section of the two pilot modules
+  (17 from Algebra and Trigonometry 2e, 8 from Calculus Volume 1), titled in UK terms by us and drafted from
+  the section's web address. Run again to add what is missing or retry what failed; it never touches a block
+  that has objectives. The creator reviews and publishes each block as usual.
+  - An algebra course is drafted in **UK A level terms and level** (`llm.style.UK_MATHS`). The prompt alone
+    half-works (a test run left "absolute value", "rational expression", "synthetic division", complex
+    roots and Descartes' rule in the notes), so `drafting/uk_terms.py` checks the result: a passage in
+    American wording is rewritten once and left out if still American; a passage beyond A level is left
+    out; the creator is told how many. Never patched in code. A section that is mostly beyond A level (the
+    zeros-of-polynomials section) comes out thin, which is intended.
+  - Not converted from the pages: about 3 or 4 equations in each of three differentiation sections.
 - Rendering (done, M2): see "Maths and units". OpenStax pages now convert binomial coefficients,
   vectors, matrices and piecewise definitions, and stacks of equations nested in a table. Still not
   converted, and reported to the creator: working with a comment written beside each step (a table
@@ -850,7 +863,7 @@ computes or verifies**, never trusting the model's answer.
 | M2 | Rendering additions (binomials, cases, vectors, set symbols) and page conversion of them: done | Equations on a phone |
 | M3 | Algebra templates: writer, key by code, options and checks, bank; about 30 samples on dev (the owner may skip looking): done | Questions |
 | M4 | Students answer them as MCQ and MAQ; the scoring slot: done | Practising algebra |
-| M5 | Create the course; drafting in UK A level terms; pilot modules | Review as a student |
+| M5 | Create the course; drafting in UK A level terms; pilot modules: done on dev only | Review as a student |
 
 ## Later
 
