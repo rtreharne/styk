@@ -184,11 +184,14 @@ def _write_numerical(objective_text, notes, existing, payer):
 
 
 def write(objective_text, notes, existing, payer):
-    """Numerical templates, and for an objective about graphs, line-graph templates as well (`practice.plots`)."""
+    """Numerical templates, and line-graph templates as well (`practice.plots`).
+
+    Physics objectives rarely say "graph" even where a graph is the natural question (equations of motion,
+    work as an area), so no keyword gate is used: the model is asked about every objective and returns none
+    where there is nothing to read from a graph. It costs one small extra call.
+    """
     from practice.plots import writer as plot_writer  # it reads our reply types, so this cannot be imported above
 
     passed, rejected = _write_numerical(objective_text, notes, existing, payer)
-    if plot_writer.relevant(objective_text, notes):
-        more, fewer = plot_writer.write(objective_text, notes, existing, payer)
-        passed, rejected = passed + more, rejected + fewer
-    return passed, rejected
+    more, fewer = plot_writer.write(objective_text, notes, existing, payer)
+    return passed + more, rejected + fewer

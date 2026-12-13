@@ -290,11 +290,6 @@ class WriterTests(SimpleTestCase):
         (passed, rejected), calls = self.run_writer(batch(SPEED_UP), lambda user: reading("1"), existing=[held])
         self.assertEqual((passed, rejected), ([], ["asks the same as another"]))
 
-    def test_only_objectives_about_graphs_are_asked(self):
-        self.assertTrue(writer.relevant("Determine acceleration from the gradient of a velocity-time graph", ""))
-        self.assertTrue(writer.relevant("Find displacement", "It is the area under the line"))
-        self.assertFalse(writer.relevant("State Newton's first law", "A body stays at rest"))
-
     def test_the_model_is_told_the_program_does_the_rest(self):
         for ask in engine.ASKS:
             self.assertIn(ask, writer.SYSTEM)

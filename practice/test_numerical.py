@@ -16,6 +16,7 @@ from practice.numerical import jobs, writer
 from practice.numerical import template as engine
 from practice.numerical.formula import Bad, Boundary, evaluate, holds
 from practice.numerical.units import KINDS, UNITS
+from practice.plots import writer as plot_writer
 
 
 def variable(name, unit, kind, low, high, step):
@@ -126,7 +127,8 @@ def solved(version_answer=None, expression="1", clear=True, real=True):
 def agreeing(task, **kwargs):
     """Answers the writing call with GOOD, and solves each version from its own numbers."""
     if task == "questions":
-        return reply(GOOD)
+        # Every objective is also asked about line graphs (`practice.plots`); none are wanted here.
+        return reply(GOOD) if kwargs["schema"] is writer.Batch else plot_writer.Batch(templates=[])
     import re
     f, v = re.findall(r"\$([\d.]+)\\,", kwargs["user"])[:2]
     return solved(expression=f"{v}/{f}")
@@ -168,7 +170,9 @@ class WritingTests(TestCase):
                                (solved(expression="999"), "different answer"),
                                (solved(expression="x+"), "could not be read")):
             def side(task, **kwargs):
-                return reply(GOOD) if task == "questions" else verdict
+                if task == "questions":
+                    return reply(GOOD) if kwargs["schema"] is writer.Batch else plot_writer.Batch(templates=[])
+                return verdict
             run = self.run_all(side)
             self.assertEqual(run.kept, 0)
             self.assertIn(words, " ".join(run.rejected))

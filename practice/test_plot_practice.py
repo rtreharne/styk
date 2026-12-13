@@ -88,7 +88,7 @@ class WritingTests(CalculationTestCase):
     def numerical_batch(self):
         return numerical_writer.Batch(templates=[])
 
-    def test_an_objective_about_graphs_also_gets_plot_templates(self):
+    def test_an_objective_also_gets_plot_templates(self):
         item = {k: v for k, v in SPEED_UP.items() if k != "engine"}
         asked = []
 
@@ -108,13 +108,20 @@ class WritingTests(CalculationTestCase):
         self.assertEqual(passed, [])
         self.assertEqual(rejected, ["a second solver got a different answer"])
 
-    def test_other_objectives_cost_no_plot_call(self):
-        with mock.patch.object(numerical_writer.client, "ask", return_value=self.numerical_batch()) as ask:
-            numerical_writer.write("State Newton's first law", "A body stays at rest", [], None)
-        self.assertEqual(ask.call_count, 1)
+    def test_every_objective_is_asked_about_plots_whether_or_not_it_says_graph(self):
+        asked = []
+
+        def ask(task, **kw):
+            asked.append(kw["schema"])
+            return self.numerical_batch() if kw["schema"] is numerical_writer.Batch else plot_writer.Batch(templates=[])
+
+        with mock.patch.object(numerical_writer.client, "ask", side_effect=ask):
+            passed, rejected = numerical_writer.write("State Newton's first law", "A body stays at rest", [], None)
+        self.assertEqual(asked, [numerical_writer.Batch, plot_writer.Batch])
+        self.assertEqual((passed, rejected), ([], []))
 
     def test_plot_templates_held_are_not_shown_to_the_numerical_writer_as_stems(self):
         held = {**SPEED_UP, "stem": "Graph: velocity against time"}
         with mock.patch.object(numerical_writer.client, "ask", return_value=self.numerical_batch()) as ask:
-            numerical_writer.write("State Newton's first law", "A body stays at rest", [held], None)
+            numerical_writer._write_numerical("State Newton's first law", "A body stays at rest", [held], None)
         self.assertNotIn("Graph: velocity", ask.call_args.kwargs["user"])

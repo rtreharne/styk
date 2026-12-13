@@ -750,8 +750,9 @@ before.
   `num` questions with a `figure`, so they are calculations (with the calculator, not `algebraic`), 8 per
   template. `practice.figures` gained a **`path`** curve (two to six corners, x increasing) and axis labels
   with units such as `m/s²`; its text alternative says "a line of 3 straight sections" and the table gives
-  the values at the grid lines. `practice.numerical.writer.write` also asks for plot templates when an
-  objective mentions graphs, gradients or areas under them. Dev trial (Haiku): four physics objectives gave 6
+  the values at the grid lines. `practice.numerical.writer.write` also asks for plot templates for **every**
+  objective of a physics (numerical) course, with no keyword gate (physics objectives rarely say "graph"); the
+  model returns none where nothing can be read from a graph, at the cost of one small extra call. Dev trial (Haiku): four physics objectives gave 6
   templates kept and 2 rejected. Not built: curves (exponential decay, half-life), non-straight I-V,
   intercepts and graphs for a unit conversion.
 - **Built (G4, December 2026): maths and figures on paper exams** (checkpoint 7 code; see "Paper exams").
