@@ -43,7 +43,8 @@ def shown_options(serving):
     """Options in the order served. Correctness is included only after submission."""
     shown = []
     for position, index in enumerate(serving.option_order):
-        option = {"position": position, "text": serving.question.options[index]["text"]}
+        option = {"position": position, "number": position + 1, "text": serving.question.options[index]["text"],
+                  "figure": serving.question.options[index].get("figure")}
         if serving.submitted_at:
             option["correct"] = serving.question.options[index]["correct"]
             option["chosen"] = index in serving.chosen

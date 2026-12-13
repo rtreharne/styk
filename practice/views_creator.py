@@ -49,8 +49,8 @@ def question_list(request, course, block_pk):
 @require_http_methods(["GET", "POST"])
 def edit_question(request, course, block_pk, question_pk):
     question = _question(course, block_pk, question_pk)
-    # An edit could part the answer from the numbers.
-    if question.kind == Question.Kind.NUM:
+    # An edit could part the answer from the numbers, or from the figure.
+    if question.kind == Question.Kind.NUM or question.figure or question.has_option_figures:
         raise Http404
     form_class = WrittenQuestionForm if question.kind == "waq" else QuestionForm
     form = form_class(request.POST or None, question=question)

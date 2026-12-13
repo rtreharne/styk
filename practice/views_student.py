@@ -221,6 +221,7 @@ def question(request, serving_pk):
         "serving": serving,
         "question": {
             "stem": serving.question.stem,
+            "figure": serving.question.figure,
             "kind": serving.question.kind,
             "get_kind_display": serving.question.get_kind_display(),
             "prompt": serving.question.prompt,

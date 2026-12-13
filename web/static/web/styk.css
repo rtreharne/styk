@@ -566,8 +566,14 @@ body.has-calculator { padding-bottom: 4.5rem; }
 .fig-tick { fill: var(--muted); font-size: 10.5px; }
 .fig-tick, .fig-name, .fig-label { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .fig-name, .fig-label { fill: var(--ink); font-size: 12px; font-style: italic; }
-.fig-label { font-style: normal; font-weight: 600; }
+.fig-label { font-weight: 600; }
 .fig-curve { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
 .fig-alt { stroke-dasharray: 7 4; }
 .fig-dash { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
 .fig-point { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.figure { margin: 0.8rem 0; max-width: 30rem; }
+.figure.compact { display: block; margin: 0.3rem 0 0; max-width: 17rem; }
+.figure-table { margin-top: 0.4rem; font-size: 0.85rem; }
+.figure-table table { border-collapse: collapse; margin-top: 0.4rem; }
+.figure-table th, .figure-table td { border: 1px solid var(--line); padding: 0.2rem 0.6rem; text-align: right; font-weight: 400; }
+.figure-table thead th, .figure-table tbody th { background: var(--line); font-weight: 600; }

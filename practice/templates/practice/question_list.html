@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load richtext %}
+{% load richtext figures %}
 {% block title %}Questions: {{ unit.title }}{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'block' course.pk unit.pk %}">{{ unit.title }}</a></p>
@@ -10,6 +10,7 @@
   <p class="small">{{ question.objective.text|inline_code }} · {{ question.get_kind_display }}</p>
   {% for label, count in question.report_summary %}<p class="warning">Reported: {{ label }} ({{ count }})</p>{% endfor %}
   {{ question.stem|rich }}
+  {% figure question.figure "stem" %}
   {% if question.rubric %}
     <details><summary>Marking guide</summary>
       <p>A good answer: {{ question.rubric.model_answer|inline_code }}</p>
@@ -17,10 +18,10 @@
       {% if question.rubric.misconceptions %}<p class="small">Rules it out</p><ul>{% for idea in question.rubric.misconceptions %}<li>{{ idea|inline_code }}</li>{% endfor %}</ul>{% endif %}
     </details>
   {% endif %}
-  <ul>{% for option in question.options %}<li>{{ option.text|inline_code }}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for option in question.options %}<li>{{ option.text|inline_code }}{% figure option.figure "o" forloop.counter %}{% if option.correct %} <strong>(correct)</strong>{% endif %}</li>{% endfor %}</ul>
   {% if question.explanation %}<details><summary>Explanation</summary>{{ question.explanation|rich }}</details>{% endif %}
   <div class="actions">
-    {% if question.kind != "num" %}<a href="{% url 'question_edit' course.pk unit.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>{% else %}<span class="small">Retiring removes all its versions.</span>{% endif %}
+    {% if question.kind == "num" %}<span class="small">Retiring removes all its versions.</span>{% elif question.figure or question.has_option_figures %}<span class="small">A question with a figure cannot be edited, only retired.</span>{% else %}<a href="{% url 'question_edit' course.pk unit.pk question.pk %}" aria-label="Edit question {{ forloop.counter }}">Edit</a>{% endif %}
     <form method="post" action="{% url 'question_retire' course.pk unit.pk question.pk %}">
       {% csrf_token %}<button class="linklike" type="submit" aria-label="Retire question {{ forloop.counter }}">Retire</button>
     </form>

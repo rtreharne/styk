@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static richtext %}
+{% load static richtext figures %}
 {% block title %}Question{% endblock %}
 {% block back %}{% include "practice/back.html" %}{% endblock %}
 {% block content %}
@@ -16,6 +16,7 @@
 {% if serving.submitted_at %}
   <h1>{% if serving.correct %}Correct{% else %}Not correct{% endif %}</h1>
   <div class="stem">{{ question.stem|rich }}</div>
+  {% figure question.figure "stem" %}
   {% include "practice/watch.html" %}
   {% if is_written %}
     <h2>Your answer</h2>
@@ -29,7 +30,7 @@
     <li class="option{% if option.correct %} right{% elif option.chosen %} wrong{% endif %}">
       {# Shows what was picked. The words below say the same, so it is hidden from screen readers. #}
       <input type="{% if question.multiple %}checkbox{% else %}radio{% endif %}" disabled aria-hidden="true" {% if option.chosen %}checked{% endif %}>
-      <div class="said">{{ option.text|inline_code }}
+      <div class="said">{{ option.text|inline_code }}{% figure option.figure "o" option.number %}
         <span class="verdict">{% if option.correct %}Correct answer{% else %}Not correct{% endif %}{% if option.chosen %} · you chose this{% endif %}</span>
         {% if option.why %}<span class="small">{{ option.why|inline_code }}</span>{% endif %}</div>
       {% if option.correct %}<span class="sign" aria-hidden="true">✓</span>{% elif option.chosen %}<span class="sign" aria-hidden="true">✗</span>{% endif %}
@@ -76,6 +77,7 @@
   <form method="post" data-question="{% url 'question_left' serving.pk %}"{% if away_counts %} data-away{% endif %}>
     {% csrf_token %}
     <div class="stem" id="stem">{{ question.stem|rich }}</div>
+    {% figure question.figure "stem" %}
     {% include "practice/watch.html" %}
     {% if is_written %}
     <p><label for="answer">Your answer, in a sentence or three</label></p>
@@ -89,11 +91,11 @@
     <fieldset aria-describedby="stem">
       <legend>{{ question.prompt }}</legend>
       {% for option in options %}
-      <p class="option">
+      <div class="option">
         <input type="{% if question.multiple %}checkbox{% else %}radio{% endif %}" name="option" value="{{ option.position }}" id="o{{ option.position }}"
           {% if option.position in picked %}checked{% endif %} {% if not question.multiple %}required{% endif %}>
-        <label for="o{{ option.position }}">{{ option.text|inline_code }}</label>
-      </p>
+        <label for="o{{ option.position }}">{{ option.text|inline_code }}{% figure option.figure "o" option.number %}</label>
+      </div>
       {% endfor %}
     </fieldset>
     {% endif %}

@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static richtext %}
+{% load figures static richtext %}
 {% block title %}Sprint{% endblock %}
 {% block content %}
 <p class="small"><a href="{% url 'practise' course.pk unit.pk %}">{{ unit.title }}</a></p>
@@ -25,13 +25,14 @@
   <form method="post" action="{% url 'sprint_answer' run.pk %}" data-sprint>
     {% csrf_token %}<input type="hidden" name="item" value="{{ asking.pk }}">
     <div class="stem" id="stem">{{ asking.question.stem|rich }}</div>
+    {% figure asking.question.figure "stem" %}
     <fieldset aria-describedby="stem">
       <legend>Choose one</legend>
       {% for option in options %}
-      <p class="option">
+      <div class="option">
         <input type="radio" name="option" value="{{ option.position }}" id="o{{ option.position }}" required>
-        <label for="o{{ option.position }}">{{ option.text|inline_code }}</label>
-      </p>
+        <label for="o{{ option.position }}">{{ option.text|inline_code }}{% figure option.figure "o" option.number %}</label>
+      </div>
       {% endfor %}
     </fieldset>
     <button class="button" type="submit">Answer</button>

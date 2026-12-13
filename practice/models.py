@@ -26,6 +26,9 @@ class Question(models.Model):
     # Never sent to a student before they submit.
     rubric = models.JSONField(null=True, blank=True)
     explanation = models.TextField(max_length=4_000, blank=True)
+    # A graph shown with the stem, described as data (practice/figures) and drawn when the page is made.
+    # An option may carry one too, under "figure". Never the answer: only what can be seen.
+    figure = models.JSONField(null=True, blank=True)
     # Calculations only: one filled-in version of a template, with its options like an MCQ.
     # A wrong option may carry "why", the mistake that leads to it, shown after submission.
     template = models.ForeignKey("NumericalTemplate", models.CASCADE, null=True, blank=True,
@@ -35,6 +38,19 @@ class Question(models.Model):
 
     class Meta:
         ordering = ["pk"]
+
+    def save(self, *args, **kwargs):
+        # A figure that cannot be drawn is never kept (the same rule as for maths that cannot be shown).
+        update = kwargs.get("update_fields")
+        if (update is None or {"figure", "options"} & set(update)) and (
+                self.figure or self.has_option_figures):
+            from practice import figures
+            figures.check(self)
+        super().save(*args, **kwargs)
+
+    @property
+    def has_option_figures(self):
+        return any(o.get("figure") for o in self.options)
 
     @property
     def multiple(self):

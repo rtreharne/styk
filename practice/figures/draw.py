@@ -155,7 +155,17 @@ def _table(figure):
     return {"x": figure.x.label, "y": figure.y.label, "rows": rows}
 
 
-def _summary(figure):
+def _values(table):
+    """The table as a sentence, for a figure that has no table beside it."""
+    words = []
+    for x, values in table["rows"]:
+        shown = [f"{table['y']} = {number(v, 3)}" if v is not None else "no value" for v in values]
+        words.append(f"{table['x']} = {number(x)}: " + ("; ".join(shown) if len(shown) > 1 else shown[0]))
+    return " Values: " + ", ".join(words) + "."
+
+
+def _summary(figure, table=None):
+    """What can be seen. With `table`, the values are given here, as no table is shown beside the figure."""
     text = (f"A graph of {figure.y.label} against {figure.x.label}, with {figure.x.label} from "
             f"{number(figure.x.low)} to {number(figure.x.high)} and {figure.y.label} from "
             f"{number(figure.y.low)} to {number(figure.y.high)}.")
@@ -167,18 +177,23 @@ def _summary(figure):
     for line in figure.lines:
         text += (f" A dashed line at {figure.x.label} = {number(line.x)}." if line.x is not None
                  else f" A dashed line at {figure.y.label} = {number(line.y)}.")
-    return text + " A table of values is given."
+    return text + (_values(table) if table else " A table of values is given.")
 
 
-def draw(data, uid="f"):
-    """Draw a figure given as data. `uid` keeps element ids apart when a page shows several."""
+def draw(data, uid="f", compact=False, title="Graph"):
+    """Draw a figure given as data. `uid` keeps element ids apart when a page shows several.
+
+    `compact` is for a figure inside an answer option, where a table of values cannot go: the values
+    are part of its description instead. `title` is what a screen reader calls it.
+    """
     figure = spec.parse(data)
     frame = _Frame(figure)
-    summary = _summary(figure)
+    table = _table(figure)
+    summary = _summary(figure, table if compact else None)
     clip = f"{uid}-clip"
     parts = [f'<svg class="fig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" '
              f'aria-labelledby="{uid}-t {uid}-d">',
-             f'<title id="{uid}-t">Graph</title>', f'<desc id="{uid}-d">{escape(summary)}</desc>',
+             f'<title id="{uid}-t">{escape(title)}</title>', f'<desc id="{uid}-d">{escape(summary)}</desc>',
              f'<clipPath id="{clip}"><rect x="{frame.left}" y="{frame.top}" width="{frame.right - frame.left}" '
              f'height="{frame.bottom - frame.top}"/></clipPath>']
     _axes(figure, frame, parts)
@@ -197,4 +212,4 @@ def draw(data, uid="f"):
     for label, x, y, anchor in _place_labels(figure, frame):
         parts.append(f'<text class="fig-label" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{escape(label)}</text>')
     parts.append("</svg>")
-    return Drawn("".join(parts), summary, _table(figure))
+    return Drawn("".join(parts), summary, table)

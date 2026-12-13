@@ -697,8 +697,14 @@ before.
   inline styles are blocked), the text alternative (what can be seen, never a curve's equation) and a table
   of values from the same expressions. Label overlap is refused, not nudged. Curves are solid unless the
   description says dashed, and a curve cannot be labelled yet.
-- **Planned steps for graphs** (one at a time, when asked): **G1** a figure on a question (`Question.figure`),
-  shown with its table in the page, in options too; **G2** maths graph templates, all MCQ: read a root, an
+- **Built (G1, December 2026): a figure on a question.** `Question.figure` holds a description (the stem's
+  graph) and an option may carry one under `"figure"`. `Question.save` draws every figure first, so one that
+  cannot be drawn is never kept. Pages draw it when made (`practice/templatetags/figures.py`): never the
+  description, so the equation is not in the page; a stem figure comes with a "Table of values" and an
+  option's graph (a `span` inside its label, since a `figure` cannot sit in a label or a `p`) gives its
+  values in its spoken description instead. Shown on the question, sprint and creator pages. A question with
+  a figure can be retired but not edited, as with calculations. **Nothing writes figure questions yet.**
+- **Planned steps for graphs** (one at a time, when asked): **G2** maths graph templates, all MCQ: read a root, an
   intercept, a turning point or an asymptote off a drawn curve, pick the graph of an equation, and pick the
   graph or equation after a transformation, with the key worked out by code from the drawn expressions and
   the blind second solver given the text alternative; **G3** physics line graphs (gradient, area) through the
