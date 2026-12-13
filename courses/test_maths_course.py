@@ -74,7 +74,7 @@ class CourseBuilderTests(TestCase):
             DraftJob.objects.all().delete()
 
         course = None
-        with mock.patch("courses.management.commands.build_maths_course.DraftJob.active") as active:
+        with mock.patch("courses.outline_build.DraftJob.active") as active:
             counts = iter([3] + [0] * 100)
             active.return_value.filter.return_value.count.side_effect = lambda: next(counts)
             active.return_value.filter.return_value.exists.return_value = False

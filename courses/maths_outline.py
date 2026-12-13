@@ -6,6 +6,7 @@ objectives and notes, and keeps nothing of the page.
 
 TITLE = "OCR A Level Mathematics (H230)"
 GROUP_WORD = "Module"
+DEFAULTS = {"calculation_kind": "algebra"}
 DESCRIPTION = (
     "Practice for A level Mathematics, one module at a time. Objectives and notes are written in new "
     "words from OpenStax books (Algebra and Trigonometry 2e, by Jay Abramson and contributing authors; "

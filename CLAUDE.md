@@ -552,6 +552,18 @@ open it. Do not change the sign-up tick or the terms before then.
   wanted.
 - The spending limits are unchanged: the pilot fits within them; the full course will build over
   some weeks unless the owner raises its limit.
+- **Built (December 2026): the course follows the six OCR modules** (owner: no paper layer, no section layer;
+  papers are only exam sets across modules). Groups are Modules 1 to 6 (`week_titles`), blocks are topics
+  inside them, built a few at a time in curriculum order (`courses/physics_outline.py`;
+  `python manage.py build_physics_course <email> --module 3 --block "Acceleration"`, via the shared
+  `courses/outline_build.py`, which keeps the outline's order). Each block's page is confirmed first. The
+  course is marked `Course.a_level_physics` (not on the form), so drafting uses `llm.style.UK_PHYSICS` and
+  the checks in `drafting/uk_terms.py` (`PHYSICS`: American wording is rewritten once, beyond-A-level
+  passages are dropped), as an algebra course does for Mathematics. OpenStax defines "distance" as the size of
+  the displacement, the UK does not: the prompt says so. The owner reviews each drafted block (objectives
+  often overlap where a section recaps earlier ideas), writes outlines for gaps, then worked questions and
+  plot templates are written and the block is published. **College Physics 2e is CC BY-NC-SA 4.0** (the page
+  footer says so), not CC BY. Modules 1 and 2.2 (practical skills) wait for the owner's outlines.
 
 ### Specification and copyright
 

@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from courses.models import Block, Objective
 from courses.templatetags.richtext import maths_problem
-from drafting import fetch, uploads
+from drafting import fetch, uk_terms, uploads
 from drafting.draft import draft_block
 from drafting.extraction import ExtractionError, extract, pdf
 from drafting.models import CAPTIONS, DraftJob
@@ -48,9 +48,12 @@ def run(job_id):
         uploads.delete(job_id)
 
 
-def _uk_maths(course):
-    """An algebra course is A level Mathematics, so drafting uses UK terms and level."""
-    return course.calculation_kind == course.CalculationKind.ALGEBRA
+def _subject(course):
+    """An algebra course is A level Mathematics and one marked so is A level Physics: drafting then
+    uses UK terms and level."""
+    if course.calculation_kind == course.CalculationKind.ALGEBRA:
+        return uk_terms.MATHS
+    return uk_terms.PHYSICS if course.a_level_physics else None
 
 
 def _run(job):
@@ -63,7 +66,7 @@ def _run(job):
             # Made ready when imported: the marked transcript, and the link for each marker.
             lecture = json.loads(data)
             moments = lecture["moments"]
-            result = draft_block(lecture["text"], payer, captions=True, uk_maths=_uk_maths(course))
+            result = draft_block(lecture["text"], payer, captions=True, subject=_subject(course))
             return _done(job, result, [], moments)
         if kind == "url":
             # What waits in the memory-only folder is the address; the page is only ever held in memory.
@@ -77,7 +80,7 @@ def _run(job):
             if pages > MOST_PDF_PAGES_SENT:
                 return _finish(job.pk, DraftJob.Status.FAILED, TOO_MANY_PAGES)
             whole = {"pdf": data, "pdf_pages": pages}
-        result = draft_block(extracted.text, payer, uk_maths=_uk_maths(course), **whole)
+        result = draft_block(extracted.text, payer, subject=_subject(course), **whole)
     except (ExtractionError, fetch.FetchError) as error:
         return _finish(job.pk, DraftJob.Status.FAILED, str(error))
     except budget.BudgetExceeded as error:
@@ -103,7 +106,7 @@ def _done(job, result, warnings, moments=None, title=""):
         warnings.append(f"Left out {result.unshown} passage(s) whose maths could not be written so that STYK can "
                         "show it. Check the notes for gaps.")
     if result.unfit:
-        warnings.append(f"Left out {result.unfit} passage(s) beyond A level Mathematics, or in American wording "
+        warnings.append(f"Left out {result.unfit} passage(s) beyond A level, or in American wording "
                         "that could not be put into UK terms. Check the notes for gaps.")
     links = [moments[n - 1] if moments and 0 < n <= len(moments) else ("", "")
              for n in (result.markers if moments else [0] * len(result.objectives))]

@@ -3,6 +3,7 @@ from unittest import mock
 from django.test import SimpleTestCase
 
 from drafting.draft import Draft, DraftObjective, Rewrites, draft_block
+from drafting import uk_terms
 from drafting.uk_terms import american_wording, beyond_a_level
 from llm import client
 
@@ -13,10 +14,10 @@ def objective(text, *notes):
     return DraftObjective(objective=text, notes=list(notes), code_examples=[])
 
 
-def draft(first, *later):
+def draft(first, *later, subject=uk_terms.MATHS):
     """The model's first reply, then its answers to the rewrites that follow."""
     with mock.patch.object(client, "ask", side_effect=[first, *later]) as ask:
-        result = draft_block(SOURCE, payer=None, uk_maths=True)
+        result = draft_block(SOURCE, payer=None, subject=subject)
     return result, ask
 
 
@@ -79,3 +80,35 @@ class DraftingTests(SimpleTestCase):
             result = draft_block(SOURCE, payer=None)
         self.assertEqual(result.unfit, 0)
         self.assertEqual(len(result.objectives), 1)
+
+
+class PhysicsWordsTests(SimpleTestCase):
+    def test_american_physics_wording_is_found_and_british_is_not(self):
+        for text in ["The net force on the box", "Measured in meters", "A distance of 5 kilometers", "The wire is grounded",
+                     "The index of refraction of glass", "The specific heat of water", "The normal force on a block",
+                     "A speed of 60 mph", "The temperature in Fahrenheit", "A mass of 3 pounds", "A rise of 10 feet"]:
+            self.assertTrue(uk_terms.PHYSICS.american_wording(text), text)
+        for text in ["The resultant force on the box", "A voltmeter reads the potential difference", "The parameter k",
+                     "Measured in metres", "The refractive index of glass", "The specific heat capacity of water",
+                     "The normal contact force", "The ground state of the atom", "The diameter of the wire",
+                     "A thermometer", "The net charge on the sphere"]:
+            self.assertIsNone(uk_terms.PHYSICS.american_wording(text), text)
+
+    def test_what_is_beyond_a_level_physics_is_found(self):
+        for text in ["The moment of inertia of a disc", "Angular momentum is conserved", "Time dilation in special relativity",
+                     "Maxwell's equations", "The entropy of the gas", "A thin lens forms an image", "The impedance of the circuit"]:
+            self.assertTrue(uk_terms.PHYSICS.beyond_a_level(text), text)
+        for text in ["The moment of a force about a pivot", "A couple has a torque", "Energy transferred by the current",
+                     "Radioactive decay is random", "The force on a charge in a magnetic field",
+                     "Stationary waves on a string"]:
+            self.assertIsNone(uk_terms.PHYSICS.beyond_a_level(text), text)
+
+    def test_physics_is_drafted_in_uk_terms_and_level(self):
+        first = Draft(title="T", objectives=[objective("State the net force", "The net force is the vector sum.",
+                                                       "Angular momentum is conserved.")])
+        again = Rewrites(passages=["State the resultant force", "The resultant force is the vector sum."])
+        result, ask = draft(first, again, subject=uk_terms.PHYSICS)
+        self.assertEqual(result.objectives, [("State the resultant force", ["The resultant force is the vector sum."])])
+        self.assertEqual(result.unfit, 1)
+        self.assertIn("UK A level Physics", ask.call_args_list[0].kwargs["system"])
+        self.assertIn("UK A level Physics", ask.call_args.kwargs["system"])

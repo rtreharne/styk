@@ -32,6 +32,8 @@ class Course(models.Model):
     week_titles = models.JSONField(default=dict, blank=True)
     # What the creator calls a group of blocks: "Week", "Topic", "Unit" and so on.
     group_word = models.CharField(max_length=20, default="Group")
+    # Set by whoever runs STYK, for the A level Physics course: drafting then uses UK terms and level.
+    a_level_physics = models.BooleanField(default=False, editable=False)
     published_at = models.DateTimeField(null=True, blank=True)
     # Set by whoever runs STYK, after a report. The creator cannot publish while it is set.
     taken_down_at = models.DateTimeField(null=True, blank=True, editable=False)

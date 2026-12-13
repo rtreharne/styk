@@ -38,3 +38,19 @@ UK_MATHS = (
     "numbers, synthetic division, the rational zeros theorem, Descartes' rule of signs, the mean value "
     "theorem and related rates in context. Never mention the book or its authors."
 )
+
+# For a course whose material is American but whose students sit OCR A level Physics.
+UK_PHYSICS = (
+    "The students are preparing for UK A level Physics. The material may be American: put the objectives "
+    "and notes in UK terms, such as resultant force (not net force), normal contact force, earthed (not "
+    "grounded), refractive index (not index of refraction), specific heat capacity (not specific heat), "
+    "potential difference, e.m.f., metres and litres, and SI units throughout (never feet, miles, pounds, "
+    "calories or Fahrenheit). Aim the objectives at what an A level student is asked to do: define, state, "
+    "describe, explain and calculate with the equations an A level course uses, in SI units with sensible "
+    "significant figures. Leave out what is beyond A level Physics, such as moment of inertia and "
+    "rotational dynamics, angular momentum, special relativity, lenses and mirrors, Maxwell's equations "
+    "and calculus-based derivations. In A level Physics, distance (or distance travelled) is the length of "
+    "the path taken, never the magnitude of displacement. A section often recaps earlier ideas: write "
+    "objectives only for what it is mainly about, each covering a different idea, and fewer if there are "
+    "fewer ideas. Do not include programming code. Never mention the book or its authors."
+)
