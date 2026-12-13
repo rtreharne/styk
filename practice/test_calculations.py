@@ -244,6 +244,16 @@ class AnsweringTests(CalculationTestCase):
         self.assertContains(done, "Worked solution")
         self.assertNotContains(done, "Halves it.")
 
+    def test_a_calculator_is_offered_while_answering_and_not_after(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, "data-calculator", count=1)
+        self.assertContains(page, "/static/practice/calculator.")
+        # It sits outside the form, so pressing Enter in it can never submit the answer.
+        form = page.content.decode().split("<form", 1)[1].split("</form>", 1)[0]
+        self.assertNotIn("data-calculator", form)
+        self.client.post(self.url, {"option": self.positions(self.serving)})
+        self.assertNotContains(self.client.get(self.url), "data-calculator")
+
     def test_the_chosen_mistake_is_explained(self):
         chosen = next(i for i, o in enumerate(self.serving.question.options) if o.get("why"))
         self.client.post(self.url, {"option": [self.serving.option_order.index(chosen)]})
@@ -251,6 +261,15 @@ class AnsweringTests(CalculationTestCase):
 
     def test_only_one_may_be_chosen(self):
         self.assertContains(self.client.post(self.url, {"option": [0, 1]}), "Choose one answer.")
+
+
+class NoCalculatorTests(CalculationTestCase):
+    def test_a_conceptual_question_has_no_calculator(self):
+        self.question(self.first)
+        self.start()
+        serving = Serving.objects.get(submitted_at=None)
+        self.assertEqual(serving.question.kind, "mcq")
+        self.assertNotContains(self.client.get(reverse("question", args=[serving.pk])), "data-calculator")
 
 
 class WritingTests(CalculationTestCase):

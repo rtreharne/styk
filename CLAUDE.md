@@ -616,6 +616,13 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
 - Marking is code only, with no model cost. They are answered as multiple choice (see "Question
   mix").
 - Show the worked solution after submission. Never send the formula or answer before it.
+- **Calculator** (owner, December 2026): every unanswered calculation question offers a scientific
+  calculator (`practice/templates/practice/calculator.html`, `practice/static/practice/calculator.js`).
+  On a phone it fills the screen with no scrolling, the keys sharing the height, and the page behind
+  is inert; wider screens get a card in the corner. It evaluates with its own parser (never `eval`),
+  works in degrees or radians, and keeps its working for the session in the browser only. It sits
+  outside the question's form and keeps clipboard events from reaching the integrity listeners, so
+  using it never makes an answer ineligible.
 - Common-mistake formulae give the wrong options and targeted feedback.
 - One answer per question in the first version. No multi-part questions.
 

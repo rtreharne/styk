@@ -1,0 +1,61 @@
+{% load static %}
+{# A scientific calculator for a calculation question. On a phone it fills the screen and does not scroll. #}
+<div class="calculator" data-calculator>
+  <button class="calc-toggle button" type="button" data-calc-toggle aria-expanded="false" aria-controls="calculator">Calculator</button>
+  <section class="calc-panel" id="calculator" data-calc-panel aria-label="Calculator" hidden>
+    <div class="calc-bar">
+      <button class="calc-back" type="button" data-calc-close>← Back to question</button>
+      <button class="calc-mode" type="button" data-key="mode" data-calc-mode>DEG</button>
+    </div>
+    <div class="calc-screen">
+      <ol class="calc-log" data-calc-log hidden aria-label="Earlier results"></ol>
+      <label class="unseen" for="calc-input">Sum to work out</label>
+      <input class="calc-input" id="calc-input" data-calc-input type="text" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="0">
+      <output class="calc-out" data-calc-out role="status" aria-live="polite" for="calc-input"></output>
+    </div>
+    <div class="calc-keys">
+      <button type="button" class="key fn" data-key="sin(" aria-label="sine">sin</button>
+      <button type="button" class="key fn" data-key="cos(" aria-label="cosine">cos</button>
+      <button type="button" class="key fn" data-key="tan(" aria-label="tangent">tan</button>
+      <button type="button" class="key fn" data-key="(">(</button>
+      <button type="button" class="key fn" data-key=")">)</button>
+      <button type="button" class="key clear" data-key="clear" aria-label="All clear">AC</button>
+
+      <button type="button" class="key fn" data-key="sin⁻¹(" aria-label="inverse sine">sin⁻¹</button>
+      <button type="button" class="key fn" data-key="cos⁻¹(" aria-label="inverse cosine">cos⁻¹</button>
+      <button type="button" class="key fn" data-key="tan⁻¹(" aria-label="inverse tangent">tan⁻¹</button>
+      <button type="button" class="key fn" data-key="ln(" aria-label="natural logarithm">ln</button>
+      <button type="button" class="key fn" data-key="log(" aria-label="logarithm to base 10">log</button>
+      <button type="button" class="key clear" data-key="delete" aria-label="Delete">⌫</button>
+
+      <button type="button" class="key fn" data-key="√(" aria-label="square root">√</button>
+      <button type="button" class="key fn" data-key="^2" aria-label="squared">x²</button>
+      <button type="button" class="key fn" data-key="^" aria-label="to the power of">xʸ</button>
+      <button type="button" class="key fn" data-key="^(-1)" aria-label="reciprocal">x⁻¹</button>
+      <button type="button" class="key fn" data-key="π" aria-label="pi">π</button>
+      <button type="button" class="key fn" data-key="e" aria-label="e">e</button>
+
+      <button type="button" class="key num" data-key="7">7</button>
+      <button type="button" class="key num" data-key="8">8</button>
+      <button type="button" class="key num" data-key="9">9</button>
+      <button type="button" class="key op" data-key="×" aria-label="times">×</button>
+      <button type="button" class="key op" data-key="÷" aria-label="divided by">÷</button>
+      <button type="button" class="key fn" data-key="×10^" aria-label="times ten to the power of">×10ˣ</button>
+
+      <button type="button" class="key num" data-key="4">4</button>
+      <button type="button" class="key num" data-key="5">5</button>
+      <button type="button" class="key num" data-key="6">6</button>
+      <button type="button" class="key op" data-key="+" aria-label="plus">+</button>
+      <button type="button" class="key op" data-key="−" aria-label="minus">−</button>
+      <button type="button" class="key fn" data-key="Ans" aria-label="Previous answer">Ans</button>
+
+      <button type="button" class="key num" data-key="1">1</button>
+      <button type="button" class="key num" data-key="2">2</button>
+      <button type="button" class="key num" data-key="3">3</button>
+      <button type="button" class="key num" data-key="0">0</button>
+      <button type="button" class="key num" data-key="." aria-label="decimal point">.</button>
+      <button type="button" class="key equals" data-key="=" aria-label="equals">=</button>
+    </div>
+  </section>
+</div>
+<script src="{% static 'practice/calculator.js' %}" defer></script>

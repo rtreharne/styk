@@ -476,3 +476,66 @@ html:has(.preview) { scroll-padding-bottom: 6rem; }
 @media (prefers-reduced-motion: reduce) { .moved { animation: none; } }
 /* Items that can be moved must not be the browser's anchor, or it scrolls to follow them. */
 .blocks > li, section.objective { overflow-anchor: none; }
+
+/* The calculator for calculation questions. On a phone it fills the screen and never scrolls: its keys share
+   whatever height there is. On a wider screen it is a small card in the corner. */
+.calc-toggle { position: fixed; right: 0.8rem; bottom: 0.8rem; z-index: 5; box-shadow: 0 1px 6px rgb(0 0 0 / 0.25); }
+body.has-calculator { padding-bottom: 4.5rem; }
+.calc-panel[hidden] { display: none; }
+.calc-panel {
+  position: fixed; z-index: 20; display: flex; flex-direction: column; background: var(--paper); color: var(--ink);
+  border: 1px solid var(--edge); font-variant-numeric: tabular-nums; overscroll-behavior: none; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+  right: 0.8rem; bottom: 4rem; width: 20rem; max-width: calc(100vw - 1.6rem); border-radius: 0.5rem; box-shadow: 0 4px 24px rgb(0 0 0 / 0.3);
+}
+.calc-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); }
+.calc-back, .calc-mode { font: inherit; color: inherit; background: none; border: 1px solid var(--edge); border-radius: 0.4rem; min-height: 2.5rem; padding: 0 0.8rem; cursor: pointer; }
+.calc-back { border-color: transparent; padding-left: 0.2rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.calc-mode { min-width: 4rem; font-weight: 700; background: var(--chip); }
+.calc-screen { padding: 0.4rem 0.8rem 0.6rem; text-align: right; user-select: text; -webkit-user-select: text; }
+.calc-log { list-style: none; margin: 0 0 0.3rem; padding: 0; color: var(--muted); font-size: 0.85rem; max-height: 4.5rem; overflow: hidden; }
+.calc-log li { display: flex; justify-content: flex-end; gap: 0.5rem; align-items: baseline; }
+.calc-log .linklike { padding: 0 0.1rem; font-size: inherit; }
+.calc-input { width: 100%; font: inherit; font-size: 1.4rem; text-align: right; color: inherit; background: var(--paper); border: 0; border-bottom: 1px solid var(--line); padding: 0.3rem 0; border-radius: 0; }
+.calc-input:focus-visible { outline: 0; border-bottom: 3px solid var(--ink); padding-bottom: calc(0.3rem - 2px); }
+.calc-out { display: block; margin-top: 0.3rem; min-height: 2.6rem; font-size: 2.2rem; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+.calc-out.problem { font-size: 1.1rem; font-weight: 400; color: var(--bad); line-height: 2.4rem; }
+.calc-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 2.7rem; gap: 0.3rem; padding: 0.5rem; }
+.key {
+  font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--chip); border: 1px solid var(--rule); border-radius: 0.45rem;
+  padding: 0; cursor: pointer; min-width: 0;
+}
+.key:active { background: var(--rule); }
+.key:focus-visible, .calc-back:focus-visible, .calc-mode:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.key.num { background: var(--paper); border-color: var(--edge); font-size: 1.2rem; font-weight: 700; }
+.key.op { background: var(--block); font-size: 1.3rem; border-color: var(--edge); }
+.key.clear { background: var(--bad-paper); color: var(--bad); border-color: var(--bad); font-weight: 700; }
+.key.equals { background: var(--ink); color: var(--paper); border-color: var(--ink); font-size: 1.4rem; font-weight: 700; }
+@media (max-width: 40rem), (max-height: 30rem) {
+  body.calculator-open { overflow: hidden; }
+  body.has-calculator { padding-bottom: 4.5rem; }
+  .calc-panel {
+    inset: 0; width: auto; max-width: none; border: 0; border-radius: 0; box-shadow: none;
+    height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .calc-screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .calc-log { max-height: 6.5rem; }
+  .calc-input { font-size: 1.6rem; }
+  .calc-out { font-size: clamp(2.2rem, 11vw, 3.4rem); }
+  /* Six rows of keys share the height that is left, so the keys grow to fill a tall phone. */
+  .calc-keys { flex: 0 0 auto; height: min(60dvh, 34rem); grid-template-rows: repeat(6, minmax(0, 1fr)); grid-auto-rows: auto; padding: 0.5rem 0.5rem 0.7rem; gap: 0.35rem; }
+  .key { font-size: clamp(0.9rem, 4.2vw, 1.25rem); }
+  .key.num { font-size: clamp(1.2rem, 6vw, 1.7rem); }
+  .key.op, .key.equals { font-size: clamp(1.3rem, 6.5vw, 1.8rem); }
+}
+/* A phone on its side: the keys take the screen and the working is squeezed. */
+@media (max-height: 30rem) {
+  .calc-log { display: none; }
+  .calc-screen { padding: 0.1rem 0.8rem 0.3rem; }
+  .calc-bar { padding: 0.15rem 0.6rem; }
+  .calc-back, .calc-mode { min-height: 2rem; }
+  .calc-input { font-size: 1.1rem; padding: 0.1rem 0; }
+  .calc-out { min-height: 2rem; margin-top: 0.15rem; font-size: 1.5rem; line-height: 1.3; }
+  .calc-keys { height: 62dvh; }
+}
+@media print { .calculator { display: none; } }

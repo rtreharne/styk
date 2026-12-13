@@ -106,6 +106,7 @@
   {% endif %}
   {% if is_written %}<script src="{% static 'practice/alignment.js' %}" defer></script>{% endif %}
   <script src="{% static 'practice/question.js' %}" defer></script>
+  {% if question.kind == "num" %}{% include "practice/calculator.html" %}{% endif %}
 {% endif %}
 {# After the question, and labelled, so it is not read as part of what is being asked. #}
 <details class="practising">
