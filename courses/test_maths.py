@@ -48,6 +48,67 @@ class MathmlTests(SimpleTestCase):
         self.assertNotIn("style=\"", to_mathml(r"\dfrac{a}{b}\,\mathbf{x}", True).replace("displaystyle=\"", ""))
 
 
+class TableAndSymbolTests(SimpleTestCase):
+    """Binomials, piecewise definitions, column vectors, and the symbols of sets and number systems."""
+
+    def parsed(self, source, display=False):
+        return ET.fromstring(to_mathml(source, display))
+
+    def tags(self, root, name):
+        return root.findall(f".//{name}")
+
+    def test_a_binomial_coefficient_has_no_bar(self):
+        for name in ("binom", "dbinom", "tbinom"):
+            root = self.parsed(rf"(a + b)^n = \sum_{{r=0}}^{{n}} \{name}{{n}}{{r}} a^{{n-r}} b^r")
+            fraction = self.tags(root, "mfrac")[0]
+            self.assertEqual(fraction.get("linethickness"), "0")
+        self.assertEqual(len(self.tags(self.parsed(r"\binom{10}{3}"), "mfrac")), 1)
+
+    def test_a_piecewise_definition(self):
+        root = self.parsed(r"f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & \text{otherwise} \end{cases}", True)
+        table = self.tags(root, "mtable")[0]
+        self.assertEqual(table.get("class"), "cases")
+        self.assertEqual([len(row) for row in table.findall("mtr")], [2, 2])
+
+    def test_a_trailing_row_break_is_allowed(self):
+        root = self.parsed(r"\begin{cases} 1 & a \\ 2 & b \\ \end{cases}")
+        self.assertEqual(len(self.tags(root, "mtr")), 2)
+
+    def test_a_column_vector(self):
+        root = self.parsed(r"\overrightarrow{AB} = \begin{pmatrix} 3 \\ -2 \\ 5 \end{pmatrix}")
+        self.assertEqual([len(row) for row in self.tags(root, "mtable")[0].findall("mtr")], [1, 1, 1])
+        self.assertEqual(self.tags(root, "mover")[0].find("mo").text, "→")
+
+    def test_a_matrix_of_two_columns(self):
+        root = self.parsed(r"\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}")
+        self.assertEqual([len(row) for row in self.tags(root, "mtable")[0].findall("mtr")], [2, 2])
+
+    def test_symbols_of_sets_and_numbers(self):
+        for source, shown in {r"x \in \mathbb{R}": "ℝ", r"n \in \mathbb N": "ℕ", r"A \cup B": "∪", r"A \cap B": "∩",
+                              r"A \subset B": "⊂", r"x \notin A": "∉", r"A \setminus B": "∖", r"\emptyset": "∅",
+                              r"P(A \mid B)": "∣", r"p \implies q": "⟹", r"p \iff q": "⟺"}.items():
+            with self.subTest(source):
+                self.assertIn(shown, ET.tostring(self.parsed(source), encoding="unicode"))
+
+    def test_a_table_cannot_be_used_to_smuggle_anything_in(self):
+        for source in (r"\begin{cases}<b onclick=a()> & \text{<i>}\end{cases}", r"\begin{pmatrix}&&\end{pmatrix}"):
+            ET.fromstring(to_mathml(source))
+
+    def test_what_is_wrong_with_a_table_is_refused(self):
+        rows = r" \\ ".join("1" for _ in range(11))
+        cells = " & ".join("1" for _ in range(7))
+        for source in (
+            r"\begin{cases} a", r"\begin{cases} a \end{pmatrix}", r"\begin{matrix} a \end{matrix}", r"\begin{aligned} a \end{aligned}",
+            r"\begin{cases}\end{cases}", r"\begin{cases} a \\ \end{cases", r"\begin{ca1ses} a \end{ca1ses}", r"\begin cases",
+            r"\end{cases}", r"a \\ b", r"a & b", r"x^\\", r"\frac{a}{&}", rf"\begin{{cases}} {rows} \end{{cases}}",
+            rf"\begin{{cases}} {cells} \end{{cases}}", r"\binom{a}", r"\mathbb{X}", r"\mathbb{RR}", r"\mathbb",
+            r"\left( \begin{cases} a \right) \end{cases}",
+            (r"\begin{cases} " * 30) + "x" + (r" \end{cases}" * 30),
+        ):
+            with self.subTest(source=source[:60]), self.assertRaises(MathsError):
+                to_mathml(source)
+
+
 class TextTests(SimpleTestCase):
     def test_maths_between_dollars_is_set(self):
         html = rich("Speed $v = f\\lambda$ here.\n\n$$\nx = \\frac{\\lambda D}{a}\n$$")

@@ -574,8 +574,11 @@ In Bioboost (read-only): `standalone/services/numeric_questions.py`, `math_quest
   units from its own table, and rejects text that breaks this.
 - **Built:** `$...$` and `$$...$$` become **MathML on the server** in `courses/maths.py`, our own
   strict converter for a listed subset. `latex2mathml` was rejected: it passed HTML through
-  unescaped and accepted unknown commands. Add commands to the list as they are needed; matrices
-  and aligned equations are not supported. `\$` is a dollar sign. No maths script in the browser:
+  unescaped and accepted unknown commands. Add commands to the list as they are needed. **Built
+  (December 2026, for A level Mathematics):** `\binom`, `cases` and `pmatrix` tables (at most 10 rows
+  and 6 columns; a column vector is a one-column `pmatrix`), `\mathbb{R}` and the other number sets,
+  and the symbols of sets, implication and `\overrightarrow`. Other matrices and aligned equations
+  are not supported. `\$` is a dollar sign. No maths script in the browser:
   KaTeX needs inline styles, which the content security policy blocks. The maths font is served by
   STYK.
 - Paper exams cannot print maths yet, so an exam containing it cannot be made final.
@@ -761,7 +764,7 @@ solver). Of the rejections, 5 were point labels outside maths. Passing questions
 impossible physics, so plausibility limits remain necessary. Code must also bracket a substituted
 quantity that is raised to a power.
 
-## Planned: OCR A level Mathematics (M0 and M1 started December 2026)
+## Planned: OCR A level Mathematics (M0 to M2 built December 2026)
 
 Agreed with the owner (December 2026). Build one step at a time. This follows the Physics course and
 reuses its machinery: maths display, drafting from web addresses, the numerical template bank, the
@@ -808,14 +811,16 @@ computes or verifies**, never trusting the model's answer.
   never shown as a wrong option.
 - Scoring: it takes the "numerical" slot per objective, shown as "worked questions". Each objective's
   idea is still followed by its worked question. A chosen mistake is explained after submission.
-- Rendering to add to `courses/maths.py`: `\binom`, piecewise `cases`, and whatever else the pilot
-  needs. OpenStax binomial coefficients and tables of worked steps are not yet converted from pages.
+- Rendering (done, M2): see "Maths and units". OpenStax pages now convert binomial coefficients,
+  vectors, matrices and piecewise definitions, and stacks of equations nested in a table. Still not
+  converted, and reported to the creator: working with a comment written beside each step (a table
+  inside a table cell), about 4 of the 25 equations on the differentiation rules page.
 
 | # | Step | The owner checks |
 |---|---|---|
 | M0 | Draft two OpenStax sections on the development copy (quadratics; differentiation): done | Objectives at A level depth |
-| M1 | Algebra engine: parser, exact arithmetic, equivalence, differentiation, solving, LaTeX printing; tested hard, not yet wired in | Nothing to see |
-| M2 | Rendering additions (binomials, cases) and page conversion of them | Equations on a phone |
+| M1 | Algebra engine: parser, exact arithmetic, equivalence, differentiation, solving, LaTeX printing; tested hard, not yet wired in: done | Nothing to see |
+| M2 | Rendering additions (binomials, cases, vectors, set symbols) and page conversion of them: done | Equations on a phone |
 | M3 | Algebra templates: writer, key by code, options and checks, bank; about 30 samples on dev (the owner may skip looking) | Questions |
 | M4 | Students answer them as MCQ and MAQ; the scoring slot | Practising algebra |
 | M5 | Create the course; drafting in UK A level terms; pilot modules | Review as a student |

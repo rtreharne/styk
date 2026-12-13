@@ -244,6 +244,8 @@ pre code { font-size: 1em; }
 /* Maths is MathML. Many phones have no maths font, so one is served; it loads only when needed. */
 math { font-family: "STYK Maths", math; font-size: 1.05em; }
 math .bold { font-weight: 700; }
+/* A piecewise definition reads from the left, its conditions lined up; vectors and matrices stay centred. */
+math mtable.cases mtd { text-align: left; padding-inline-end: 1em; }
 /* A long equation scrolls on its own rather than widening the page. */
 .equation { display: block; overflow-x: auto; overflow-y: hidden; padding: 0.3rem 0; }
 /* Reviewing objectives: the text, then one quiet line of controls. Open notes take their own space, where they are. */
