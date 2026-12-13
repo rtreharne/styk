@@ -254,7 +254,8 @@ Creators can brand a course, in the same way as Aletheia's themes. Use
   agrees with the key.
 - A question answered wrongly comes round again once at least three others have been answered in the
   block, ahead of new ones, oldest first, but never two such retries in a row (owner, November
-  2026). A right retry counts towards coverage. A calculation returns with new numbers; written
+  2026), and not once it has been got wrong twice running (owner, December 2026: other questions, or a
+  calculation's other templates, come first, and it returns by the ordinary choice when nothing new is left). A right retry counts towards coverage. A calculation returns with new numbers; written
   questions keep their frequency rules; retired or reported questions do not return.
 - Questions are never changed in place: an edit retires and replaces. Changing an objective's text
   or notes retires its questions.

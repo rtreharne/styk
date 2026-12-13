@@ -811,6 +811,18 @@ class RetryTests(PracticeTestCase):
         self.another()
         self.assertEqual(self.next(), self.missed)
 
+    def test_one_missed_twice_running_is_not_brought_back_as_a_retry(self):
+        self.attempt(question=self.missed, correct=False, ago=timedelta(minutes=55))
+        for _ in range(3):
+            self.another()
+        self.assertNotEqual(self.next(), self.missed)
+        # Once got right, the count starts again.
+        self.another(question=self.missed)
+        self.another(correct=False, question=self.missed)
+        for _ in range(3):
+            self.another()
+        self.assertEqual(self.next(), self.missed)
+
     def test_it_stops_once_got_right(self):
         for _ in range(3):
             self.another()

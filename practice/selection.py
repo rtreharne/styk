@@ -28,6 +28,10 @@ REUSE_BELOW = 0.9
 MOST_PER_OBJECTIVE = 24
 # A question got wrong comes round again once this many others have been answered.
 RETRY_AFTER_OTHERS = 3
+# Wrong this many times running, it stops being brought back as a retry: something else is tried first
+# (a calculation's other kinds, an objective's other questions), and it returns by the ordinary choice
+# when nothing new is left. Otherwise a flawed or hard question could hold a student for ever.
+MISSED_IN_A_ROW = 2
 GIVE_UP_AFTER = timedelta(minutes=5)
 RETRY_AFTER = timedelta(minutes=2)
 # Longer, as there is an old question to serve in the meantime.
@@ -146,8 +150,12 @@ class _Chooser:
         if earlier and not answered[earlier[-1]][2]:
             return None
         latest = {key: i for i, key in enumerate(keys)}
+        missed = Counter()
+        for key, attempt in zip(keys, answered):
+            missed[key] = 0 if attempt[2] else missed[key] + 1
         due = sorted((i, key) for key, i in latest.items()
-                     if not answered[i][2] and len(keys) - 1 - i >= RETRY_AFTER_OTHERS)
+                     if not answered[i][2] and len(keys) - 1 - i >= RETRY_AFTER_OTHERS
+                     and missed[key] < MISSED_IN_A_ROW)
         if not due:
             return None
         # A student who reported a question is not made to meet it again.
