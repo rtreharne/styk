@@ -96,11 +96,11 @@ class PhysicsWordsTests(SimpleTestCase):
 
     def test_what_is_beyond_a_level_physics_is_found(self):
         for text in ["The moment of inertia of a disc", "Angular momentum is conserved", "Time dilation in special relativity",
-                     "Maxwell's equations", "The entropy of the gas", "A thin lens forms an image", "The impedance of the circuit"]:
+                     "Maxwell's equations", "The entropy of the gas", "A thin lens forms an image", "The electrical impedance of the circuit"]:
             self.assertTrue(uk_terms.PHYSICS.beyond_a_level(text), text)
         for text in ["The moment of a force about a pivot", "A couple has a torque", "Energy transferred by the current",
                      "Radioactive decay is random", "The force on a charge in a magnetic field",
-                     "Stationary waves on a string"]:
+                     "Stationary waves on a string", "The acoustic impedance of tissue"]:
             self.assertIsNone(uk_terms.PHYSICS.beyond_a_level(text), text)
 
     def test_physics_is_drafted_in_uk_terms_and_level(self):

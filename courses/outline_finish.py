@@ -14,6 +14,7 @@ from courses.templatetags.richtext import maths_problem
 from drafting import uk_terms
 from drafting.models import DraftJob
 from practice.models import NumericalRun
+from practice.needs import needs
 from practice.numerical import jobs
 
 FEWEST_OBJECTIVES = 3
@@ -63,8 +64,11 @@ def wait_for_drafts(blocks, wait, longest=3600):
 
 
 def write_questions(block, say=print):
-    """Write templates for each objective that has never had any. False if the allowance ran out."""
-    waiting = [o.pk for o in block.objectives.all() if not o.numerical_templates.exists()]
+    """Write templates for each objective that needs a calculation and has never had any. False if the
+    allowance ran out. An objective with nothing to calculate costs no call."""
+    objectives = list(block.objectives.all())
+    wanted = needs(block, objectives)
+    waiting = [o.pk for o in objectives if wanted[o.pk][1] and not o.numerical_templates.exists()]
     if not waiting:
         return True
     run = NumericalRun.objects.create(block=block, waiting=waiting, progressed_at=timezone.now())
@@ -89,10 +93,11 @@ def problems(block, subject=None):
             word = subject.american_wording(text) or subject.beyond_a_level(text)
             if word:
                 blocking.append(f"\"{word}\" in: {o.text[:60]}")
-    if not _live_templates(block):
+    if not _live_templates(block) and any(n[1] for n in needs(block, objectives).values()):
         notes.append("no worked questions were kept, so students get ideas only")
+    wanted = needs(block, objectives)
     for o in objectives:
-        if not o.numerical_templates.filter(retired_at=None).exists():
+        if wanted[o.pk][1] and not o.numerical_templates.filter(retired_at=None).exists():
             notes.append(f"no worked questions for: {o.text[:70]}")
     notes += _overlaps(block)
     last = block.jobs.first()

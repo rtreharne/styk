@@ -88,10 +88,20 @@ class FinishTests(TestCase):
         block.save()
         digest = self.run_it([block])
         self.assertIn("already published", digest[0])
-        self.assertIn("no worked questions were kept", digest[0])
+        self.assertNotIn("no worked questions", digest[0])
+        self.course.calculations = True
+        self.course.save()
+        block.objectives.update(numerical_needed=1)
+        self.assertIn("no worked questions were kept", self.run_it([block])[0])
 
-    def test_only_objectives_with_no_templates_are_written_for(self):
+    def test_only_objectives_that_need_a_calculation_and_have_no_templates_are_written_for(self):
+        self.course.calculations = True
+        self.course.save()
         block = self.block("Partly", self.GOOD)
+        block.objectives.update(numerical_needed=1)
+        last = block.objectives.last()
+        last.numerical_needed = 0
+        last.save()
         first = block.objectives.first()
         NumericalTemplate.objects.create(objective=first, data={}, retired_at=timezone.now())
         with mock.patch.object(finish.jobs, "step", return_value=False) as step:
@@ -100,5 +110,6 @@ class FinishTests(TestCase):
                 create.return_value.refresh_from_db = lambda: None
                 finish.write_questions(block, say=lambda t: None)
         waiting = create.call_args.kwargs["waiting"]
-        self.assertEqual(len(waiting), 3)
+        self.assertEqual(len(waiting), 2)
         self.assertNotIn(first.pk, waiting)
+        self.assertNotIn(last.pk, waiting)

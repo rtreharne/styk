@@ -42,7 +42,7 @@ BEYOND_PHYSICS = re.compile(
     r"\bangular (?:momentum|acceleration)\b|\bspecial relativity\b|\bLorentz\b|\btime dilation\b|"
     r"\blength contraction\b|\brelativistic\b|\bSchr(?:ö|o)dinger\b|\bquantum numbers?\b|\bHeisenberg\b|"
     r"\bMaxwell'?s equations\b|\bGauss'?s law\b|\bAmp(?:è|e)re'?s law\b|\bBiot\b|\bself-inductance\b|"
-    r"\bmutual inductance\b|\bimpedance\b|\breactance\b|\bRLC\b|\bBernoulli\b|\bPoiseuille\b|"
+    r"\bmutual inductance\b|\b(?:electrical|AC|circuit|complex) impedance\b|\breactance\b|\bRLC\b|\bBernoulli\b|\bPoiseuille\b|"
     r"\bReynolds\b|\bentropy\b|\bCarnot\b|\bheat engines?\b|\b(?:thin|converging|diverging) lens(?:es)?\b|"
     r"\b(?:concave|convex) mirrors?\b|\bray tracing\b|\blens equation\b",
     re.IGNORECASE,

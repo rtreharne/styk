@@ -1,11 +1,12 @@
 from unittest import mock
 
+from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
 
 from accounts.models import User
 from courses import physics_outline as outline
-from courses.management.commands.build_physics_course import build
+from courses.management.commands.build_physics_course import build, narrowed
 from courses.models import Course
 from drafting import jobs, uk_terms
 
@@ -53,3 +54,20 @@ class PhysicsCourseBuilderTests(TestCase):
         self.assertIsNone(jobs._subject(course))
         course.calculation_kind = Course.CalculationKind.ALGEBRA
         self.assertIs(jobs._subject(course), uk_terms.MATHS)
+
+    def test_a_narrowed_outline_drafts_only_the_titles_asked_for_and_leaves_the_outline_alone(self):
+        before = [list(blocks) for _, _, blocks in outline.MODULES]
+        course, queued = build(self.user, {3}, wait=lambda: None, say=lambda text: None, blocks=["Acceleration"])
+        self.assertEqual(queued, 1)
+        self.assertEqual([b.title for b in course.blocks.all()], ["Acceleration"])
+        self.assertEqual([list(blocks) for _, _, blocks in outline.MODULES], before)
+        with self.assertRaises(CommandError):
+            narrowed(["No such block"])
+
+    def test_module_five_has_an_address_for_every_block_and_no_repeats(self):
+        titles = [t for t, a in next(b for n, _, b in outline.MODULES if n == 5)]
+        addresses = [a for t, a in next(b for n, _, b in outline.MODULES if n == 5)]
+        self.assertGreaterEqual(len(titles), 40)
+        self.assertEqual(len(set(titles)), len(titles))
+        self.assertEqual(len(set(addresses)), len(addresses))
+        self.assertTrue(all(a and a.startswith("https://openstax.org/books/") for a in addresses))

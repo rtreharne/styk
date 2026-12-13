@@ -108,17 +108,26 @@ class WritingTests(CalculationTestCase):
         self.assertEqual(passed, [])
         self.assertEqual(rejected, ["a second solver got a different answer"])
 
-    def test_every_objective_is_asked_about_plots_whether_or_not_it_says_graph(self):
-        asked = []
+    def test_a_graph_is_asked_about_wherever_one_is_natural_and_not_where_it_is_not(self):
+        def run(text, notes):
+            asked = []
 
-        def ask(task, **kw):
-            asked.append(kw["schema"])
-            return self.numerical_batch() if kw["schema"] is numerical_writer.Batch else plot_writer.Batch(templates=[])
+            def ask(task, **kw):
+                asked.append(kw["schema"])
+                return self.numerical_batch() if kw["schema"] is numerical_writer.Batch else plot_writer.Batch(templates=[])
 
-        with mock.patch.object(numerical_writer.client, "ask", side_effect=ask):
-            passed, rejected = numerical_writer.write("State Newton's first law", "A body stays at rest", [], None)
-        self.assertEqual(asked, [numerical_writer.Batch, plot_writer.Batch])
-        self.assertEqual((passed, rejected), ([], []))
+            with mock.patch.object(numerical_writer.client, "ask", side_effect=ask):
+                numerical_writer.write(text, notes, [], None)
+            return asked
+
+        # Physics objectives seldom say "graph": a velocity-time or force-extension quantity is enough.
+        for text, notes in (("Calculate the distance travelled", "The area under the velocity-time line"),
+                            ("Find the work done by a spring", "From a force-extension line"),
+                            ("State how pressure varies with volume", "Pressure is inversely proportional")):
+            self.assertEqual(run(text, notes), [numerical_writer.Batch, plot_writer.Batch], text)
+        for text, notes in (("State how a star forms", "Gas and dust collapse under gravity"),
+                            ("Describe specific latent heat", "Energy is needed to change state")):
+            self.assertEqual(run(text, notes), [numerical_writer.Batch], text)
 
     def test_plot_templates_held_are_not_shown_to_the_numerical_writer_as_stems(self):
         held = {**SPEED_UP, "stem": "Graph: velocity against time"}
