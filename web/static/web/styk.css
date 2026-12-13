@@ -62,6 +62,20 @@ body {
   border-top: 1px solid var(--line); color: var(--muted); font-size: 0.72rem;
 }
 .foot .mark { letter-spacing: 0.4em; }
+/* On a phone the footer is one line, always (owner, December 2026): nothing wraps, and the type and gaps shrink with
+   the screen until the mark, the legal links, the colour buttons and the credit all fit. */
+@media (max-width: 40rem) {
+  .foot { flex-wrap: nowrap; gap: 0.3rem; width: calc(100% - 1rem); padding-inline: 0; font-size: min(0.72rem, 3vw); white-space: nowrap; }
+  .foot > * { flex: 0 0 auto; }
+  .foot .mark { letter-spacing: 0.15em; }
+  .foot nav { gap: 0.4rem; }
+  .foot .modes { gap: 0; }
+  .foot .modes button { padding: 0.25rem 0.2rem; }
+  .foot .credit { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .foot .source svg { width: 1.2em; height: 1.2em; }
+}
+/* Too narrow for the whole of it at a readable size: the mark and the year give way, the working parts stay. */
+@media (max-width: 30rem) { .foot .mark, .foot .credit > span { display: none; } .foot { justify-content: space-around; } }
 
 /* The name surfaces letter by letter, then the rule draws out and the text follows. */
 .wordmark > span > span { display: inline-block; animation: unveil 1.4s cubic-bezier(0.2, 0.6, 0.2, 1) both; animation-delay: 0.2s; }
@@ -539,3 +553,5 @@ body.has-calculator { padding-bottom: 4.5rem; }
   .calc-keys { height: 62dvh; }
 }
 @media print { .calculator { display: none; } }
+/* The footer inside a frame is one line too. */
+.framefoot { flex-wrap: nowrap; white-space: nowrap; }

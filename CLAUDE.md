@@ -489,6 +489,9 @@ back on). Copy, cut, paste and drop still apply.
 - Check permission on every query: only creators edit a course, only members practise it.
 - Run slow work (text extraction, drafting, question generation) outside the request.
 - Meet WCAG 2.2 AA.
+- **On a phone the footer is one line, always** (owner, December 2026): `.foot` and `.framefoot` never
+  wrap. The type shrinks with the screen, and at 480px or less the mark and the year give way to the
+  legal links, colour buttons and source link. Add to the footer only if it still fits at 280px.
 - Personal data falls under UK GDPR. Do not send names or identifiers to the model provider.
 - Keep secrets in `.env`, which is never committed.
 - Test scoring, eligibility rules, permissions, usage limits and upload deletion thoroughly.
