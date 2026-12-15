@@ -50,10 +50,10 @@ MODULES = [
         ("Free fall", COLLEGE + "2-7-falling-objects"),
         ("Projectile motion", None),
         # Energy
-        ("Work", None),
-        ("Kinetic energy and the work-energy theorem", None),
-        ("Gravitational potential energy", None),
-        ("Power", None),
+        ("Work", COLLEGE + "7-1-work-the-scientific-definition"),
+        ("Kinetic energy and the work-energy theorem", COLLEGE + "7-2-kinetic-energy-and-the-work-energy-theorem"),
+        ("Gravitational potential energy", COLLEGE + "7-3-gravitational-potential-energy"),
+        ("Power", COLLEGE + "7-7-power"),
         # Newton's laws
         ("Newton's second law", None),
     ]),
