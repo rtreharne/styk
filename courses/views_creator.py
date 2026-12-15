@@ -97,6 +97,8 @@ def manage_page(request, course, block_form=None, publish_form=None):
     for week in weeks:
         week["note"] = _week_note(week["blocks"])
         week["all_locked"] = all(block.locked for block in week["blocks"])
+        for section in week["sections"]:
+            section["note"] = _week_note(section["blocks"])
     # The tab to open: the one with a form that needs another look, or the blocks (or, with none, the place to add one).
     tab = "sharing" if publish_form else "add" if block_form or not blocks else "blocks"
     return render(
@@ -231,7 +233,7 @@ def edit_block(request, course, block_pk):
             form.instance.untitled = False
         form.save()
         form.save_week_title()
-        if "week" in form.changed_data:
+        if "week" in form.changed_data or "section" in form.changed_data:
             order_by_week(course)
         return redirect("course", pk=course.pk)
     return render(request, "courses/form.html", {"form": form, "heading": "Rename block"})

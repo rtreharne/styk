@@ -29,8 +29,12 @@ def build(user, outline, modules, wait=lambda: time.sleep(5), say=print):
             continue
         course.week_titles.setdefault(str(number), title)
         course.save(update_fields=["week_titles"])
+        section_names = section_names_of(outline, number, [t for t, _ in sections])
         for block_title, address in sections:
             block = course.blocks.filter(week=number, title=block_title).first()
+            if block and block.section != section_names[block_title] and section_names[block_title]:
+                block.section = section_names[block_title]
+                block.save(update_fields=["section"])
             if block and (block.objectives.exists() or DraftJob.active().filter(block=block).exists()):
                 continue
             if address is None:
@@ -38,7 +42,8 @@ def build(user, outline, modules, wait=lambda: time.sleep(5), say=print):
             if not block:
                 block = add_block(course, block_title)
                 block.week = number
-                block.save(update_fields=["week"])
+                block.section = section_names[block_title]
+                block.save(update_fields=["week", "section"])
             while DraftJob.active().filter(block__course__creator=user).count() >= start.MOST_AT_ONCE:
                 wait()
             start.start(block, "url", address.encode())
@@ -46,6 +51,16 @@ def build(user, outline, modules, wait=lambda: time.sleep(5), say=print):
             say(f"Queued {block_title}")
         _in_outline_order(course, number, [t for t, _ in sections])
     return course, queued
+
+
+def section_names_of(outline, number, titles):
+    """Each block title's section in a module: the one that started at or before it, or "" before any."""
+    starts = getattr(outline, "SECTIONS", {}).get(number, {})
+    current, names = "", {}
+    for title in titles:
+        current = starts.get(title, current)
+        names[title] = current
+    return names
 
 
 def _in_outline_order(course, number, titles):

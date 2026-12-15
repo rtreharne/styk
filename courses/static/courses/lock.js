@@ -21,6 +21,8 @@
       if (!row) {
         var week = form.closest("li").closest(".week-row");
         if (week) parts.push(week.querySelector(":scope > form[data-lock]"), week.querySelector("[data-week-note]"));
+        var section = form.closest("li").closest(".section-row");
+        if (section) parts.push(section.querySelector("[data-week-note]"));
       }
       parts.forEach(function (part) {
         if (!part || !part.id || part.classList.contains("week-row")) return;

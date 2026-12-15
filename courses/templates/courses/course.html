@@ -13,33 +13,14 @@
 <details class="week"{% if week.open %} open{% endif %}>
 <summary><h2>{{ week.name }}</h2> <span class="small">{{ week.blocks|length }} block{{ week.blocks|length|pluralize }}{% if week.locked == week.blocks|length %} · locked for now{% elif week.locked %} · {{ week.locked }} locked for now{% endif %}{% if week.totals %} · Score {{ week.totals.overall }}% · Mastery {{ week.totals.mastery }}% · Coverage {{ week.totals.coverage }}%{% endif %}</span></summary>
 {% elif weeks|length > 1 %}<h2>{{ week.name }}</h2>{% endif %}
-{% for block in week.blocks %}
-<section class="unit" aria-labelledby="block-{{ block.pk }}">
-  {% if week.number is not None or weeks|length > 1 %}<h3 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h3>{% else %}<h2 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h2>{% endif %}
-  {% if block.shut %}
-    <p class="small locked">{% include "practice/padlock.html" %} Locked for now: you can practise it once it is unlocked.{% if preview and not block.published_at %} It is also a draft.{% endif %}</p>
-    {% with count=block.objectives.all|length %}
-    <details>
-      <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
-      <p class="small">By the end of this block you should be able to:</p>
-      <ul class="objectives">{% for objective in block.objectives.all %}<li>{{ objective.text|inline_code }}</li>{% endfor %}</ul>
-    </details>
-    {% endwith %}
-  {% elif block.open %}
-    {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
-    <p class="small">Score {{ block.score.percents.overall }}% · Mastery {{ block.score.percents.mastery }}% · Coverage {{ block.score.percents.coverage }}%</p>
-    <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
-    {% with count=block.objectives.all|length %}
-    <details>
-      <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
-      <p class="small">By the end of this block you should be able to:</p>
-      <ul class="objectives">{% for objective in block.objectives.all %}<li>{{ objective.text|inline_code }}</li>{% endfor %}</ul>
-    </details>
-    {% endwith %}
-  {% else %}
-    <p class="small">{% if preview %}No objectives yet.{% else %}Not ready yet.{% endif %}</p>
-  {% endif %}
-</section>
+{% for section in week.sections %}
+{% if section.name %}<div class="week-row section-row{% if section.practisable and week.number is not None %} with-go{% endif %}">
+{% if section.practisable and week.number is not None %}<form class="go" method="post" action="{% url 'practise_group' course.pk week.number %}?section={{ section.name|urlencode }}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ section.name }}" title="Questions from every block in this section, least covered first">Practise</button></form>{% endif %}
+<details class="week section"{% if section.open %} open{% endif %}>
+<summary><h3>{{ section.name }}</h3> <span class="small">{{ section.blocks|length }} block{{ section.blocks|length|pluralize }}{% if section.locked == section.blocks|length %} · locked for now{% elif section.locked %} · {{ section.locked }} locked for now{% endif %}{% if section.totals %} · Score {{ section.totals.overall }}% · Mastery {{ section.totals.mastery }}% · Coverage {{ section.totals.coverage }}%{% endif %}</span></summary>
+{% for block in section.blocks %}{% include "courses/_student_block.html" with level=4 %}{% endfor %}
+</details></div>
+{% else %}{% for block in section.blocks %}{% if week.number is not None or weeks|length > 1 %}{% include "courses/_student_block.html" with level=3 %}{% else %}{% include "courses/_student_block.html" with level=2 %}{% endif %}{% endfor %}{% endif %}
 {% endfor %}
 {% if week.number is not None %}</details></div>{% endif %}
 {% empty %}

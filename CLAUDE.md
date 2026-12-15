@@ -131,6 +131,16 @@ Owner, December 2026. Code: `drafting/captions.py`, `courses/views_import.py`.
   lectures sets the word to Week. Positions are kept in
   week order (`courses/blocks.py`), so use `order_by_week` after changing a week. Moving up or down
   stays within the week.
+- A block may also have a **section** name (`Block.section`, owner, December 2026), so that a group with
+  many blocks reads as a few folded headings: Module 5 has seven (Thermal physics, Circular motion, and so on).
+  Blocks of one group with the same section name sit together, the sections in the order of their first
+  blocks (`courses.blocks.order_by_week`), and moving a block up or down stays within its section. Both course
+  pages nest a collapsible, closed-by-default section inside its group; the student's page gives each its
+  own **Practise** (`practice/group.py`, `?section=` on the group's address, kept in the session so that
+  Next stays in it) and pooled figures; a section's heading on the creator's page says what needs
+  attention. The creator sets it on the block's Rename form. Outlines say where sections start
+  (`SECTIONS` in `courses/physics_outline.py`). Not built: locking a section, a section's own exam tick,
+  and sections for blocks in no group.
 - On the course pages each week is **collapsible and closed by default** (owner, December 2026).
   Blocks in no week stay open. A closed week on the creator's page says what needs attention.
 - A creator can **lock** a block, or a whole week, in one click on the course page, and unlock it
@@ -553,8 +563,8 @@ open it. Do not change the sign-up tick or the terms before then.
   wanted.
 - The spending limits are unchanged: the pilot fits within them; the full course will build over
   some weeks unless the owner raises its limit.
-- **Built (December 2026): the course follows the six OCR modules** (owner: no paper layer, no section layer;
-  papers are only exam sets across modules). Groups are Modules 1 to 6 (`week_titles`), blocks are topics
+- **Built (December 2026): the course follows the six OCR modules** (owner: no paper layer;
+  papers are only exam sets across modules; sections inside a module were added in December 2026, see "Weeks"). Groups are Modules 1 to 6 (`week_titles`), blocks are topics
   inside them, built a few at a time in curriculum order (`courses/physics_outline.py`;
   `python manage.py build_physics_course <email> --module 3 --block "Acceleration"`, via the shared
   `courses/outline_build.py`, which keeps the outline's order). Each block's page is confirmed first. The

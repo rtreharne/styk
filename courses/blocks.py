@@ -23,22 +23,34 @@ def week_name(course, number):
 
 
 def by_week(course, blocks):
-    """Blocks, already in order, as the groups the course pages show."""
-    return [
-        {"number": week, "title": course.week_titles.get(str(week), ""), "name": week_name(course, week),
-         "blocks": list(group)}
-        for week, group in groupby(blocks, key=lambda block: block.week)
-    ]
+    """Blocks, already in order, as the groups the course pages show.
+
+    Each group also lists its sections: runs of blocks with the same section name (`order_by_week` keeps
+    them together). Blocks with no section make a run of their own, with an empty name.
+    """
+    weeks = []
+    for week, group in groupby(blocks, key=lambda block: block.week):
+        group = list(group)
+        sections = [{"name": name, "blocks": list(run)} for name, run in groupby(group, key=lambda b: b.section)]
+        weeks.append({"number": week, "title": course.week_titles.get(str(week), ""),
+                      "name": week_name(course, week), "blocks": group, "sections": sections})
+    return weeks
 
 
 @transaction.atomic
 def order_by_week(course):
-    """Keep each week's blocks together, in week order, with those in no week last.
+    """Keep each week's blocks together, in week order, with those in no week last, and within a week
+    keep each section together, the sections in the order of their first blocks.
 
     Every list of blocks is ordered by position, so this is all that grouping them needs.
     """
     _lock(course)
-    ordered = sorted(course.blocks.all(), key=lambda b: (b.week is None, b.week or 0, b.position, b.pk))
+    blocks = list(course.blocks.all())
+    first = {}
+    for b in blocks:
+        key = (b.week, b.section)
+        first[key] = min(first.get(key, b.position), b.position)
+    ordered = sorted(blocks, key=lambda b: (b.week is None, b.week or 0, first[(b.week, b.section)], b.position, b.pk))
     for position, item in enumerate(ordered, start=1):
         item.position = position
     course.blocks.bulk_update(ordered, ["position"])
@@ -54,12 +66,13 @@ def add_block(course, title):
 
 @transaction.atomic
 def move_block(course, block, step):
-    """Swap a block with its neighbour in the same week; step is -1 (up) or 1 (down)."""
+    """Swap a block with its neighbour in the same week and section; step is -1 (up) or 1 (down)."""
     _lock(course)
     ordered = list(course.blocks.all())
     index = next(i for i, b in enumerate(ordered) if b.pk == block.pk)
     other = index + step
-    if not 0 <= other < len(ordered) or ordered[other].week != ordered[index].week:
+    if (not 0 <= other < len(ordered) or ordered[other].week != ordered[index].week
+            or ordered[other].section != ordered[index].section):
         return
     ordered[index], ordered[other] = ordered[other], ordered[index]
     for position, item in enumerate(ordered, start=1):

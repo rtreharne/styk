@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from courses.blocks import week_name
 from practice import scoring, selection
 from practice.models import Question, Serving
 
@@ -16,9 +17,13 @@ from practice.models import Question, Serving
 SESSION = "practising_group"
 
 
-def blocks_for(user, course, week, preview):
-    """The blocks of a group that can be practised now, in the course's order, each knowing its course."""
+def blocks_for(user, course, week, preview, section=""):
+    """The blocks of a group that can be practised now, in the course's order, each knowing its course.
+
+    With a section's name, only the blocks of that section of the group."""
     blocks = course.blocks.filter(week=week, locked=False).prefetch_related("objectives").order_by("position", "pk")
+    if section:
+        blocks = blocks.filter(section=section)
     if not preview:
         blocks = blocks.filter(published_at__isnull=False)
     found = []
@@ -85,8 +90,15 @@ def standing(user, serving, blocks, now=None):
 
 
 def current(request, block):
-    """The group being practised, if this block is in it: its number, or None."""
+    """The group being practised, if this block is in it: (its number, its section's name or ""), or None."""
     held = request.session.get(SESSION)
     if held and block.week is not None and held.get("course") == block.course_id and held.get("week") == block.week:
-        return block.week
+        section = held.get("section", "")
+        if not section or section == block.section:
+            return block.week, section
     return None
+
+
+def name(course, week, section):
+    """What the group is called: its section, if it is one, else the week."""
+    return section or week_name(course, week)

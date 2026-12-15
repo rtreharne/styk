@@ -196,6 +196,11 @@ html:has(.back) { scroll-padding-top: 4rem; }
 /* Inside an open group, its blocks sit on a faint tint, a step down from the group's own heading. */
 .week > .unit { margin-left: 1.25rem; padding-inline: 1rem; background: var(--block); }
 .week > ol.blocks { margin: 0 0 0 1.25rem; padding: 0 1rem 0 2.25rem; background: var(--block); }
+.pick-section { margin-top: 0.6rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); list-style: none; }
+/* A section: a smaller group inside a group, set in a step from the group's heading. */
+.week > .section-row { margin-left: 1.25rem; }
+.page .week.section > summary :is(h3, h4) { font-size: 1.05rem; font-weight: 600; }
+.unit :is(h3, h4) { margin: 0; font-weight: 400; font-size: 1.05rem; line-height: 1.4; }
 .unit h3 { margin: 0; font-weight: 400; font-size: 1.05rem; line-height: 1.4; }
 .lecture { margin: 0.4rem 0 0.8rem; }
 .lecture > .watch { display: inline-block; padding: 0.3rem 0.8rem; font: inherit; font-size: 0.82rem; color: inherit; background: none; border: 1px solid var(--edge); border-radius: 2rem; text-decoration: none; cursor: pointer; }

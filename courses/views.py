@@ -53,15 +53,18 @@ def student_page(request, course, preview=False):
         if block.score and not block.locked:
             scores.append(block.score)
     weeks = by_week(course, blocks)
-    # Coming back from a block, its week is already open.
+    asked_for = request.GET.get("block")
     for week in weeks:
-        week["open"] = any(str(block.pk) == request.GET.get("block") for block in week["blocks"])
-        week["locked"] = sum(block.locked for block in week["blocks"])
-        # A group's figures pool its objectives and attempts, as its Practise does.
-        open_scores = [block.score for block in week["blocks"] if block.score and not block.locked]
-        week["totals"] = pool(open_scores).percents if open_scores else None
-        # The group's Practise is offered while any of its blocks can be practised.
-        week["practisable"] = any(block.score for block in week["blocks"])
+        # Coming back from a block, its week and section are already open.
+        week["open"] = any(str(block.pk) == asked_for for block in week["blocks"])
+        for part in (week, *week["sections"]):
+            part["locked"] = sum(block.locked for block in part["blocks"])
+            # A group's figures pool its objectives and attempts, as its Practise does.
+            open_scores = [block.score for block in part["blocks"] if block.score and not block.locked]
+            part["totals"] = pool(open_scores).percents if open_scores else None
+            # Its Practise is offered while any of its blocks can be practised.
+            part["practisable"] = any(block.score for block in part["blocks"])
+            part["open"] = any(str(block.pk) == asked_for for block in part["blocks"])
     return render(
         request,
         "courses/course.html",

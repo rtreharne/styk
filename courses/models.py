@@ -138,6 +138,8 @@ class Block(models.Model):
     untitled = models.BooleanField(default=False)
     # Blocks of the same week sit together. Positions are kept in week order (courses/blocks.py).
     week = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(60)])
+    # Blocks of one week with the same section name are shown together under it (courses/blocks.py).
+    section = models.CharField(max_length=80, blank=True)
     position = models.PositiveIntegerField()
     # Set by the creator after reviewing the objectives; students see them only then.
     published_at = models.DateTimeField(null=True, blank=True)

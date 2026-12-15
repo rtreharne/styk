@@ -1,0 +1,26 @@
+{% load richtext %}<section class="unit" aria-labelledby="block-{{ block.pk }}">
+  {% if level == 4 %}<h4 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h4>{% elif level == 3 %}<h3 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h3>{% else %}<h2 id="block-{{ block.pk }}">{% include "courses/block_title.html" %}</h2>{% endif %}
+  {% if block.shut %}
+    <p class="small locked">{% include "practice/padlock.html" %} Locked for now: you can practise it once it is unlocked.{% if preview and not block.published_at %} It is also a draft.{% endif %}</p>
+    {% with count=block.objectives.all|length %}
+    <details>
+      <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
+      <p class="small">By the end of this block you should be able to:</p>
+      <ul class="objectives">{% for objective in block.objectives.all %}<li>{{ objective.text|inline_code }}</li>{% endfor %}</ul>
+    </details>
+    {% endwith %}
+  {% elif block.open %}
+    {% if not block.published_at %}<p class="small">Draft: students cannot see this block yet.</p>{% endif %}
+    <p class="small">Score {{ block.score.percents.overall }}% · Mastery {{ block.score.percents.mastery }}% · Coverage {{ block.score.percents.coverage }}%</p>
+    <form class="go" method="post" action="{% url 'practise_next' course.pk block.pk %}">{% csrf_token %}<button class="button" type="submit" aria-label="Practise {{ block.title }}">Practise</button></form>
+    {% with count=block.objectives.all|length %}
+    <details>
+      <summary>{{ count }} learning objective{{ count|pluralize }}<span class="unseen"> for {{ block.title }}</span></summary>
+      <p class="small">By the end of this block you should be able to:</p>
+      <ul class="objectives">{% for objective in block.objectives.all %}<li>{{ objective.text|inline_code }}</li>{% endfor %}</ul>
+    </details>
+    {% endwith %}
+  {% else %}
+    <p class="small">{% if preview %}No objectives yet.{% else %}Not ready yet.{% endif %}</p>
+  {% endif %}
+</section>

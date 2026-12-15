@@ -21,6 +21,21 @@ COLLEGE = "https://openstax.org/books/college-physics-2e/pages/"
 UNIVERSITY = "https://openstax.org/books/university-physics-volume-1/pages/"
 ASTRONOMY = "https://openstax.org/books/astronomy-2e/pages/"
 
+# Where each section of a module starts: the title of its first block. A section runs until the next one
+# starts, and a module with none has none.
+SECTIONS = {
+    3: {"Displacement": "Motion", "Work": "Energy", "Newton's second law": "Newton's laws"},
+    5: {
+        "Temperature and absolute zero": "Thermal physics",
+        "Angular velocity and the radian": "Circular motion",
+        "Period and frequency of oscillations": "Oscillations",
+        "Newton's law of gravitation": "Gravitational fields",
+        "Star formation": "Stars",
+        "Photons and photon energy": "Radiation from stars",
+        "Astronomical distances and parallax": "Cosmology",
+    },
+}
+
 # (module number, module title, [(block title, address or None)]), blocks in the order a student meets them.
 MODULES = [
     (1, "Development of practical skills in physics", []),
@@ -81,7 +96,7 @@ MODULES = [
         # Radiation from stars
         ("Photons and photon energy", COLLEGE + "29-3-photon-energies-and-the-electromagnetic-spectrum"),
         ("Energy levels and spectral lines", COLLEGE + "30-3-bohrs-theory-of-the-hydrogen-atom"),
-        ("Continuous, emission and absorption spectra", ASTRONOMY + "5-3-spectroscopy-in-astronomy"),
+        ("Continuous, emission and absorption spectra", ASTRONOMY + "5-5-formation-of-spectral-lines"),
         ("Black-body radiation: Wien's and Stefan's laws", ASTRONOMY + "5-2-the-electromagnetic-spectrum"),
         ("The brightness and luminosity of stars", ASTRONOMY + "17-1-the-brightness-of-stars"),
         ("The radius of a star", ASTRONOMY + "18-3-diameters-of-stars"),

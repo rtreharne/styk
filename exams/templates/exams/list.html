@@ -37,6 +37,7 @@
       {% endif %}
         <ul>
           {% for block in week.blocks %}
+          {% ifchanged block.section %}{% if block.section %}<li class="pick-section">{{ block.section }}</li>{% endif %}{% endifchanged %}
           <li><label title="{{ block.title }}"><input type="checkbox" name="blocks" value="{{ block.pk }}"{% if block.ticked %} checked{% endif %}> <span>{{ block.title }}</span></label></li>
           {% endfor %}
         </ul>

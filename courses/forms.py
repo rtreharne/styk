@@ -97,7 +97,7 @@ class BlockForm(forms.ModelForm):
 
     class Meta:
         model = Block
-        fields = ["title", "week"]
+        fields = ["title", "week", "section"]
         labels = {"title": "Block title"}
 
     def __init__(self, *args, **kwargs):
@@ -105,9 +105,16 @@ class BlockForm(forms.ModelForm):
         word = self.instance.course.group_word
         self.fields["week"].label = f"{word} (optional)"
         self.fields["week"].help_text = f"Blocks with the same number are shown together, as {word} 1, {word} 2 and so on."
+        self.fields["section"].required = False
+        self.fields["section"].label = "Section (optional)"
+        self.fields["section"].help_text = (f"Blocks of a {word.lower()} with the same section name are shown together "
+                                            "under it, which helps when there are many.")
         self.fields["week_title"].label = f"Title for that {word.lower()} (optional)"
         self.fields["week_title"].help_text = f"Shown above all the blocks of the {word.lower()}."
         self.fields["week_title"].initial = self.instance.course.week_titles.get(str(self.instance.week), "")
+
+    def clean_section(self):
+        return " ".join(self.cleaned_data["section"].split())
 
     def save_week_title(self):
         """Typing a title names the week. Emptying the box unnames it, unless the block has just moved."""

@@ -1,5 +1,7 @@
 """A member practising a published block."""
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -9,7 +11,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from courses.blocks import week_name
 from courses.models import Block, Course
 from practice import answers, group, history, marking, scoring, selection, sprint, stock, written
 from practice.locked import BlockLocked
@@ -127,9 +128,10 @@ def next_in_group(request, pk, week):
     preview = previewing(request.user, course)
     if (course.taken_down_at if preview else not course.published_at):
         raise Http404
-    blocks = group.blocks_for(request.user, course, week, preview)
+    section = " ".join(request.GET.get("section", "").split())[:80]
+    blocks = group.blocks_for(request.user, course, week, preview, section)
     if blocks:
-        request.session[group.SESSION] = {"course": course.pk, "week": week}
+        request.session[group.SESSION] = {"course": course.pk, "week": week, "section": section}
         if serving := group.open_serving(request.user, blocks):
             return redirect("question", serving_pk=serving.pk)
         block, choice = group.choose(request.user, blocks)
@@ -166,9 +168,11 @@ def _ask(request, block, choice):
 
 def _next_url(request, block):
     """Where Next goes: on through the group being practised, or on in this block."""
-    week = group.current(request, block)
-    if week is not None:
-        return reverse("practise_group", args=[block.course_id, week])
+    held = group.current(request, block)
+    if held is not None:
+        week, section = held
+        url = reverse("practise_group", args=[block.course_id, week])
+        return f"{url}?{urlencode({'section': section})}" if section else url
     return reverse("practise_next", args=[block.course_id, block.pk])
 
 
@@ -251,13 +255,15 @@ def question(request, serving_pk):
 
 def _standing(request, serving, block):
     """The scores beside a question: the group's while practising it, else the block's."""
-    week = group.current(request, block)
-    if week is None:
+    held = group.current(request, block)
+    if held is None:
         return {"standing": scoring.standing(request.user, serving, block), "standing_of": "this block",
                 "has_open": selection.open_serving(request.user, block) is not None}
-    blocks = group.blocks_for(request.user, block.course, week, previewing(request.user, block.course))
+    week, section = held
+    blocks = group.blocks_for(request.user, block.course, week, previewing(request.user, block.course), section)
+    name = group.name(block.course, week, section)
     return {"standing": group.standing(request.user, serving, blocks),
-            "standing_of": week_name(block.course, week), "group_name": week_name(block.course, week),
+            "standing_of": name, "group_name": name,
             "has_open": group.open_serving(request.user, blocks) is not None}
 
 
