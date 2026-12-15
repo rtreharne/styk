@@ -79,9 +79,10 @@ MODULES = [
         ("Neutron stars", ASTRONOMY + "23-4-pulsars-and-the-discovery-of-neutron-stars"),
         ("Black holes", ASTRONOMY + "24-5-black-holes"),
         # Radiation from stars
-        ("Energy levels and spectral lines", ASTRONOMY + "5-5-formation-of-spectral-lines"),
+        ("Photons and photon energy", COLLEGE + "29-3-photon-energies-and-the-electromagnetic-spectrum"),
+        ("Energy levels and spectral lines", COLLEGE + "30-3-bohrs-theory-of-the-hydrogen-atom"),
         ("Continuous, emission and absorption spectra", ASTRONOMY + "5-3-spectroscopy-in-astronomy"),
-        ("Wien's law and the colour of stars", ASTRONOMY + "17-2-colors-of-stars"),
+        ("Black-body radiation: Wien's and Stefan's laws", ASTRONOMY + "5-2-the-electromagnetic-spectrum"),
         ("The brightness and luminosity of stars", ASTRONOMY + "17-1-the-brightness-of-stars"),
         ("The radius of a star", ASTRONOMY + "18-3-diameters-of-stars"),
         # Cosmology

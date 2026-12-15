@@ -33,10 +33,14 @@ def _units(dimension, *entries):
 
 
 _units(LENGTH, ("m", 1, "m"), ("cm", 1e-2, "cm"), ("mm", 1e-3, "mm"), ("um", 1e-6, r"\mu m"),
-       ("nm", 1e-9, "nm"), ("km", 1e3, "km"))
+       ("nm", 1e-9, "nm"), ("km", 1e3, "km"), ("AU", 1.496e11, "AU"), ("ly", 9.461e15, "ly"),
+       ("pc", 3.086e16, "pc"), ("kpc", 3.086e19, "kpc"), ("Mpc", 3.086e22, "Mpc"),
+       ("Mly", 9.461e21, "Mly"), ("Gly", 9.461e24, "Gly"))
 _units(TIME, ("s", 1, "s"), ("ms", 1e-3, "ms"), ("us", 1e-6, r"\mu s"), ("ns", 1e-9, "ns"),
-       ("min", 60, "min"), ("h", 3600, "h"))
+       ("min", 60, "min"), ("h", 3600, "h"), ("yr", 3.156e7, "yr"), ("Gyr", 3.156e16, "Gyr"))
 _units(FREQUENCY, ("Hz", 1, "Hz"), ("kHz", 1e3, "kHz"), ("MHz", 1e6, "MHz"), ("GHz", 1e9, "GHz"),
+       ("km s^-1 Mpc^-1", 1e3 / 3.086e22, r"km\,s^{-1}\,Mpc^{-1}"),
+       ("km s^-1 Mly^-1", 1e3 / 9.461e21, r"km\,s^{-1}\,Mly^{-1}"),
        ("s^-1", 1, "s^{-1}"), ("rad s^-1", 1, r"rad\,s^{-1}"), ("Bq", 1, "Bq"), ("kBq", 1e3, "kBq"))
 _units(SPEED, ("m s^-1", 1, r"m\,s^{-1}"), ("km s^-1", 1e3, r"km\,s^{-1}"))
 _units(ACCELERATION, ("m s^-2", 1, r"m\,s^{-2}"), ("N kg^-1", 1, r"N\,kg^{-1}"))
@@ -82,6 +86,9 @@ CONSTANTS = {
     "k_B": (1.381e-23, HEAT_CAPACITY),
     "N_A": (6.022e23, _d(mol=-1)),
     "R_gas": (8.314, _d(2, 1, -2, K=-1, mol=-1)),
+    "sigma": (5.670e-8, _d(0, 1, -3, K=-4)),
+    "b_wien": (2.898e-3, _d(1, K=1)),
+    "E_hydrogen": (2.179e-18, ENERGY),
 }
 
 # Kinds whose smallest size is only a guard against absurdly tiny values: exactly zero is also fine,
@@ -112,6 +119,16 @@ KINDS = {
     "wave_amplitude": (LENGTH, 1e-9, 5),
     "grating_line_density": (_d(m=-1), 5e4, 2e6),
     "time": (TIME, 1e-12, 1e10),
+    "cosmic_time": (TIME, 1e13, 1e18),
+    "cosmic_distance": (LENGTH, 1e11, 1e27),
+    "hubble_constant": (FREQUENCY, 1e-18, 5e-18),
+    "photon_rate": (FREQUENCY, 1e6, 1e30),
+    "cosmic_density": (DENSITY, 1e-30, 1e-20),
+    "stellar_luminosity": (POWER, 1e23, 1e32),
+    "stellar_radius": (LENGTH, 1e5, 1e13),
+    "stellar_temperature": (TEMPERATURE, 2e3, 1e5),
+    "peak_wavelength": (LENGTH, 1e-8, 1e-3),
+    "star_mass": (MASS, 1e29, 1e32),
     "mass": (MASS, 1e-31, 1e31),
     "speed": (SPEED, -3e8, 3e8),
     "speed_of_sound_in_air": (SPEED, 320, 360),
