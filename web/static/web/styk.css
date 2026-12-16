@@ -234,11 +234,21 @@ html:has(.back) { scroll-padding-top: 4rem; }
 .blocks .actions form { gap: 0.2rem; }
 .blocks .step, .blocks .more > summary { display: inline-block; min-width: 2rem; min-height: 2rem; padding: 0.3rem; text-align: center; text-decoration: none; border: 1px solid var(--edge); border-radius: 2px; line-height: 1.2; font-size: 0.85rem; }
 .blocks .step:disabled { border-color: var(--line); }
-.blocks .more > summary { list-style: none; }
+.blocks .more > summary { list-style: none; vertical-align: top; }
 .blocks .more > summary::-webkit-details-marker { display: none; }
 .blocks .more[open] { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
 .blocks .more[open] > summary { background: var(--chip); }
 .blocks .more > a { padding: 0.45rem 0; }
+/* Share drops down over the list, so that the row's buttons stay where they are. */
+.blocks .actions { position: relative; }
+.blocks .send[open] { flex-basis: auto; display: block; }
+.blocks .send .menu { position: absolute; z-index: 5; top: 100%; left: 0; margin-top: 0.3rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; width: max-content; max-width: 100%; box-sizing: border-box; padding: 0.7rem; background: var(--paper); border: 1px solid var(--edge); border-radius: 2px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+.blocks .menu .button { margin: 0; padding: 0.45rem 0.9rem; font-size: 0.82rem; }
+.blocks .menu textarea { flex-basis: 100%; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.75rem; }
+.blocks .menu [data-copied]:empty { display: none; }
+.blocks .more > summary .share-icon { display: block; margin: 0.1rem auto 0; }
+/* Copying needs a script. Without one, "More options" leads to the block's page, with the text to select. */
+html:not(.js) .blocks .menu [data-copy-text] { display: none; }
 .danger-zone { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 
 /* Block material. Code keeps its spacing and scrolls rather than wrapping. */

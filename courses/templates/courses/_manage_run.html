@@ -22,6 +22,19 @@
         <button class="linklike step" name="direction" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ block.title }} up" title="Move up"><span aria-hidden="true">↑</span></button>
         <button class="linklike step" name="direction" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ block.title }} down" title="Move down"><span aria-hidden="true">↓</span></button>
       </form>
+      <details class="more send">
+        <summary aria-label="Share {{ block.title }}" title="Share block">{% include "courses/share_icon.html" %}</summary>
+        <div class="menu">
+        {% if block.share_url %}
+        <button type="button" class="button plain" data-copy-text="{{ block.share_url }}" aria-label="Copy link to {{ block.title }}">Copy link</button>
+        <button type="button" class="button plain" data-copy-text="{{ block.embed_code|force_escape }}" aria-label="Copy embed code for {{ block.title }}">Copy embed code</button>
+        <a href="{% url 'block' course.pk block.pk %}#sharing" aria-label="More ways to share {{ block.title }}">More options</a>
+        <span class="small" role="status" data-copied></span>
+        {% elif course.taken_down_at %}<span class="small">Sharing is off while the course is taken down.</span>
+        {% elif not course.is_published %}<span class="small">Publish the course, on the Sharing tab, to share this block.</span>
+        {% else %}<span class="small">Publish this block to share it.</span>{% endif %}
+        </div>
+      </details>
       <details class="more">
         <summary aria-label="More for {{ block.title }}" title="Rename or delete"><span aria-hidden="true">⋯</span></summary>
         <a href="{% url 'block_edit' course.pk block.pk %}" aria-label="Rename {{ block.title }}">Rename</a>

@@ -356,3 +356,19 @@ class OneBlockTests(FrameTestCase):
         self.block.published_at = None
         self.block.save()
         self.assertNotContains(self.client.get(url), "&lt;iframe")
+
+    def test_the_creator_can_copy_a_blocks_link_or_code_from_the_course_page(self):
+        draft = self.course.blocks.create(title="Draft", position=3)
+        self.client.force_login(self.creator)
+        url = reverse("course", args=[self.course.pk])
+        page = self.client.get(url)
+        link = "http://testserver" + reverse("join_block", args=[self.course.share_token, self.block.pk])
+        self.assertContains(page, f'data-copy-text="{link}"')
+        self.assertContains(page, "&lt;iframe src=&quot;http://testserver" + self.alone)
+        self.assertContains(page, "Publish this block to share it.")
+        self.assertNotContains(page, reverse("embed_block", args=[self.course.share_token, draft.pk]))
+        self.course.published_at = None
+        self.course.save()
+        page = self.client.get(url)
+        self.assertNotContains(page, "data-copy-text")
+        self.assertContains(page, "Publish the course, on the Sharing tab")

@@ -91,6 +91,8 @@ Out for now:
 - A published block has **its own embed code** on the block's page (owner, December 2026):
   `/embed/<token>/blocks/<pk>/` shows that block alone, and its questions lead back to it ("Back to
   the block") until the course's frame is opened in the same session.
+- Each block's row on the creator's course page has a **Share** icon (owner, December 2026): Copy
+  link and Copy embed code (the readable width; the block page offers full width).
 - Sign-in is in a pop-up window, which hands the frame a short-lived pass. The frame then has its
   **own session** (`web/frame.py`): a partitioned cookie, honoured only on the practice pages of the
   courses it was started for. Only those requests may be framed. Keep account, creator and

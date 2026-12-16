@@ -100,6 +100,14 @@ def manage_page(request, course, block_form=None, publish_form=None):
         if job and (job.status == "failed" or job.is_lost):
             block.failure = job.message or "Drafting stopped unexpectedly. Please try again."
     share_url = request.build_absolute_uri(reverse("join", args=[course.share_token]))
+    # What each block's Share button copies, offered only while it would work.
+    for block in blocks:
+        block.share_url = ""
+        if block.published_at and course.is_published and not course.taken_down_at:
+            block.share_url = request.build_absolute_uri(reverse("join_block", args=[course.share_token, block.pk]))
+            block.embed_code = _embed_code(
+                request, reverse("embed_block", args=[course.share_token, block.pk]), block.title, block.share_url,
+                "readable")
     weeks = by_week(course, blocks)
     for week in weeks:
         week["note"] = _week_note(week["blocks"])
