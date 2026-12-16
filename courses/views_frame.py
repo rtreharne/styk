@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.models import User
 from courses.models import Course, Membership
-from courses.views import student_page
+from courses.views import stand, student_page
 from web import frame
 from web.middleware import CONTENT_SECURITY_POLICY
 
@@ -33,6 +33,32 @@ def _unavailable(request):
     return render(request, "courses/embed.html", {"course": None}, status=404)
 
 
+def _signed_in(request, course):
+    return request.framed and course.pk in request.session.get(frame.COURSES, [])
+
+
+def _way_in(request, course, join_url, block=None):
+    """What the frame shows until someone has signed in there."""
+    refused = "signed" in request.GET
+    if refused:
+        # Names only, never values: enough to see why a browser's frame was not signed in.
+        log.warning("Frame sign-in not kept: dest=%s site=%s cookies=%s",
+                    request.headers.get("Sec-Fetch-Dest", "-"), request.headers.get("Sec-Fetch-Site", "-"),
+                    ",".join(request.cookies_sent) or "-")
+    return render(request, "courses/embed.html", {
+        "course": course,
+        "unit": block,
+        "join_url": join_url,
+        # Back from signing in, yet still not signed in: the browser kept no cookie.
+        "refused": refused,
+    })
+
+
+def _framable(response):
+    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    return frame.allow_framing(response)
+
+
 @require_GET
 @xframe_options_exempt
 def card(request, token):
@@ -40,23 +66,39 @@ def card(request, token):
     course = _course(token)
     if course is None:
         response = _unavailable(request)
-    elif request.framed and course.pk in request.session.get(frame.COURSES, []):
+    elif _signed_in(request, course):
+        frame.show_course(request)
         response = student_page(request, course, preview=course.creator_id == request.user.pk)
     else:
-        refused = "signed" in request.GET
-        if refused:
-            # Names only, never values: enough to see why a browser's frame was not signed in.
-            log.warning("Frame sign-in not kept: dest=%s site=%s cookies=%s",
-                        request.headers.get("Sec-Fetch-Dest", "-"), request.headers.get("Sec-Fetch-Site", "-"),
-                        ",".join(request.cookies_sent) or "-")
-        response = render(request, "courses/embed.html", {
-            "course": course,
-            "join_url": reverse("join", args=[token]),
-            # Back from signing in, yet still not signed in: the browser kept no cookie.
-            "refused": refused,
-        })
-    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
-    return frame.allow_framing(response)
+        response = _way_in(request, course, reverse("join", args=[token]))
+    return _framable(response)
+
+
+@require_GET
+@xframe_options_exempt
+def block_card(request, token, block_pk):
+    """One published block inside a frame of its own."""
+    course = _course(token)
+    block = course and course.blocks.filter(pk=block_pk, published_at__isnull=False).first()
+    if block is None:
+        response = _unavailable(request)
+    elif _signed_in(request, course):
+        frame.show_alone(request, block.pk)
+        preview = course.creator_id == request.user.pk
+        stand(request.user, course, block, preview)
+        response = render(request, "courses/embed_block.html", {
+            "course": course, "unit": block, "preview": preview})
+    else:
+        response = _way_in(request, course, reverse("join_block", args=[token, block.pk]), block)
+    return _framable(response)
+
+
+def _frame_url(request, token):
+    """The frame a form came from: one block's, if it says so, or the course's."""
+    block = request.POST.get("block", "")
+    if block.isdecimal():
+        return reverse("embed_block", args=[token, int(block)])
+    return reverse("embed_card", args=[token])
 
 
 @login_required
@@ -86,7 +128,7 @@ def signout(request, token):
     """Sign out of the frame only. Its session is its own: STYK in a tab stays signed in."""
     if request.framed:
         logout(request)
-    response = redirect(reverse("embed_card", args=[token]))
+    response = redirect(_frame_url(request, token))
     # The frame's cookies are partitioned, so they have to be ended the same way they were made.
     for name in (frame.COOKIE, frame.CSRF_COOKIE):
         frame._frame_cookie(response, name, "", 0)
@@ -102,7 +144,7 @@ def session(request, token):
     """
     if request.headers.get("Origin") != f"{request.scheme}://{request.get_host()}":
         return HttpResponseForbidden("Not from STYK.")
-    response = redirect(reverse("embed_card", args=[token]) + "?signed=1")
+    response = redirect(_frame_url(request, token) + "?signed=1")
     try:
         user_pk, course_pk = _passes.unsign_object(request.POST.get("pass", ""), max_age=PASS_SECONDS)
     except signing.BadSignature:

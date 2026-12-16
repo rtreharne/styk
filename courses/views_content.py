@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from courses.blocks import move_objective, week_name
 from courses.forms import NeedsForm, ObjectiveForm
-from courses.views_creator import creator_only, moved_in_place
+from courses.views_creator import creator_only, embed_codes, moved_in_place
 from drafting.forms import UploadForm
 from courses.templatetags.richtext import maths_problem
 from drafting.science import looks_mathematical
@@ -30,9 +30,10 @@ def _render_block(request, course, block, upload_form=None):
         objective.maths_problem = maths_problem(objective.text, objective.notes)
         objective.needs_conceptual, objective.needs_numerical = wanted[objective.pk]
     # Offered only while it would work.
-    share_url = None
+    share_url, codes = None, {}
     if block.published_at and course.is_published:
         share_url = request.build_absolute_uri(reverse("join_block", args=[course.share_token, block.pk]))
+        codes = embed_codes(request, reverse("embed_block", args=[course.share_token, block.pk]), block.title, share_url)
     return render(
         request,
         "courses/block.html",
@@ -40,6 +41,7 @@ def _render_block(request, course, block, upload_form=None):
             "course": course,
             "unit": block,
             "share_url": share_url,
+            **codes,
             "objectives": objectives,
             # The numbers an objective can be set to need.
             "choices": range(6),

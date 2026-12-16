@@ -281,3 +281,78 @@ class PractisingTests(FrameTestCase):
         self.assertContains(page, 'data-full="')
         self.assertContains(page, "border: 0; width: 100%;")
         self.assertContains(page, "courses/embed_width.")
+
+
+class OneBlockTests(FrameTestCase):
+    def setUp(self):
+        super().setUp()
+        self.other = self.course.blocks.create(title="Lecture 2", position=2, published_at=timezone.now())
+        self.alone = reverse("embed_block", args=[self.course.share_token, self.block.pk])
+        self.practise = reverse("practise_next", args=[self.course.pk, self.block.pk])
+
+    def serving(self):
+        return Serving.objects.create(student=self.student, block=self.block, objective=self.question.objective,
+                                      question=self.question, opened_at=timezone.now(), option_order=[0, 1])
+
+    def test_before_signing_in_it_names_the_block_and_brings_the_sign_in_back_to_it(self):
+        page = self.client.get(self.alone)
+        self.assertContains(page, "Lecture 1")
+        self.assertContains(page, f'name="block" value="{self.block.pk}"')
+        self.assertContains(page, reverse("join_block", args=[self.course.share_token, self.block.pk]))
+        self.assertIn("frame-ancestors https:", page["Content-Security-Policy"])
+        self.assertNotIn("X-Frame-Options", page)
+        Membership.objects.create(course=self.course, user=self.student)
+        traded = Client().post(self.trade, {"pass": self.handed_over(self.student), "block": self.block.pk},
+                               headers={"origin": ORIGIN})
+        self.assertEqual(traded.url, self.alone + "?signed=1")
+
+    def test_signed_in_it_holds_that_block_alone_and_questions_lead_back_to_it(self):
+        frame = self.framed()
+        page = frame.get(self.alone)
+        self.assertContains(page, "Lecture 1")
+        self.assertNotContains(page, "Lecture 2")
+        serving = self.serving()
+        opened = self.post(frame, page, self.practise)
+        shown = frame.get(opened.url)
+        self.assertContains(shown, f'href="{self.alone}?block={self.block.pk}#block-{self.block.pk}"')
+        self.assertContains(shown, "Back to the block")
+        self.assertContains(shown, f'name="block" value="{self.block.pk}"')
+        self.post(frame, shown, opened.url, option="0")
+        serving.refresh_from_db()
+        self.assertTrue(serving.correct)
+
+    def test_the_course_frame_leads_back_to_the_course_again(self):
+        frame = self.framed()
+        frame.get(self.alone)
+        page = frame.get(self.card)
+        self.serving()
+        shown = frame.get(self.post(frame, page, self.practise).url)
+        self.assertContains(shown, "All blocks")
+        self.assertContains(shown, f'href="{self.card}?block={self.block.pk}#block-{self.block.pk}"')
+
+    def test_signing_out_stays_on_the_block(self):
+        frame = self.framed()
+        page = frame.get(self.alone)
+        out = self.post(frame, page, reverse("embed_signout", args=[self.course.share_token]), block=self.block.pk)
+        self.assertRedirects(out, self.alone, fetch_redirect_response=False)
+
+    def test_not_for_a_draft_a_block_of_another_course_or_an_old_link(self):
+        draft = self.course.blocks.create(title="Draft", position=3)
+        elsewhere = Course.objects.create(creator=self.creator, title="Other", published_at=timezone.now())
+        foreign = elsewhere.blocks.create(title="F", position=1, published_at=timezone.now())
+        for block in (draft, foreign):
+            url = reverse("embed_block", args=[self.course.share_token, block.pk])
+            self.assertContains(self.client.get(url), "not available", status_code=404)
+        self.course.replace_share_link()
+        self.assertContains(self.client.get(self.alone), "not available", status_code=404)
+
+    def test_the_creator_is_given_the_code_on_the_block_page_once_published(self):
+        self.client.force_login(self.creator)
+        url = reverse("block", args=[self.course.pk, self.block.pk])
+        page = self.client.get(url)
+        self.assertContains(page, "&lt;iframe src=")
+        self.assertContains(page, self.alone)
+        self.assertContains(page, 'data-full="')
+        self.block.published_at = None
+        self.block.save()
+        self.assertNotContains(self.client.get(url), "&lt;iframe")

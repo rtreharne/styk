@@ -16,6 +16,7 @@ from practice import answers, group, history, marking, scoring, selection, sprin
 from practice.locked import BlockLocked
 from practice.models import Progress, Report, Serving
 from practice.needs import needs
+from web import frame
 from web.middleware import allow_lecture_player
 
 
@@ -49,7 +50,7 @@ def previewing(user, course):
 
 def _course_home(request, block, preview):
     if request.framed:
-        return reverse("embed_card", args=[block.course.share_token])
+        return frame.home(request, block)
     return reverse("course_preview" if preview else "course", args=[block.course_id])
 
 

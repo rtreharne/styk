@@ -36,7 +36,7 @@
 {% if request.framed %}<footer class="framefoot">
   <span>Powered by <a href="{% url 'home' %}" target="_blank" rel="noopener">STYK<span class="unseen"> (opens in a new tab)</span></a></span>
   {% if user.is_authenticated and course.share_token %}<span aria-hidden="true">·</span>
-  <form method="post" action="{% url 'embed_signout' course.share_token %}">{% csrf_token %}<button class="linklike" type="submit">Sign out</button></form>{% endif %}
+  <form method="post" action="{% url 'embed_signout' course.share_token %}">{% csrf_token %}{% if request.frame_block %}<input type="hidden" name="block" value="{{ request.frame_block }}">{% endif %}<button class="linklike" type="submit">Sign out</button></form>{% endif %}
 </footer>{% endif %}
 {# Last, so that it stays at the foot of the screen without covering the end of the page. #}
 {% include "web/preview_bar.html" %}

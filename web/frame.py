@@ -11,7 +11,7 @@ from http.cookies import Morsel
 from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
 from django.contrib.sessions.backends.db import SessionStore
-from django.urls import Resolver404, resolve
+from django.urls import Resolver404, resolve, reverse
 
 from practice.models import Serving
 
@@ -19,9 +19,11 @@ COOKIE, CSRF_COOKIE = "styk_frame", "styk_frame_csrf"
 # Sent by STYK's own scripts when they run inside a frame (see practice/static/practice/).
 HEADER = "X-STYK-Frame"
 COURSES = "frame_courses"
+# Blocks whose frames hold that block alone, so that their questions lead back to it, not to the course.
+ALONE = "frame_alone"
 # The pages a frame's session works on, and which argument of each says what course it is.
 PAGES = {
-    "embed_card": None, "embed_signout": None,
+    "embed_card": None, "embed_block": None, "embed_signout": None,
     "practise": "pk", "practise_next": "pk", "practise_group": "pk", "practise_status": "pk",
     "question": "serving_pk", "question_check": "serving_pk", "question_left": "serving_pk",
     "question_set_aside": "serving_pk", "question_report": "serving_pk",
@@ -48,6 +50,27 @@ def start(request, response, user, course):
     store[COURSES] = sorted(set(store.get(COURSES, [])) | {course.pk})
     store.save()
     _frame_cookie(response, COOKIE, store.session_key, settings.SESSION_COOKIE_AGE)
+
+
+def show_alone(request, block_pk):
+    """A block's own frame is open: keep to it."""
+    request.session[ALONE] = sorted(set(request.session.get(ALONE, [])) | {block_pk})
+    request.frame_block = block_pk
+
+
+def show_course(request):
+    """The whole course's frame is open: questions lead back to it again."""
+    request.session.pop(ALONE, None)
+
+
+def home(request, block):
+    """Where a frame goes back to from a block: the block on its own, or the course."""
+    token = block.course.share_token
+    if block.pk in request.session.get(ALONE, []):
+        # The page's footer keeps to the block as well (web/base.html).
+        request.frame_block = block.pk
+        return reverse("embed_block", args=[token, block.pk])
+    return reverse("embed_card", args=[token])
 
 
 def _allowed(request, key):

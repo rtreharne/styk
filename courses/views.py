@@ -38,18 +38,23 @@ def course_detail(request, pk):
     return student_page(request, course)
 
 
+def stand(user, course, block, preview):
+    """What a student is shown of a block: whether it is open or locked, and their score in it."""
+    block.course = course
+    # A block with nothing to practise is not offered, even in a preview.
+    block.open = bool(block.objectives.all()) if preview else block.published_at is not None
+    # Locked: shown, but not practised, and left out of the course score. The same for the
+    # creator viewing as a student.
+    block.shut = block.open and block.locked
+    block.score = block_score(user, block) if block.open and not block.shut else None
+
+
 def student_page(request, course, preview=False):
     """The course as a student sees it. In a preview, drafts show too, marked as such."""
     blocks = list(course.blocks.prefetch_related("objectives"))
     scores = []
     for block in blocks:
-        block.course = course
-        # A block with nothing to practise is not offered, even in a preview.
-        block.open = bool(block.objectives.all()) if preview else block.published_at is not None
-        # Locked: shown, but not practised, and left out of the course score. The same for the
-        # creator viewing as a student.
-        block.shut = block.open and block.locked
-        block.score = block_score(request.user, block) if block.open and not block.shut else None
+        stand(request.user, course, block, preview)
         if block.score and not block.locked:
             scores.append(block.score)
     weeks = by_week(course, blocks)

@@ -63,6 +63,7 @@ urlpatterns = [
     path("courses/<int:pk>/blocks/<int:block_pk>/lock/", views_lock.lock_block, name="block_lock"),
     path("courses/<int:pk>/weeks/<int:week>/lock/", views_lock.lock_week, name="week_lock"),
     path("embed/<slug:token>/", views_frame.card, name="embed_card"),
+    path("embed/<slug:token>/blocks/<int:block_pk>/", views_frame.block_card, name="embed_block"),
     path("embed/<slug:token>/signout/", views_frame.signout, name="embed_signout"),
     path("embed/<slug:token>/connect/", views_frame.connect, name="embed_connect"),
     path("embed/<slug:token>/session/", views_frame.session, name="embed_session"),

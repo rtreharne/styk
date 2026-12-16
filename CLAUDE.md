@@ -88,6 +88,9 @@ Out for now:
 - The course page's Sharing section also gives an **embed code** for another site, such as a Canvas
   page (owner, December 2026). Students **practise inside the frame** (`/embed/<token>/`). The code
   carries a link under the frame that opens STYK in a new tab; there is no such button inside it.
+- A published block has **its own embed code** on the block's page (owner, December 2026):
+  `/embed/<token>/blocks/<pk>/` shows that block alone, and its questions lead back to it ("Back to
+  the block") until the course's frame is opened in the same session.
 - Sign-in is in a pop-up window, which hands the frame a short-lived pass. The frame then has its
   **own session** (`web/frame.py`): a partitioned cookie, honoured only on the practice pages of the
   courses it was started for. Only those requests may be framed. Keep account, creator and

@@ -1,0 +1,7 @@
+{% extends "web/base.html" %}
+{% block title %}{{ unit.title }}{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+{# "block" means something else inside a template's own blocks, so it is named here. #}
+{% with block=unit %}{% include "courses/_student_block.html" with level=2 %}{% endwith %}
+{% endblock %}

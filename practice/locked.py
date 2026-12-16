@@ -5,6 +5,8 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 
+from web import frame
+
 
 class BlockLocked(Exception):
     def __init__(self, block):
@@ -16,7 +18,7 @@ def course_home(request, block):
     """The course page with this block's week open: inside another site's frame, the frame's own."""
     course = block.course
     if getattr(request, "framed", False):
-        url = reverse("embed_card", args=[course.share_token])
+        url = frame.home(request, block)
     elif course.creator_id == request.user.pk:
         url = reverse("course_preview", args=[course.pk])
     else:

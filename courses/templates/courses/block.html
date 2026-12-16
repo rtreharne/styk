@@ -111,12 +111,14 @@
 
 {% if share_url %}
 <h2>Share this block</h2>
-<p class="small"><label for="share">Anyone with this link can sign in, join the course and start on a question from this block. Replacing the course link, on the course page, stops this one too.</label></p>
+<p class="small"><label for="share">Anyone with this link can sign in, join the course and start on a question from this block. Replacing the course link, on the course page, stops this link and the embed code below.</label></p>
 <p class="share">
   <input id="share" type="text" readonly value="{{ share_url }}">
   <button type="button" class="button" data-copy="share" hidden>Copy</button>
   <span class="small" role="status" data-copied></span>
 </p>
+<p><label for="embed">To put this block alone on a web page, such as a Canvas page, paste this into the page's HTML editor. Students can practise inside the page, after signing in through a small window. A link underneath opens STYK in a new tab.</label></p>
+{% include "courses/embed_code.html" %}
 {% elif unit.published_at %}
 <p class="small">Publish the course to get a link to this block.</p>
 {% endif %}
@@ -140,6 +142,7 @@
 {% endif %}
 <script src="{% static 'drafting/status.js' %}" defer></script>
 <script src="{% static 'courses/copy.js' %}" defer></script>
+<script src="{% static 'courses/embed_width.js' %}" defer></script>
 <script src="{% static 'courses/pdf-option.js' %}" defer></script>
 <script src="{% static 'courses/needs.js' %}" defer></script>
 <script src="{% static 'courses/reorder.js' %}" defer></script>

@@ -63,7 +63,7 @@ def _week_note(blocks):
 EMBED_WIDTHS = {"readable": "max-width: 40rem;", "full": "width: 100%;"}
 
 
-def _embed_code(request, course, share_url, width="readable"):
+def _embed_code(request, src, title, share_url, width):
     """To paste into another site's page. The link under the frame is the way to a tab of its own.
 
     Either way the frame is 100% wide; "readable" stops it at 40rem, "full" follows its page's width.
@@ -72,9 +72,16 @@ def _embed_code(request, course, share_url, width="readable"):
         '<iframe src="{}" title="Practise {} on STYK" width="100%" height="720" allow="fullscreen" '
         'style="border: 0; {}"></iframe>\n'
         '<p><a href="{}" target="_blank" rel="noopener">Open {} on STYK in a new tab</a></p>',
-        request.build_absolute_uri(reverse("embed_card", args=[course.share_token])), course.title,
-        EMBED_WIDTHS[width], share_url, course.title,
+        request.build_absolute_uri(src), title, EMBED_WIDTHS[width], share_url, title,
     )
+
+
+def embed_codes(request, src, title, share_url):
+    """Both widths, as courses/embed_code.html wants them."""
+    return {
+        "embed_code": _embed_code(request, src, title, share_url, "readable"),
+        "embed_code_full": _embed_code(request, src, title, share_url, "full"),
+    }
 
 
 # Each is a panel on the course page; with no script they are all shown, one after another.
@@ -113,8 +120,7 @@ def manage_page(request, course, block_form=None, publish_form=None):
             "block_form": block_form or AddBlockForm(course=course),
             "publish_form": publish_form or PublishForm(course=course),
             "share_url": share_url,
-            "embed_code": _embed_code(request, course, share_url),
-            "embed_code_full": _embed_code(request, course, share_url, "full"),
+            **embed_codes(request, reverse("embed_card", args=[course.share_token]), course.title, share_url),
         },
     )
 

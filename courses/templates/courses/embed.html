@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{% if course %}{{ course.title }}{% else %}Not available{% endif %} · STYK</title>
+<title>{% if unit %}{{ unit.title }}{% elif course %}{{ course.title }}{% else %}Not available{% endif %} · STYK</title>
 <link rel="stylesheet" href="{% static 'web/styk.css' %}">
 </head>
 <body class="card-page">
 <main class="card">
   <p class="brand">STYK</p>
   {% if course %}
-  <h1>{{ course.title }}</h1>
+  {% if unit %}<p class="small">{{ course.title }}</p>
+  <h1>{{ unit.title }}</h1>{% else %}<h1>{{ course.title }}</h1>{% endif %}
   <p><button class="button" type="button" data-connect="{% url 'embed_connect' course.share_token %}" data-join="{{ join_url }}" hidden>Sign in to practise</button></p>
   <p class="small" role="status" data-news>{% if refused %}Your browser would not keep you signed in inside this page. Use the link under this box instead.{% endif %}</p>
   <noscript><p class="small">Use the link under this box to practise.</p></noscript>
-  <form method="post" action="{% url 'embed_session' course.share_token %}" data-pass hidden><input type="hidden" name="pass"></form>
+  <form method="post" action="{% url 'embed_session' course.share_token %}" data-pass hidden><input type="hidden" name="pass">{% if unit %}<input type="hidden" name="block" value="{{ unit.pk }}">{% endif %}</form>
   <script src="{% static 'courses/frame.js' %}" defer></script>
   {% else %}
   <p>This course is not available.</p>
