@@ -52,7 +52,8 @@ class BudgetTestCase(TestCase):
 class LimitTests(BudgetTestCase):
     def test_agreed_limits_are_the_configured_ones(self):
         from config import settings as real
-        self.assertEqual(real.LLM_MONTHLY_LIMITS_GBP, LIMITS)
+        # Course and creator are raised for a while: see `config.settings`.
+        self.assertEqual(real.LLM_MONTHLY_LIMITS_GBP, {**LIMITS, "course": 5, "creator": 5})
 
     def test_up_to_the_limit_is_allowed_and_no_further(self):
         payer = budget.Payer(course=self.course, creator=self.creator)

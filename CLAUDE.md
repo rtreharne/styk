@@ -499,6 +499,8 @@ back on). Copy, cut, paste and drop still apply.
   cap alone.
 - Agreed monthly limits: **£2 per course**, **£2 per creator** across all their courses and
   **£0.25 per student** across all the courses they have joined.
+- **Temporary** (owner, 17 December 2026): per course and per creator are **£5** while the whole A level
+  Physics course is built. Put both back to £2 when it is finished. The £10 total is unchanged.
 - Reaching a limit must degrade gently: keep serving questions already in the bank.
 - **Use the cheapest model that does the job.** Default to `claude-haiku-5-5` for every task
   ($0.10 / $0.50 per million input / output tokens for prompts up to 100K tokens; $0.50 / $2.50

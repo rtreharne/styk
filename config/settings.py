@@ -181,6 +181,8 @@ LLM_MODELS = {
     "verify": os.environ.get("LLM_MODEL_VERIFY", "claude-haiku-5-5"),
     "mark": os.environ.get("LLM_MODEL_MARK", "claude-haiku-5-5"),
 }
-LLM_MONTHLY_LIMITS_GBP = {"total": 10, "course": 2, "creator": 2, "student": 0.25}
+# "course" and "creator" are raised from 2 while the A level Physics course is built (owner, 17 December
+# 2026). Put both back to 2 when it is finished.
+LLM_MONTHLY_LIMITS_GBP = {"total": 10, "course": 5, "creator": 5, "student": 0.25}
 # Prices are in dollars. Set low on purpose, so the limits err on the strict side.
 LLM_USD_PER_GBP = 1.2
